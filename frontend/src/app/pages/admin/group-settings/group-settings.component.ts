@@ -14,12 +14,14 @@ import { CardTemplate } from '../../../shared/identity-card/identity-card-templa
 import { DashboardTemplate } from '../../../shared/dashboard/dashboard-template.model';
 import { MapPageTemplate } from '../../../shared/map-page/map-page-template.model';
 import { MethodeDuRapport } from '../../../shared/rapport/rapport-rendu';
+import { OrganisationFormulaire } from '../../../shared/form-layout/organisation-formulaire';
 
 /** Section de cette page qui montre le travail de chaque agent. */
 const SECTION_DE_AGENT: Record<string, string> = {
   carte: 'carte',
   tableau: 'tableau',
   page_carte: 'carto',
+  formulaires: 'formulaires',
 };
 
 /**
@@ -115,6 +117,7 @@ export class GroupSettingsComponent implements AfterViewInit {
   @ViewChild(GroupTemplateEditorComponent) private carte?: GroupTemplateEditorComponent;
   @ViewChild(DashboardTemplateEditorComponent) private tableau?: DashboardTemplateEditorComponent;
   @ViewChild(MapPageSettingsComponent) private pageCarte?: MapPageSettingsComponent;
+  @ViewChild(FormLayoutSettingsComponent) private formulaires?: FormLayoutSettingsComponent;
   @ViewChild(GroupKindSelectorComponent) private selecteur?: GroupKindSelectorComponent;
 
   private derniereSelection: { groupId: number; kindId: number } | null = null;
@@ -129,6 +132,7 @@ export class GroupSettingsComponent implements AfterViewInit {
       case 'carte': return { template: this.carte?.templateAffiche() ?? null };
       case 'tableau': return { template: this.tableau?.templateAffiche() ?? null };
       case 'page_carte': return { template: this.pageCarte?.templateAffiche() ?? null };
+      case 'formulaires': return { template: this.formulaires?.organisationAffichee() ?? null };
       default: return {};
     }
   };
@@ -154,6 +158,9 @@ export class GroupSettingsComponent implements AfterViewInit {
         break;
       case 'page_carte':
         this.pageCarte?.appliquerProposition(proposition.template as MapPageTemplate, proposition.diff);
+        break;
+      case 'formulaires':
+        this.formulaires?.appliquerProposition(proposition.template as OrganisationFormulaire);
         break;
       default:
         return;

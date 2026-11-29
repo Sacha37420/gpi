@@ -1,6 +1,7 @@
 """La liste des agents, et ce qu'un utilisateur a le droit d'en employer."""
 
 from .affichage import DEFINITIONS as AGENTS_AFFICHAGE
+from .formulaires import DEFINITION as AGENT_FORMULAIRES
 from .mapping import DEFINITION as AGENT_MAPPING
 from .parc import DEFINITION as AGENT_PARC
 from .rapport import DEFINITION as AGENT_RAPPORT
@@ -12,7 +13,7 @@ PAGES = ("parametrage", "import", "analyse")
 
 DEFINITIONS = {
     definition.id: definition
-    for definition in (*AGENTS_AFFICHAGE, AGENT_PARC, AGENT_MAPPING, AGENT_RAPPORT)
+    for definition in (*AGENTS_AFFICHAGE, AGENT_FORMULAIRES, AGENT_PARC, AGENT_MAPPING, AGENT_RAPPORT)
 }
 
 

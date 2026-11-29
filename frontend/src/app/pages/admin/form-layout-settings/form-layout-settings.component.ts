@@ -263,7 +263,26 @@ export class FormLayoutSettingsComponent implements OnChanges {
     }
   }
 
-  /** Le réglage tel qu'il est à l'écran, non enregistré compris. */
+  /**
+   * Pose dans l'éditeur l'organisation proposée par l'assistant « Formulaires ».
+   * **Rien n'est enregistré** : l'utilisateur la juge, puis clique sur
+   * « Enregistrer ». Le serveur l'a déjà passée au gardien ; il la repassera à
+   * l'enregistrement.
+   */
+  appliquerProposition(organisation: OrganisationFormulaire): void {
+    const lue = lireOrganisation(organisation);
+    if (!lue) return;
+    this.sections = this.copier(lue).sections;
+    this.coches.clear();
+    this.cible = '';
+    this.reinitialiserMessages();
+    this.marquer();
+  }
+
+  /**
+   * Le réglage tel qu'il est à l'écran, non enregistré compris. C'est ce que
+   * l'assistant « Formulaires » lit et modifie.
+   */
   organisationAffichee(): OrganisationFormulaire {
     return {
       sections: this.sections.map(s => ({

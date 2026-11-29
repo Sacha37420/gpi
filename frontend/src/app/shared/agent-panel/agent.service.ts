@@ -61,7 +61,7 @@ export interface PropositionTemplate {
   id: string;
   type: 'template';
   titre: string;
-  template_type: 'carte' | 'tableau' | 'page_carte';
+  template_type: 'carte' | 'tableau' | 'page_carte' | 'formulaires';
   /** Le template complet accepté par le gardien, `null` s'il a été refusé. */
   template: unknown;
   /** La tentative refusée, rendue pour lecture. Jamais applicable. */

@@ -100,6 +100,7 @@ MODULES = [
     "pyabcd.api.v1.statistiques.test_croisement",
     "pyabcd.api.v1.agents.test_agents",
     "pyabcd.api.v1.agents.test_parc",
+    "pyabcd.api.v1.agents.test_formulaires",
     "pyabcd.api.v1.agents.test_rapport",
     "pyabcd.api.v1.parc_mapping.test_parc_mapping",
     "pyabcd.api.v1.diagnostic.test_diagnostic",

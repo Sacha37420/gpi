@@ -21,6 +21,9 @@ COLONNES = {
     agent_template.CARTE: "template",
     agent_template.TABLEAU: "globaltemplate",
     agent_template.PAGE_CARTE: "maptemplate",
+    # L'organisation des formulaires n'est pas un template d'affichage, mais elle
+    # vit dans `usergroup` et s'édite de la même façon (`agents.formulaires`).
+    "formulaires": "formtemplate",
 }
 
 

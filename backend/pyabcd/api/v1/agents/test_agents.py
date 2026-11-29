@@ -750,7 +750,7 @@ class RegistreTest(SimpleTestCase):
         return {d.id for d in registre.agents_pour(page, FausseAutorisation(**droits), 1)}
 
     def test_parametrage_reserve_a_l_admin_membre(self):
-        self.assertEqual(self.ids("parametrage", admin=True), {"carte", "tableau", "page_carte"})
+        self.assertEqual(self.ids("parametrage", admin=True), {"carte", "tableau", "page_carte", "formulaires"})
         self.assertEqual(self.ids("parametrage", gestionnaire=True), set())
         self.assertEqual(self.ids("parametrage", admin=True, membre=False), set())
 

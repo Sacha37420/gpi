@@ -262,6 +262,7 @@ avant tout retrait : un fond qui en porte n'est pas retiré.
 | `affichage.py` | Agents `carte`, `tableau`, `page_carte` ; leur `lister_champs` (entrées **et** indicateurs) |
 | `templates.py` | Le template du tour : `template_initial` (l'éditeur), `template_en_cours` (la dernière proposition) |
 | `carto.py` | Outils de `page_carte` : règles des fonds, données affichées, flux WFS |
+| `formulaires.py` | Agent `formulaires` : organisation des formulaires de saisie (`usergroup.formtemplate`), par gestes vérifiés |
 | `mapping.py` | Agent `import_mapping` |
 | `parc.py` | Agent `import_parc` |
 | `rapport.py` | Agent `rapport_parc` : lit l'instantané **que la page affiche**, propose un plan, rédige ses textes |
@@ -360,6 +361,7 @@ pas.
 | Agent | Page | Droit | Contexte envoyé par la page |
 |---|---|---|---|
 | `carte`, `tableau`, `page_carte` | `parametrage` | ADMIN | `{"template": … }`, tel qu'affiché |
+| `formulaires` | `parametrage` | ADMIN | `{"template": {"sections": […]}}`, l'organisation affichée dans le bloc 6 |
 | `import_parc` | `import` | GESTIONNAIRE | `{}` |
 | `import_mapping` | `import` | GESTIONNAIRE | voir ci-dessous |
 | `rapport_parc` | `analyse` | membre | voir ci-dessous |
@@ -408,6 +410,9 @@ un groupe qui n'a enregistré aucun `globaltemplate`.
 | page_carte | `modifier_donnees_affichees(gestes)` | `afficher`, `retirer`, `retirer_defaut`, `retablir_defaut`, `ordonner`, catégories → proposition `template` |
 | page_carte | `lire_service_wfs(url?, recherche?)` | Couches d'un service, Géorisques par défaut |
 | page_carte | `proposer_couches_wfs(url?, ajouts?, retraits?)` | Proposition `wfs` |
+| formulaires | `lire_organisation()` | Sections, sous-sections, champs rangés ; nombre de champs non rangés |
+| formulaires | `lister_champs(recherche?, non_ranges?)` | Champs saisissables du groupe, méthode, endroit où ils sont rangés |
+| formulaires | `modifier_organisation(gestes)` | `partir_de_l_automatique`, `creer_section`, `creer_sous_section`, `renommer`, `supprimer`, `deplacer`, `ranger`, `retirer` → proposition `template` (`template_type: formulaires`), passée au gardien `display.organisation_formulaire` |
 | mapping | `lire_colonne(colonne)` | Valeurs distinctes connues d'une colonne |
 | mapping | `lister_champs`, `detail_champs(noms)` | Champs cibles, type, aide, valeurs admises |
 | mapping | `proposer_mapping(colonnes, valeurs)` | Proposition `mapping`, cibles vérifiées |
