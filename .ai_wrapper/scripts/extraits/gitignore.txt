@@ -1,0 +1,39 @@
+
+# --- Passerelle aiw ---------------------------------------------------------
+#
+# Etat local de la passerelle. Il porte le dossier autorise de cette machine et
+# le journal d'audit : le versionner ferait voyager le poste de quelqu'un
+# d'autre.
+.aiw/
+.aiw-backups/
+.aiw-downloads/
+
+# L'environnement virtuel de la passerelle, distinct de celui du projet, et les
+# metadonnees que `pip install -e` regenere a chaque installation.
+.ai_wrapper/.venv/
+.ai_wrapper/src/*.egg-info/
+
+# Fichiers ecrits par `python .ai_wrapper/scripts/configure.py`. Ils portent des
+# chemins absolus propres a la machine -- l'interpreteur, la racine du projet.
+# Leur contenu de reference vit dans `.ai_wrapper/scripts/templates/`, qui est
+# **versionne** et se relit en revue : la politique de securite suit donc le
+# clone, ce sont ses chemins qui ne le suivent plus.
+#
+# Consequence a connaitre : apres un clone, ces fichiers n'existent pas, et tant
+# que `configure.py` n'a pas tourne **la passerelle n'applique aucune regle**.
+# Rien ne le signale de soi-meme. `configure.py --check` le dit et sort en 1 :
+# c'est la commande a mettre dans une integration continue.
+.mcp.json
+.vscode/mcp.json
+.claude/settings.json
+.vibe/config.toml
+.vibe/hooks.toml
+
+# Reglages personnels, propres a chacun.
+.claude/settings.local.json
+.vscode/settings.local.json
+
+# `.ai_wrapper/.installed` n'est PAS ignore, et c'est deliberate : c'est lui qui
+# dit aux hooks de confinement qu'ils gouvernent une installation, donc qu'ils
+# doivent refuser l'ecriture sur la politique. Absent du depot, la protection
+# serait absente pour tous ceux qui clonent.

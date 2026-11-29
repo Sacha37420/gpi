@@ -1,0 +1,83 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-4">Bilan thermique — Carte du site</h2>
+
+  <div *ngIf="groupId === null" class="text-sm text-gray-500">Choisissez d'abord un groupe.</div>
+
+  <ng-container *ngIf="groupId !== null">
+    <div class="flex items-center gap-2 mb-3 text-sm">
+      <label for="tb-site-select" class="font-semibold">Site</label>
+      <select id="tb-site-select" class="border border-gray-300 rounded px-2 py-1"
+              [ngModel]="idSite" (ngModelChange)="onSiteChange($event)">
+        <option [ngValue]="null">— Choisir un site —</option>
+        <option *ngFor="let s of sites" [ngValue]="s">{{ s }}</option>
+      </select>
+    </div>
+    <div class="text-xs text-gray-500 mb-3">
+      Tous les bâtiments étudiés du site, chacun ramené de son propre repère dans celui du site, à son altitude.
+      Une seule légende pour tous : deux couleurs identiques disent le même flux, quel que soit le bâtiment.
+    </div>
+
+    <div *ngIf="error" class="text-red-500 text-sm mb-2">{{ error }}</div>
+    <div *ngIf="loading" class="text-gray-400 text-xs mb-2">Chargement de la carte…</div>
+
+    <ng-container *ngIf="result as r">
+      <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <div class="flex items-center justify-between mb-2">
+          <div class="font-semibold">Flux par paroi — {{ r.map.buildings.length }} bâtiment(s) montré(s)</div>
+          <!-- Contrôle segmenté : l'état sélectionné passe par `aria-pressed`, d'où le
+               rendu plein du socle — une teinte seule était invisible en niveaux de gris. -->
+          <div class="ui-segmented">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    [attr.aria-pressed]="season === 'winter'"
+                    (click)="setSeason('winter')">Flux sortant en hiver</button>
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    [attr.aria-pressed]="season === 'summer'"
+                    (click)="setSeason('summer')">Flux entrant en été</button>
+          </div>
+        </div>
+
+        <div *ngIf="r.map.buildings.length; else aucun" class="flex flex-wrap gap-4">
+          <div class="flex-1 min-w-[18rem] border border-gray-200 rounded overflow-hidden" style="height: 30rem">
+            <app-mesh-viewer [vertices]="vertices" [triangles]="triangles" [colorForTriangle]="colorFor"
+                             [pickable]="true" (triangleClick)="onTriangleClick($event)" />
+          </div>
+          <div class="w-72">
+            <app-tb-legend *ngIf="fluxSeason as fs" [scale]="fs.scale" [season]="season" [unit]="r.map.unit"
+                           [adiabaticCount]="r.map.adiabatic.length"
+                           [appendageCount]="r.map.appendage.length"></app-tb-legend>
+            <div *ngIf="r.map.aggregated" class="mt-2 p-2 rounded bg-gray-50 text-gray-700 text-xs">
+              Au moins une carte est allégée : ses triangles portent la moyenne de leur groupe (façade, vitrage,
+              pan de toiture), pondérée par l'aire.
+            </div>
+            <div *ngIf="picked as p" class="mt-3 p-2 border border-gray-200 rounded text-xs">
+              <div class="font-semibold mb-1">{{ p.building }} — {{ p.group ?? 'paroi' }}</div>
+              <div>Aire : {{ p.area_m2 | number:'1.0-2' }} m²</div>
+              <ng-container *ngIf="!p.noFlux; else sansFlux">
+                <div>Sortant en hiver : {{ p.winter | number:'1.0-2' }} kWh/m²</div>
+                <div>Entrant en été : {{ p.summer | number:'1.0-2' }} kWh/m²</div>
+              </ng-container>
+              <ng-template #sansFlux><div>Mitoyen ou appendice : aucun flux calculé.</div></ng-template>
+            </div>
+          </div>
+        </div>
+        <ng-template #aucun>
+          <div class="text-xs text-gray-500">Aucun bâtiment de ce site ne peut être montré : voir ci-dessous.</div>
+        </ng-template>
+      </section>
+
+      <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <div class="font-semibold mb-2">Bâtiments du site</div>
+        <ul class="text-xs space-y-1">
+          <li *ngFor="let b of r.map.buildings">
+            <span class="font-semibold">{{ b.id_batiment }}</span> — montré
+            <span *ngIf="b.computed_at" class="text-gray-500">(calcul du {{ b.computed_at | date:'short' }})</span>
+            <span *ngIf="b.stale" class="text-orange-700"> — résultat périmé : la carte montre le bâtiment tel qu'il était au calcul</span>
+          </li>
+          <li *ngFor="let e of r.map.excluded" class="text-orange-800">
+            <span class="font-semibold">{{ e.id_batiment }}</span> — absent : {{ e.raison }}
+          </li>
+        </ul>
+      </section>
+    </ng-container>
+  </ng-container>
+</div>

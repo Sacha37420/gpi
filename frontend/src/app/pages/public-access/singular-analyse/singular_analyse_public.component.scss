@@ -1,0 +1,159 @@
+// =============================================================================
+// Analyse publique d'un bâtiment — géométrie propre à la page
+// =============================================================================
+//
+// Ce fichier faisait 445 lignes et 34 couleurs en dur. Il réimplémentait pour
+// lui seul un fragment de Bootstrap — `.card` (deux fois, lignes 29 et 73),
+// `.card-header`, `.card-body`, `.alert`, `.badge`, `.row`, `.col-md-*`,
+// `.spinner-border`, `.progress`, `.text-muted`, `.text-danger`,
+// `.text-warning`, `.d-flex`, `.d-block`, `.bg-light`, `.rounded`,
+// `.text-center` et huit utilitaires de marge — alors que Bootstrap n'est pas
+// une dépendance de l'application.
+//
+// Tout cela est parti :
+//   • `.card` / `.card-header` / `.card-body`   → `.ui-section` + `__header` + `__title`
+//   • `.alert` / `.alert-*`                      → `.ui-notice--info|--danger`
+//   • `.spinner-border`                          → `.ui-spinner` (visible, lui :
+//     `spinner-border` rendait un <div> de 0×0)
+//   • `.row` / `.col-md-*`                       → une grille CSS
+//   • les utilitaires de marge                   → le `gap` de `.ui-page`
+//
+// Sont également parties les règles qui ne visaient RIEN : `.admin-data`,
+// `.radar-chart`, `.advices-section`, `.parameters-details`, `.table` et le
+// second bloc `.card`. Le contenu qu'elles prétendaient styler est injecté par
+// `innerHTML` depuis le TypeScript, et ne porte donc jamais l'attribut
+// `[_ngcontent-*]` de l'encapsulation émulée : ces sélecteurs ne pouvaient pas
+// l'atteindre.
+//
+// L'`override` de `font-family: 'Segoe UI'` a disparu aussi : la police de
+// l'application est Lato, et cette page était l'une des huit à la remplacer.
+// =============================================================================
+
+.analyse-container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+// ── Informations de la clé ───────────────────────────────────────────────────
+.sap-key-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--app-space-4);
+}
+
+.sap-key-field {
+    strong {
+        display: block;
+        margin-bottom: var(--app-space-1);
+        font-size: var(--app-text-xs);
+        color: var(--p-text-muted-color);
+    }
+}
+
+// Statut d'expiration. Les deux teintes sont des JETONS : `-text` et non
+// `-color`, car un ton plein ne contraste pas assez sur fond clair aux petites
+// tailles (WCAG AA). C'est la règle posée par `_tokens.scss`.
+.sap-text-danger {
+    color: var(--app-danger-text);
+    font-weight: var(--app-weight-semibold);
+}
+
+.sap-text-warn {
+    color: var(--app-warn-text);
+    font-weight: var(--app-weight-semibold);
+}
+
+// Puces de statut. Remplacent `.badge.bg-danger` / `.badge.bg-warning`, dont
+// les `!important` ne battaient rien du tout : aucune autre règle de
+// l'application ne définit `bg-danger` ni `bg-warning`.
+.sap-badge {
+    display: inline-block;
+    margin-left: var(--app-space-2);
+    padding: 2px 8px;
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-semibold);
+    border-radius: var(--app-radius-sm);
+}
+
+.sap-badge--danger {
+    color: var(--app-danger-contrast);
+    background: var(--app-danger-color);
+}
+
+.sap-badge--warn {
+    color: var(--app-warn-contrast);
+    background: var(--app-warn-color);
+}
+
+// ── Bandeaux ─────────────────────────────────────────────────────────────────
+// `.ui-notice` est une rangée (icône + texte) ; ces bandeaux-ci empilent
+// plusieurs blocs. Géométrie seule : teinte, liseré et couleur de texte
+// viennent du socle.
+.sap-notice-stack {
+    flex-direction: column;
+}
+
+.sap-progress-head {
+    display: flex;
+    gap: var(--app-space-2);
+    align-items: center;
+}
+
+.sap-muted {
+    color: var(--p-text-muted-color);
+}
+
+// ── Barre d'avancement ───────────────────────────────────────────────────────
+// Conservée (l'analyse est longue, et son avancement est une information), mais
+// sur les jetons, et sans la hauteur posée en `style=` dans le gabarit.
+.sap-progress {
+    height: 20px;
+    overflow: hidden;
+    background: var(--app-neutral-subtle);
+    border-radius: var(--app-radius-sm);
+}
+
+.sap-progress-bar {
+    height: 100%;
+    font-size: var(--app-text-xs);
+    line-height: 20px;
+    color: var(--p-primary-contrast-color);
+    text-align: center;
+    background: var(--p-primary-color);
+    transition: width 0.6s ease;
+}
+
+// ── Repli des conseils non applicables ───────────────────────────────────────
+// `::ng-deep` est ici indispensable, et non une facilité : ce balisage naît
+// d'un `innerHTML` depuis le TypeScript (`createIdentityCard`) et ne porte donc
+// pas l'attribut de scoping du composant. Même nécessité, même remède que le
+// `.field-help` du formulaire public.
+//
+// Les classes `ui-*` du bouton, elles, n'ont pas besoin de ce traitement :
+// elles viennent de la feuille GLOBALE, qui n'est pas encapsulée. C'est
+// précisément ce qui rend le socle utilisable depuis du HTML injecté — là où
+// une classe de composant, comme l'était `.no-data-msg` du tableau de bord, ne
+// rendait rien du tout.
+::ng-deep .sap-greyed-toggle {
+    // Le libellé à gauche, l'indication à droite.
+    justify-content: space-between;
+    // `.ui-btn` interdit le retour à la ligne ; ici le libellé est une phrase.
+    white-space: normal;
+    text-align: left;
+}
+
+::ng-deep .sap-greyed-hint {
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-normal);
+    color: var(--app-neutral-text);
+}
+
+// ── Responsivité ─────────────────────────────────────────────────────────────
+@media (max-width: 600px) {
+    .analyse-container {
+        padding: 15px;
+    }
+}

@@ -1,0 +1,348 @@
+/* =========================================================================
+   Le tiroir « d'ou vient ce nombre » — lot 4
+   =========================================================================
+
+   Zero couleur litterale : tout vient des jetons `--app-*` de
+   `src/styles/_tokens.scss`. Pour du texte colorie, toujours la facette
+   `-text` : le ton plein ne contraste pas assez en petite taille (WCAG AA).
+
+   Les trois formes typographiques qui PORTENT du sens, et qu'il ne faut pas
+   remplacer par de la couleur :
+     1. `--ecartee`  : barre, en pointilles. Le repli n'a pas servi.
+     2. `__fleche`   : la saisie, non barree, reliee a la valeur retenue.
+                       Elle a servi, traduite.
+     3. `__mot`      : un mot a la place d'un nombre. Jamais une cellule vide.
+
+   Une feuille d'impression ferme le fichier : le tiroir doit rester lisible
+   sur papier, ou la garantie « identifiable par mot + icone + forme seuls »
+   ne vaut rien.
+   ========================================================================= */
+
+/* L'hote ne doit pas occuper de place : il est pose au milieu d'une page en
+   `display: flex` qui applique un `gap` a chacun de ses enfants, et un
+   element de taille nulle y creerait un trou de 24px en bas de page. Ses deux
+   enfants sont en `position: fixed`, donc hors flux. */
+:host {
+    display: contents;
+}
+
+.vod__voile {
+    position: fixed;
+    inset: 0;
+    /* Pas de noir litteral : le neutre du socle, rendu transparent par
+       l'opacite de l'element. */
+    background: var(--app-neutral-color);
+    opacity: 0.4;
+    z-index: var(--app-z-topbar);
+}
+
+.vod {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: min(34rem, 100%);
+    max-width: 100%;
+    overflow-y: auto;
+    padding: var(--app-space-5);
+    font-size: var(--app-text-sm);
+    background: var(--p-content-background, transparent);
+    border-inline-start: 1px solid var(--p-content-border-color);
+    box-shadow: var(--app-elevation-3);
+    z-index: calc(var(--app-z-topbar) + 1);
+}
+
+.vod__entete {
+    display: flex;
+    gap: var(--app-space-3);
+    align-items: flex-start;
+    justify-content: space-between;
+    padding-bottom: var(--app-space-3);
+}
+
+.vod__entete-texte {
+    min-width: 0;
+}
+
+.vod__titre {
+    margin: 0;
+    font-size: var(--app-text-lg);
+    font-weight: var(--app-weight-semibold);
+    line-height: var(--app-leading-tight);
+    color: var(--p-text-color);
+}
+
+.vod__ancre {
+    margin: var(--app-space-1) 0 0;
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color);
+}
+
+.vod__mono {
+    font-family: var(--app-font-family-mono);
+}
+
+/* -------------------------------------------------------------------------
+   Les blocs, separes par des filets
+   -------------------------------------------------------------------------
+   Le filet est la seule separation : trois blocs encadres chacun feraient
+   trois cartes dans une carte, ce que le socle interdit a juste titre.
+   ------------------------------------------------------------------------- */
+.vod__bloc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2);
+    padding-block: var(--app-space-4);
+    border-top: 1px solid var(--p-content-border-color);
+}
+
+.vod__bloc--premier {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.vod__etiquette {
+    margin: 0;
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--p-text-muted-color);
+}
+
+.vod__valeur {
+    margin: 0;
+    font-size: var(--app-text-2xl);
+    font-weight: var(--app-weight-bold);
+    line-height: var(--app-leading-tight);
+    color: var(--p-text-color);
+}
+
+/* Un mot a la place d'un nombre : plus petit, en italique, pour qu'on ne le
+   lise pas comme une mesure. */
+.vod__valeur--mot {
+    font-size: var(--app-text-lg);
+    font-style: italic;
+    font-weight: var(--app-weight-medium);
+    color: var(--app-neutral-text);
+}
+
+.vod__signes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+    align-items: center;
+}
+
+.vod__nature-nue {
+    font-size: var(--app-text-xs);
+    color: var(--app-neutral-text);
+}
+
+.vod__etat {
+    display: inline-flex;
+    gap: var(--app-space-1);
+    align-items: center;
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-medium);
+}
+
+/* -------------------------------------------------------------------------
+   Saisie / repli
+   ------------------------------------------------------------------------- */
+.vod__paire {
+    display: grid;
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+    gap: var(--app-space-2) var(--app-space-3);
+    margin: 0;
+}
+
+.vod__paire dt {
+    font-weight: var(--app-weight-medium);
+    color: var(--p-text-muted-color);
+}
+
+.vod__paire dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+    align-items: baseline;
+    margin: 0;
+    min-width: 0;
+}
+
+.vod__valeur-sec {
+    font-weight: var(--app-weight-semibold);
+    color: var(--p-text-color);
+}
+
+/* LE signe du repli ecarte : barre, en pointilles. Il n'a pas servi. */
+.vod__valeur-sec--ecartee {
+    font-weight: var(--app-weight-normal);
+    text-decoration: line-through dotted;
+    color: var(--app-neutral-text);
+}
+
+/* LE signe de la reecriture : la saisie reste entiere, une fleche mene a la
+   valeur que le calcul a reellement vue. */
+.vod__fleche {
+    display: inline-flex;
+    gap: var(--app-space-1);
+    align-items: baseline;
+    font-weight: var(--app-weight-semibold);
+    color: var(--app-warn-text);
+}
+
+.vod__mot {
+    font-style: italic;
+    color: var(--app-neutral-text);
+}
+
+.vod__adresse {
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color);
+}
+
+/* -------------------------------------------------------------------------
+   Phrases, citations, fiabilite
+   ------------------------------------------------------------------------- */
+.vod__phrase {
+    margin: 0;
+    line-height: var(--app-leading-normal);
+    color: var(--p-text-color);
+}
+
+.vod__ligne-aide {
+    margin: 0;
+    font-size: var(--app-text-xs);
+    line-height: var(--app-leading-normal);
+    color: var(--p-text-muted-color);
+}
+
+.vod__cas,
+.vod__aval {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+    margin: 0;
+    padding-inline-start: var(--app-space-4);
+    font-size: var(--app-text-xs);
+    color: var(--p-text-color);
+}
+
+.vod__ordinal {
+    font-family: var(--app-font-family-mono);
+    font-weight: var(--app-weight-semibold);
+    color: var(--p-text-muted-color);
+}
+
+.vod__citation {
+    margin: 0;
+    padding-inline-start: var(--app-space-3);
+    font-style: italic;
+    border-inline-start: 3px solid var(--app-info-border);
+    color: var(--p-text-color);
+}
+
+.vod__citation-source {
+    margin-top: var(--app-space-1);
+    font-size: var(--app-text-xs);
+    font-style: normal;
+    color: var(--p-text-muted-color);
+}
+
+.vod__fiabilite {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1);
+    align-items: center;
+    margin: 0;
+    font-size: var(--app-text-xs);
+    color: var(--p-text-color);
+}
+
+/* La couleur de l'echelle de qualite est posee en style inline depuis le
+   jeton `--app-quality-*` rendu par `fiabiliteAffichage()`. Elle n'est JAMAIS
+   le seul porteur : le rang chiffre est a cote, en toutes circonstances. */
+.vod__pastille-qualite {
+    flex: none;
+    width: 0.7143rem;
+    height: 0.7143rem;
+    border-radius: var(--app-radius-pill);
+    border: 1px solid var(--app-neutral-border);
+}
+
+/* -------------------------------------------------------------------------
+   Les tons des signes
+   -------------------------------------------------------------------------
+   Rendus par `classeTon()` de `formula-signes.util`. Les memes classes sont
+   definies dans la feuille de la table de derivation : les styles d'un
+   composant Angular sont encapsules, chaque composant qui affiche un signe
+   doit donc porter ses tons. Toujours la facette `-text` : c'est du texte.
+   ------------------------------------------------------------------------- */
+.sig-ton--neutre {
+    color: var(--app-neutral-text);
+}
+
+.sig-ton--info {
+    color: var(--app-info-text);
+}
+
+.sig-ton--success {
+    color: var(--app-success-text);
+}
+
+.sig-ton--warn {
+    color: var(--app-warn-text);
+}
+
+.sig-ton--danger {
+    color: var(--app-danger-text);
+}
+
+/* -------------------------------------------------------------------------
+   Pied
+   ------------------------------------------------------------------------- */
+.vod__pied {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-3);
+    padding-top: var(--app-space-4);
+    border-top: 1px solid var(--p-content-border-color);
+}
+
+/* -------------------------------------------------------------------------
+   Impression
+   -------------------------------------------------------------------------
+   Le test d'acceptation du § 4.3 est une capture en niveaux de gris et une
+   feuille d'impression. Sur papier, le tiroir devient un bloc dans le flux :
+   un calque fixe n'imprimerait que sa premiere page, et le voile noircirait
+   la feuille.
+   ------------------------------------------------------------------------- */
+@media print {
+    .vod__voile {
+        display: none;
+    }
+
+    .vod {
+        position: static;
+        width: 100%;
+        overflow: visible;
+        border-inline-start: 0;
+        box-shadow: none;
+    }
+
+    .vod__valeur--mot {
+        font-style: italic;
+    }
+
+    .vod__valeur-sec--ecartee {
+        text-decoration: line-through dotted;
+    }
+
+    .vod__pied .ui-actions {
+        display: none;
+    }
+}

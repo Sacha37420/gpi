@@ -1,0 +1,992 @@
+<div class="p-4 max-w-4xl text-sm">
+
+  <h2 class="text-xl font-bold mb-1">Guide — Bilan thermique</h2>
+  <p class="text-gray-600 mb-4">
+    Ce module simule, heure par heure sur une année, le comportement thermique d'<strong>un bâtiment</strong> du
+    parc (un couple Id Site + Id Batiment, toutes sections réunies) dans son environnement réel : bâtiments
+    voisins, arbres et relief qui lui masquent le soleil. Il rend des <strong>besoins</strong> de chaud et de
+    froid, les heures de surchauffe et, paroi par paroi, où la chaleur sort en hiver et entre en été.
+  </p>
+
+  <!-- Sommaire : de vrais liens, chacun avec son adresse — ouverture dans un onglet,
+       copie, menu contextuel. Le défilement reste celui de `goTo` (le routeur de
+       l'application n'active pas `anchorScrolling`), d'où le `preventDefault`. -->
+  <nav class="mb-6 text-xs text-gray-600 flex flex-wrap gap-x-3">
+    <a class="ui-link" href="#parcours" (click)="goTo('parcours'); $event.preventDefault()">Le parcours</a>
+    <a class="ui-link" href="#lecture" (click)="goTo('lecture'); $event.preventDefault()">Lire les chiffres</a>
+    <a class="ui-link" href="#theorie" (click)="goTo('theorie'); $event.preventDefault()">Théorie du calcul</a>
+    <a class="ui-link" href="#appendices" (click)="goTo('appendices'); $event.preventDefault()">Appendices</a>
+    <a class="ui-link" href="#limites" (click)="goTo('limites'); $event.preventDefault()">Limites du modèle</a>
+    <a class="ui-link" href="#sources" (click)="goTo('sources'); $event.preventDefault()">Sources des données</a>
+    <a class="ui-link" href="#droits" (click)="goTo('droits'); $event.preventDefault()">Droits</a>
+    <a class="ui-link" href="#reutiliser" (click)="goTo('reutiliser'); $event.preventDefault()">Réutiliser dans une méthode</a>
+    <a class="ui-link" href="#exploitation" (click)="goTo('exploitation'); $event.preventDefault()">Exploitation</a>
+  </nav>
+
+  <!-- ── Parcours ───────────────────────────────────────────────────────── -->
+  <section id="parcours" class="mb-8">
+    <h3 class="text-lg font-semibold mb-2">Le parcours en quatre étapes</h3>
+    <p class="text-gray-600 mb-3">
+      Chaque page porte en tête le même sélecteur (groupe, site, bâtiment) et le résumé de l'étude :
+      Environnement ✓ · Bâtiment ✓ · Météo ✓ · Résultats ✓ ou « périmés ». Choisir un bâtiment avec le droit
+      d'écrire <strong>ouvre son étude</strong> — la crée la première fois — et la resynchronise avec la table du
+      groupe : sections ajoutées ou supprimées, coordonnées corrigées. Une ligne détachée, ou un point moyen
+      déplacé de plus de 5 m, met l'étude « à revoir » ; une section ajoutée périme les résultats.
+    </p>
+
+    <table class="w-full text-xs border border-gray-200 mb-3">
+      <thead class="bg-gray-50 text-gray-600 text-left">
+        <tr>
+          <th class="p-2">Étape</th>
+          <th class="p-2">Ce qu'elle enregistre</th>
+          <th class="p-2">Ce qu'elle périme</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2 font-semibold whitespace-nowrap">
+            1. <a routerLink="/app/thermal-balance/environment" class="ui-link">Environnement</a>
+          </td>
+          <td class="p-2">
+            <strong>Générer</strong> (tâche de quelques secondes à quelques minutes) : les obstacles dans un rayon de
+            10 à 250 m autour du point moyen, et le <strong>repère</strong> de l'étude, fixé au centre de cette
+            génération — il ne suit plus le point moyen ensuite. Le bâtiment et ses accolés sont proposés ;
+            <strong>valider</strong> enregistre son enveloppe de base, qui doit se refermer. Un obstacle peut être
+            retiré ou restauré.
+          </td>
+          <td class="p-2">
+            Générer : le bâtiment validé (à valider de nouveau, sa saisie de l'étape 2 est gardée), l'ombrage, les
+            résultats ; lève « à revoir ». Valider, retirer ou restaurer un voisin : l'ombrage et les résultats, et
+            l'enveloppe configurée est reconstruite (les murs mitoyens ont pu changer).
+          </td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2 font-semibold whitespace-nowrap">
+            2. <a routerLink="/app/thermal-balance/building" class="ui-link">Bâtiment</a>
+          </td>
+          <td class="p-2">
+            <strong>Appliquer</strong> : pourcentage de vitrage et part protégée, modèles de vitrage, murs, toiture
+            et plancher bas pris au catalogue, ventilation, capacité thermique, apports internes, surface de
+            référence. Les baies sont reconstruites à partir de l'enveloppe de base. Le vitrage va de 0 à 100 %,
+            avec deux modes de pose : jusqu'à 60 %, des fenêtres types (1,2 × 1,35 m, une rangée par étage,
+            élargies puis rehaussées quand la place manque) et un taux obtenu qui diffère du demandé ; au-delà,
+            une <strong>trame de façade rideau</strong> calculée pour que la surface vitrée soit exactement celle
+            demandée — baies identiques, trumeaux et bandeaux déduits du taux. Le compte rendu donne le motif
+            façade par façade, et dit quand la géométrie d'un mur plafonne le taux (il faut un cadre opaque :
+            100 % n'est jamais atteint).
+          </td>
+          <td class="p-2">L'ombrage et les résultats. Une configuration identique n'écrit rien.</td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2 font-semibold whitespace-nowrap">
+            3. <a routerLink="/app/thermal-balance/weather" class="ui-link">Météo</a>
+          </td>
+          <td class="p-2">
+            <strong>Récupérer</strong> (tâche) une série horaire au centre du repère : année type PVGIS par défaut,
+            ou année réelle Open-Meteo entre deux dates. <strong>Enregistrer les consignes</strong> de chaud et de
+            froid, indépendamment de la série.
+          </td>
+          <td class="p-2">
+            Les résultats, pas l'ombrage. Une série récupérée avant une régénération autour d'un autre point (plus
+            d'un kilomètre) ou avec un autre cap ne vaut plus pour le repère : le calcul la refuse.
+          </td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2 font-semibold whitespace-nowrap">
+            4. <a routerLink="/app/thermal-balance/run" class="ui-link">Calcul et résultats</a>
+          </td>
+          <td class="p-2">
+            <strong>Lancer</strong> (tâche) : l'ombrage s'il est périmé, puis deux passes sur la série. Seul le
+            dernier résultat est gardé, avec les paramètres qui l'ont produit et le maillage de ses flux.
+          </td>
+          <td class="p-2">Rien. Un résultat périmé reste lisible, avec le motif de sa péremption.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="text-gray-600">
+      Une seule tâche lourde (génération, récupération, calcul) à la fois sur toute la plateforme : une seconde
+      demande est refusée, avec le type et l'avancement de celle qui occupe. On peut quitter une page pendant une
+      tâche et y revenir : le suivi reprend. Un calcul de l'ordre de 1 600 triangles prend environ 25 s.
+    </p>
+  </section>
+
+  <!-- ── Lecture des chiffres ───────────────────────────────────────────── -->
+  <section id="lecture" class="mb-8">
+    <h3 class="text-lg font-semibold mb-2">Ce qui change la lecture des chiffres</h3>
+    <ul class="list-disc ml-5 space-y-2 text-gray-700">
+      <li>
+        <strong>Des besoins, pas des consommations.</strong> L'énergie qu'il faut apporter à l'air intérieur, ou
+        lui retirer, pour le maintenir entre les consignes. Aucun rendement de production, de distribution ou
+        d'émission, aucun COP, ni eau chaude sanitaire, ni éclairage, ni auxiliaires. Une comparaison avec une
+        consommation mesurée (« Performances réelles ») ou un seuil réglementaire n'est qu'indicative.
+      </li>
+      <li>
+        <strong>Thermostat idéal.</strong> Puissance illimitée, réaction instantanée, consignes tenues toute
+        l'année jour et nuit : ni intermittence, ni réduit, ni vacances, ni occupation. Le calcul part de la
+        consigne de chaud.
+      </li>
+      <li>
+        <strong>Deux passes.</strong> La passe A chauffe et refroidit : elle donne les besoins, le bilan par poste
+        et les flux par paroi. La passe B chauffe seulement : l'air d'été évolue librement, d'où les
+        <strong>degrés-heures au-dessus de 26 °C et de 28 °C</strong> et la température maximale « sans froid ».
+        Avec le refroidissement, l'air ne dépasserait jamais la consigne de froid et ces indicateurs vaudraient zéro.
+      </li>
+      <li>
+        <strong>Degrés-heures par trapèzes.</strong> L'intégrale dans le temps de l'excès de température de l'air
+        au-dessus du seuil, en °C·h, une heure valant le trapèze entre deux points horaires : le même calcul que la
+        page Degrés-heures de « Performances réelles ».
+      </li>
+      <li>
+        <strong>Saisons.</strong> Hiver du 1ᵉʳ octobre au 30 avril, été du 1ᵉʳ juin au 30 septembre, bornes
+        comprises ; <strong>mai n'appartient à aucune</strong>. Les flux « sortant en hiver » et « entrant en été »
+        ne cumulent que les heures de leur saison ; les besoins et les degrés-heures, toute la série. Les heures
+        sont comptées en heure normale de la France (UTC+1), sans changement d'heure.
+      </li>
+      <li>
+        <strong>Ratios par m².</strong> Divisés par une surface de référence <strong>saisie</strong> à l'étape
+        Bâtiment, ou à défaut <strong>estimée</strong> : emprise au sol × nombre de niveaux, les niveaux étant la
+        hauteur moyenne du volume en étages de 2,8 m. La page dit laquelle. Une estimation peut être loin de la
+        surface utile : un hall de 4 m de haut compte un seul niveau.
+      </li>
+      <li>
+        <strong>Murs mitoyens adiabatiques.</strong> Un mur longé par un bâtiment voisin n'échange rien avec
+        l'extérieur, ne reçoit pas de soleil et ne porte pas de baie ; il garde son inertie. <strong>Défaut
+        connu</strong> : le mur est marqué mitoyen sur toute sa hauteur dès que 60 % de sa longueur longe un
+        voisin, <strong>sans comparer la hauteur du voisin</strong>. Le haut d'un immeuble accolé à un garage est
+        donc compté mitoyen à tort : besoins de chaud sous-estimés, apports solaires manqués. La page Calcul donne
+        la surface mitoyenne ; sur un bâtiment accolé à des voisins plus bas, lisez les résultats avec cette
+        réserve, ou retirez le voisin des obstacles à l'étape Environnement pour voir l'autre borne.
+      </li>
+      <li>
+        <strong>Échelle de la vue des flux : un dégradé continu.</strong> La couleur varie continûment de 0 au
+        quantile à 98 % des valeurs pondérées par l'aire, arrondi à un nombre rond ; ce qui dépasse cette borne
+        garde une couleur propre, avec son nombre de triangles et son aire. Le bout pâle dit « presque rien » ;
+        le quantile évite que quelques vitrages, qui échangent dix fois plus par m² qu'un mur isolé, écrasent
+        tous les murs dans les teintes pâles. Les valeurs minimale et maximale réelles sont écrites sous la
+        légende ; les mitoyens sont hors échelle, en gris.
+      </li>
+      <li>
+        <strong>Indicateur de qualité.</strong> La somme des postes du bilan doit égaler la variation d'énergie de
+        l'air. Au-delà d'un écart de 0,1 %, la page le signale comme un défaut du calcul.
+      </li>
+    </ul>
+  </section>
+
+  <!-- ── Théorie du calcul ──────────────────────────────────────────────── -->
+  <section id="theorie" class="mb-8">
+    <h3 class="text-lg font-semibold mb-2">Théorie du calcul</h3>
+    <p class="text-gray-600 mb-3">
+      Le modèle enchaîne cinq maillons, heure par heure : la météo donne la position du soleil et deux
+      éclairements ; chaque paroi en déduit <strong>son</strong> éclairement incident ; chaque paroi est résolue
+      dans son épaisseur comme un empilement de couches à une dimension ; le <strong>sol</strong> est simulé en
+      colonne au droit du bâtiment, et plancher comme murs enterrés s'y couplent ; toutes les parois échangent
+      avec un <strong>unique nœud d'air</strong>, que le thermostat maintient entre les consignes. Les
+      sous-sections suivent cet ordre. Les valeurs chiffrées citées sont celles réellement employées,
+      non réglables sauf mention.
+    </p>
+
+    <!-- 1. Éclairement incident -->
+    <h4 class="font-semibold mt-4 mb-1">1. De la météo à l'éclairement de chaque paroi</h4>
+    <p class="text-gray-700 mb-2">
+      La série météo porte, par heure : la température extérieure T<sub>ext</sub>, la position du soleil
+      (azimut, hauteur h), l'éclairement <strong>direct normal</strong> E<sub>dir</sub> (sur un plan face au
+      soleil, W/m²) et le <strong>diffus horizontal</strong> E<sub>dif</sub>. Aucun éclairement par paroi ne
+      vient de la météo : chaque triangle de l'enveloppe calcule le sien, à partir de sa normale
+      <strong>n</strong> et de son inclinaison β (0° = toit plat, 90° = mur).
+    </p>
+
+    <svg viewBox="0 0 560 240" class="w-full max-w-xl border border-gray-200 rounded mb-2" role="img"
+         aria-label="Les trois composantes de l'éclairement d'une paroi : direct, diffus du ciel, réfléchi par le sol, et un obstacle qui masque le soleil">
+      <!-- ciel -->
+      <rect x="0" y="0" width="560" height="205" fill="#f8fafc" />
+      <!-- sol -->
+      <line x1="0" y1="205" x2="560" y2="205" stroke="#475569" stroke-width="1.5" />
+      <rect x="0" y="205" width="560" height="35" fill="#f1f5f9" />
+      <text x="300" y="228" font-size="10" fill="#10b981">sol : albédo ρ relevé sur l'orthophoto (chemin LiDAR)</text>
+      <!-- paroi étudiée -->
+      <rect x="430" y="70" width="18" height="135" fill="#94a3b8" />
+      <text x="452" y="82" font-size="10" fill="#334155">paroi</text>
+      <text x="452" y="94" font-size="10" fill="#334155">étudiée</text>
+      <!-- normale -->
+      <line x1="430" y1="120" x2="380" y2="120" stroke="#334155" stroke-width="1.2" marker-end="url(#arr-slate)" />
+      <text x="384" y="112" font-size="10" fill="#334155">n</text>
+      <!-- soleil -->
+      <circle cx="70" cy="42" r="12" fill="#f59e0b" />
+      <g stroke="#f59e0b" stroke-width="1">
+        <line x1="70" y1="20" x2="70" y2="28" /><line x1="48" y1="42" x2="56" y2="42" />
+        <line x1="54" y1="26" x2="60" y2="32" /><line x1="86" y1="32" x2="80" y2="37" />
+      </g>
+      <!-- faisceau direct -->
+      <line x1="82" y1="48" x2="426" y2="118" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arr-amber)" />
+      <text x="150" y="68" font-size="10" fill="#b45309">direct : E<tspan baseline-shift="sub" font-size="8">dir</tspan> · v · f<tspan baseline-shift="sub" font-size="8">p</tspan> · cos θ<tspan baseline-shift="sub" font-size="8">i</tspan></text>
+      <!-- angle d'incidence -->
+      <path d="M 404 115 A 14 14 0 0 1 406 125" fill="none" stroke="#b45309" stroke-width="1" />
+      <text x="390" y="136" font-size="9" fill="#b45309">θᵢ</text>
+      <!-- obstacle -->
+      <rect x="230" y="130" width="52" height="75" fill="#cbd5e1" stroke="#64748b" stroke-width="0.8" />
+      <text x="233" y="125" font-size="9" fill="#64748b">obstacle</text>
+      <line x1="90" y1="60" x2="246" y2="132" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4 3" />
+      <text x="118" y="104" font-size="9" fill="#92400e">masqué : v = 0</text>
+      <!-- diffus -->
+      <g stroke="#60a5fa" stroke-width="1.2">
+        <line x1="330" y1="30" x2="428" y2="92" marker-end="url(#arr-blue)" />
+        <line x1="420" y1="18" x2="438" y2="66" marker-end="url(#arr-blue)" />
+        <line x1="510" y1="35" x2="450" y2="90" marker-end="url(#arr-blue)" />
+      </g>
+      <text x="330" y="22" font-size="10" fill="#1d4ed8">diffus du ciel : E<tspan baseline-shift="sub" font-size="8">dif</tspan> · F<tspan baseline-shift="sub" font-size="8">ciel</tspan></text>
+      <!-- réfléchi -->
+      <line x1="340" y1="203" x2="428" y2="168" stroke="#10b981" stroke-width="1.4" marker-end="url(#arr-green)" />
+      <text x="296" y="180" font-size="10" fill="#047857">réfléchi : ρ<tspan baseline-shift="sub" font-size="8">vu</tspan> · F<tspan baseline-shift="sub" font-size="8">sol</tspan> · GHI</text>
+      <defs>
+        <marker id="arr-slate" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker>
+        <marker id="arr-amber" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#f59e0b"/></marker>
+        <marker id="arr-blue" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#60a5fa"/></marker>
+        <marker id="arr-green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#10b981"/></marker>
+      </defs>
+    </svg>
+
+    <p class="text-gray-700 mb-1">L'éclairement incident d'un triangle, à chaque heure, est la somme de trois composantes :</p>
+    <p class="text-gray-800 mb-2 font-mono text-xs bg-gray-50 border border-gray-200 rounded p-2">
+      E&nbsp;=&nbsp;E<sub>dir</sub>&nbsp;·&nbsp;f<sub>p</sub>&nbsp;·&nbsp;v&nbsp;·&nbsp;cos&nbsp;θ<sub>i</sub>
+      &nbsp;&nbsp;+&nbsp;&nbsp;E<sub>dif</sub>&nbsp;·&nbsp;F<sub>ciel</sub>
+      &nbsp;&nbsp;+&nbsp;&nbsp;ρ<sub>vu</sub>&nbsp;·&nbsp;F<sub>sol</sub>&nbsp;·&nbsp;GHI
+    </p>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700 mb-2">
+      <li><strong>Direct.</strong> cos θ<sub>i</sub> = n · s est le cosinus de l'angle entre la normale de la
+        paroi et la direction du soleil, borné à 0 (une paroi qui tourne le dos au soleil ne reçoit rien) ;
+        il est nul dès que le soleil est sous l'horizon. <strong>v</strong> est la visibilité du soleil depuis
+        le centre du triangle : précalculée par lancer de rayons contre le bâtiment lui-même (auto-ombrage) et
+        tout l'environnement, sur une grille de 15° × 15° en azimut et hauteur ; à chaque heure, la case la
+        plus proche de la position réelle du soleil est lue. Sans végétation, v vaut 0 ou 1 ; un arbre traversé
+        multiplie par sa transparence, comptée <strong>une fois par arbre</strong> quel que soit le nombre de
+        faces traversées. <strong>f<sub>p</sub></strong> = 1 − part de vitrage protégé, sur les vitrages
+        seulement — le diffus et le réfléchi restent entiers.</li>
+      <li><strong>Diffus du ciel</strong> (isotrope). F<sub>ciel</sub> est le facteur de vue du ciel : sans
+        obstacle il vaut exactement (1 + cos β)/2 — 1 pour un toit plat, ½ pour un mur. Avec l'environnement,
+        128 directions réparties uniformément sont testées par lancer de rayons, pondérées en cos θ par rapport
+        à la normale (pondération de Lambert), et le <strong>rapport</strong> de directions libres multiplie la
+        formule : sans obstacle, aucun rayon n'est bloqué et le résultat est exactement la formule, sans bruit
+        d'échantillonnage. La végétation atténue au lieu de bloquer.</li>
+      <li><strong>Réfléchi par le sol</strong>, traité comme du diffus. GHI = E<sub>dir</sub> · sin h +
+        E<sub>dif</sub> est le global horizontal — tout ce que le sol reçoit. F<sub>sol</sub> = (1 − cos β)/2
+        est le facteur de vue du sol (0 pour un toit plat, ½ pour un mur). ρ<sub>vu</sub> est l'albédo
+        <strong>moyen du sol que ce triangle voit réellement</strong> : des rayons descendants, pondérés en
+        Lambert, prennent chacun l'albédo du point de sol touché, lu sur l'orthophoto — 0 si le rayon heurte
+        d'abord un bâtiment (obstacles noirs). Cette composante n'existe que sur le chemin LiDAR, où l'albédo
+        est relevé ; les ombres portées <em>au sol</em> sont ignorées (le sol vu est réputé recevoir tout le
+        GHI).</li>
+    </ul>
+    <p class="text-gray-600 mb-2 text-xs">
+      Un volet ou store fermé (profil d'occultation) réduit E<sub>dir</sub> et E<sub>dif</sub> par ses propres
+      facteurs avant cette somme. Un mur mitoyen ne reçoit aucune des trois composantes. La finesse de ce calcul
+      suit le maillage : chaque triangle est évalué en son centre, et la <strong>maille maximale</strong> de
+      l'étape Bâtiment subdivise les grands triangles pour capturer une ombre partielle sur une façade.
+    </p>
+
+    <!-- 2. La paroi dans son épaisseur -->
+    <h4 class="font-semibold mt-4 mb-1">2. Dans l'épaisseur de la paroi : conduction, inertie, absorption</h4>
+    <p class="text-gray-700 mb-2">
+      Chaque triangle est une paroi multicouche à une dimension, résolue dans son épaisseur. Chaque couche du
+      modèle de paroi (épaisseur e, conductivité λ, masse volumique ρ, chaleur c, absorptivité α,
+      transmissivité τ) est subdivisée en mailles d'au plus <strong>2 cm</strong> : un nœud porte une capacité
+      ρ·c·dx, deux nœuds voisins échangent par une conductance λ/dx. C'est cette chaîne qui porte
+      <strong>l'inertie des parois</strong> et le déphasage jour-nuit.
+    </p>
+
+    <svg viewBox="0 0 560 210" class="w-full max-w-xl border border-gray-200 rounded mb-2" role="img"
+         aria-label="Coupe d'une paroi discrétisée en nœuds, entre l'air extérieur (h_e, éclairement absorbé) et le nœud d'air intérieur (h_i)">
+      <rect x="0" y="0" width="560" height="210" fill="#ffffff" />
+      <!-- zones -->
+      <text x="14" y="26" font-size="11" fill="#334155" font-weight="bold">Extérieur</text>
+      <text x="14" y="40" font-size="10" fill="#334155">T<tspan baseline-shift="sub" font-size="8">ext</tspan> (ou T<tspan baseline-shift="sub" font-size="8">sol</tspan>(z, t), colonne)</text>
+      <text x="455" y="26" font-size="11" fill="#334155" font-weight="bold">Intérieur</text>
+      <!-- couches -->
+      <rect x="150" y="45" width="110" height="120" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8" />
+      <rect x="260" y="45" width="60" height="120" fill="#cbd5e1" stroke="#94a3b8" stroke-width="0.8" />
+      <rect x="320" y="45" width="80" height="120" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8" />
+      <text x="168" y="60" font-size="9" fill="#475569">couche 1 (λ, ρ·c, α, τ)</text>
+      <text x="264" y="60" font-size="9" fill="#475569">couche 2</text>
+      <text x="332" y="60" font-size="9" fill="#475569">couche 3</text>
+      <!-- nœuds -->
+      <g>
+        <circle cx="150" cy="115" r="5" fill="#f59e0b" />
+        <circle cx="178" cy="115" r="3.5" fill="#475569" /><circle cx="206" cy="115" r="3.5" fill="#475569" />
+        <circle cx="234" cy="115" r="3.5" fill="#475569" /><circle cx="260" cy="115" r="3.5" fill="#475569" />
+        <circle cx="290" cy="115" r="3.5" fill="#475569" /><circle cx="320" cy="115" r="3.5" fill="#475569" />
+        <circle cx="348" cy="115" r="3.5" fill="#475569" /><circle cx="374" cy="115" r="3.5" fill="#475569" />
+        <circle cx="400" cy="115" r="5" fill="#334155" />
+        <line x1="150" y1="115" x2="400" y2="115" stroke="#475569" stroke-width="1" />
+      </g>
+      <text x="166" y="134" font-size="9" fill="#475569">dx ≤ 2 cm — capacité ρ·c·dx par nœud, conductance λ/dx entre nœuds</text>
+      <!-- h_e -->
+      <line x1="95" y1="100" x2="143" y2="112" stroke="#334155" stroke-width="1.2" marker-end="url(#arr-slate2)" />
+      <text x="72" y="92" font-size="10" fill="#334155">h<tspan baseline-shift="sub" font-size="8">e</tspan> = 22 W/(m²·K)</text>
+      <!-- E absorbé -->
+      <line x1="80" y1="150" x2="143" y2="122" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arr-amber2)" />
+      <text x="40" y="166" font-size="10" fill="#b45309">α·E absorbé au 1ᵉʳ nœud opaque</text>
+      <text x="40" y="179" font-size="9" fill="#b45309">→ la surface monte au-dessus de T<tspan baseline-shift="sub" font-size="7">ext</tspan> (≈ T<tspan baseline-shift="sub" font-size="7">ext</tspan> + α·E/h<tspan baseline-shift="sub" font-size="7">e</tspan>)</text>
+      <!-- h_i vers air -->
+      <circle cx="480" cy="115" r="26" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2" />
+      <text x="465" y="112" font-size="10" fill="#1d4ed8">air</text>
+      <text x="458" y="125" font-size="9" fill="#1d4ed8">T<tspan baseline-shift="sub" font-size="7">air</tspan>, C<tspan baseline-shift="sub" font-size="7">air</tspan></text>
+      <line x1="405" y1="115" x2="451" y2="115" stroke="#334155" stroke-width="1.2" marker-end="url(#arr-slate2)" />
+      <text x="406" y="105" font-size="9" fill="#334155">h<tspan baseline-shift="sub" font-size="7">i</tspan> (ISO 6946)</text>
+      <text x="150" y="196" font-size="9" fill="#64748b">vitrage : α par couche en volume, le reste traverse jusqu'à l'air · mitoyen : aucun échange côté extérieur, l'inertie reste</text>
+      <defs>
+        <marker id="arr-slate2" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker>
+        <marker id="arr-amber2" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#f59e0b"/></marker>
+      </defs>
+    </svg>
+
+    <ul class="list-disc ml-5 space-y-1 text-gray-700 mb-2">
+      <li><strong>Côté extérieur</strong>, le premier nœud échange avec l'air par une conductance
+        h<sub>e</sub> = 22 W/(m²·K), constante, convection et rayonnement confondus (condition de Robin) ;
+        c'est aussi lui qui reçoit l'éclairement absorbé. L'équilibre de ce nœud fait émerger la température
+        « sol-air » classique : au soleil, la surface s'établit au-dessus de l'air extérieur d'environ
+        α·E/h<sub>e</sub>, atténué par la conduction vers l'intérieur et l'inertie — c'est la surchauffe de
+        surface qui pilote le flux entrant d'été. L'absorptivité α est celle du parement du modèle choisi, ou
+        celle posée en surcharge sur une toiture (mesure d'orthophoto, étape Bâtiment).</li>
+      <li><strong>L'éclairement se propage couche par couche</strong> : chaque couche absorbe une fraction α et
+        transmet τ. La première couche opaque (τ = 0) arrête tout et absorbe en surface ; une couche
+        translucide absorbe <em>en volume</em>, réparti sur ses nœuds. Si <strong>toutes</strong> les couches
+        sont translucides (un vitrage), ce qui ressort chauffe directement l'air intérieur : c'est le poste
+        « solaire transmis » du bilan, instantané et entier.</li>
+      <li><strong>Le cadre d'un vitrage</strong> n'a ni maillage ni capacité : une conductance directe
+        U<sub>f</sub> · f<sub>f</sub> · A entre l'extérieur et l'air, f<sub>f</sub> étant la part d'aire du
+        cadre ; le verre garde sa physique complète sur l'aire restante.</li>
+      <li><strong>Côté intérieur</strong>, le dernier nœud échange avec le nœud d'air par h<sub>i</sub>, pris
+        selon l'orientation de la paroi (ISO 6946) : 7,7 W/(m²·K) pour un mur, 10 pour un plafond, 5,9 pour un
+        plancher.</li>
+      <li><strong>Deux conditions particulières</strong> : un plancher (et un mur enterré) échange avec la
+        <strong>température du sol</strong> — simulée, voir la section suivante — derrière une résistance de
+        terre calculée (ISO 13370), sans film convectif ni soleil ; un mur mitoyen n'a <em>aucune</em>
+        conductance extérieure et ne reçoit aucun soleil — sa chaîne de nœuds reste, et son inertie échange
+        avec l'air intérieur.</li>
+    </ul>
+
+    <!-- 3. Le sol -->
+    <h4 class="font-semibold mt-4 mb-1">3. Le sol sous et contre le bâtiment</h4>
+    <p class="text-gray-700 mb-2">
+      Le sol n'est pas une température posée d'office : il est <strong>simulé</strong>. Une colonne 1D de
+      10 m au droit du bâtiment, aux propriétés du type de sol choisi (catalogue ISO 13370 : argiles et
+      limons λ = 1,5, sables et graviers 2,0, roche 3,5 W/(m·K)), est résolue au pas horaire sur la série
+      de l'étude — surface couplée à l'air par h = 22 W/(m²·K), <strong>sans solaire</strong> (le sol au
+      droit d'un bâtiment est largement à son ombre), fond tenu à la moyenne annuelle de la série. L'année
+      est rejouée jusqu'au <strong>régime périodique</strong> (au plus 5 tours) : sans cela, le premier
+      hiver hériterait d'un sol inventé. Le résultat — la température à chaque profondeur, chaque heure —
+      est le graphique « Température du sol » de la page Calcul, et c'est lui que lisent les trois
+      couplages ci-dessous. L'onde annuelle s'y amortit en e<sup>−z/δ</sup> et s'y déphase de z/δ
+      (δ ≈ 3,2 m pour un sol courant) : à 2 m, l'amplitude est divisée par deux et le maximum arrive avec
+      plus d'un mois de retard — c'est ce retard qui fait la fraîcheur d'été d'un sol et qu'une
+      température fixe ne peut pas donner.
+    </p>
+
+    <svg viewBox="0 0 560 250" class="w-full max-w-xl border border-gray-200 rounded mb-2" role="img"
+         aria-label="Terre-plein : la dalle couplée à la colonne de sol par la résistance ISO 13370, à la profondeur effective z_eff">
+      <rect x="0" y="0" width="560" height="250" fill="#ffffff" />
+      <line x1="0" y1="80" x2="560" y2="80" stroke="#475569" stroke-width="1.5" />
+      <rect x="0" y="80" width="560" height="170" fill="#f8f5f0" />
+      <text x="12" y="70" font-size="10" fill="#334155">surface — T<tspan baseline-shift="sub" font-size="8">ext</tspan> par h, sans solaire</text>
+      <!-- bâtiment -->
+      <rect x="120" y="30" width="180" height="50" fill="#e2e8f0" stroke="#64748b" />
+      <text x="150" y="58" font-size="10" fill="#334155">intérieur T<tspan baseline-shift="sub" font-size="8">air</tspan></text>
+      <rect x="120" y="76" width="180" height="8" fill="#94a3b8" />
+      <text x="306" y="86" font-size="9" fill="#475569">dalle (couches maillées)</text>
+      <!-- B' -->
+      <line x1="120" y1="100" x2="300" y2="100" stroke="#0d9488" stroke-width="1" marker-end="url(#g1-teal)" marker-start="url(#g1-teal2)" />
+      <text x="150" y="114" font-size="10" fill="#0f766e">B′ = A / (0,5 · P exposé)</text>
+      <!-- couplage -->
+      <path d="M 210 84 C 210 130, 420 110, 440 150" fill="none" stroke="#b45309" stroke-width="1.6" marker-end="url(#g1-amber)" />
+      <text x="240" y="146" font-size="10" fill="#b45309">R terre (ISO 13370 : B′, λ, d_t)</text>
+      <!-- colonne -->
+      <rect x="432" y="86" width="20" height="150" fill="#e7e0d3" stroke="#a8a29e" />
+      <circle cx="442" cy="100" r="3" fill="#475569" /><circle cx="442" cy="125" r="3" fill="#475569" />
+      <circle cx="442" cy="150" r="4.5" fill="#b45309" /><circle cx="442" cy="180" r="3" fill="#475569" />
+      <circle cx="442" cy="215" r="3" fill="#475569" />
+      <text x="458" y="104" font-size="9" fill="#475569">colonne T(z, t)</text>
+      <text x="458" y="144" font-size="10" fill="#b45309">z<tspan baseline-shift="sub" font-size="8">eff</tspan> = δ·π/6 (phase : 1 mois)</text>
+      <text x="458" y="158" font-size="9" fill="#b45309">amplitude recalée sur H<tspan baseline-shift="sub" font-size="7">pe</tspan></text>
+      <text x="458" y="222" font-size="9" fill="#64748b">10 m : moyenne annuelle</text>
+      <defs>
+        <marker id="g1-amber" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#b45309"/></marker>
+        <marker id="g1-teal" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#0d9488"/></marker>
+        <marker id="g1-teal2" markerWidth="7" markerHeight="7" refX="0" refY="3" orient="auto"><path d="M6,0 L0,3 L6,6 z" fill="#0d9488"/></marker>
+      </defs>
+    </svg>
+
+    <ul class="list-disc ml-5 space-y-1 text-gray-700 mb-2">
+      <li><strong>Terre-plein (dalle sur le sol)</strong> — le cas par défaut. La face extérieure de la
+        dalle échange avec <strong>T_sol(z<sub>eff</sub>, t)</strong>, lue dans la colonne, derrière la
+        <strong>résistance de terre ISO 13370</strong> calculée de B′ = A/(0,5·P exposé) — le périmètre
+        mitoyen ne compte pas —, de λ du sol et de l'épaisseur équivalente d_t ; les couches de la dalle,
+        déjà maillées, en sont retirées pour n'être comptées qu'une fois. La température de bord sépare
+        <strong>moyenne et terme périodique</strong> : la moyenne est celle de la colonne, et le terme
+        périodique se lit à z<sub>eff</sub> = δ·π/6 — exactement le <strong>mois de déphasage</strong>
+        qu'ISO 13370 attribue au sol, quel que soit le bâtiment — avec une amplitude recalée sur
+        H<sub>pe</sub> par un gain explicite (une profondeur unique ne peut pas porter à la fois
+        l'amplitude, qui croît avec le bâtiment, et la phase, qui n'en dépend pas : constaté sur une
+        grande dalle à la recette). L'accord mensuel avec la méthode ISO se vérifie par un script dédié
+        (<code>measure_ground.py</code>).</li>
+      <li><strong>Vide sanitaire</strong> — le vide est un nœud d'air <em>sans capacité</em>, éliminé
+        <strong>exactement</strong> (élimination statique) : le plancher voit une conductance équivalente
+        constante et une température équivalente horaire, moyenne pondérée de T_ext (ventilation du vide,
+        0,34·n·V, et murets périphériques U·P·h) et de T_sol (le sol nu du vide, couplé comme un
+        terre-plein sans dalle).</li>
+      <li><strong>Bâtiment partiellement enterré</strong> — une profondeur saisie, uniforme sur le
+        périmètre. Chaque triangle de mur exposé dont le centre est sous la cote bascule en couplage sol :
+        plus aucun rayonnement, aucune baie (les rangées se posent au-dessus de la cote), et une
+        résistance de terre latérale R(z) = 0,1 + (π/2)·z/λ — le chemin en quart de boucle vers la
+        surface, dont la moyenne sur la hauteur enterrée redonne le U de mur de sous-sol ISO 13370 — vers
+        la température de la colonne <em>à la profondeur du triangle</em>. La finesse de la bande suit la
+        maille (étape Bâtiment) ; le plancher d'un bâtiment enterré est couplé à sa profondeur réelle.</li>
+    </ul>
+
+    <svg viewBox="0 0 560 220" class="w-full max-w-xl border border-gray-200 rounded mb-2" role="img"
+         aria-label="Vide sanitaire : le nœud d'air du vide et ses trois conductances (ventilation, murets, sol), éliminé statiquement">
+      <rect x="0" y="0" width="560" height="220" fill="#ffffff" />
+      <line x1="0" y1="150" x2="560" y2="150" stroke="#475569" stroke-width="1.5" />
+      <rect x="0" y="150" width="560" height="70" fill="#f8f5f0" />
+      <rect x="120" y="20" width="220" height="50" fill="#e2e8f0" stroke="#64748b" />
+      <text x="160" y="48" font-size="10" fill="#334155">intérieur T<tspan baseline-shift="sub" font-size="8">air</tspan></text>
+      <rect x="120" y="66" width="220" height="8" fill="#94a3b8" />
+      <text x="346" y="76" font-size="9" fill="#475569">plancher (maillé)</text>
+      <!-- vide -->
+      <rect x="120" y="74" width="220" height="76" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="4 3" />
+      <circle cx="230" cy="112" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2" />
+      <text x="214" y="116" font-size="9" fill="#1d4ed8">T<tspan baseline-shift="sub" font-size="7">vide</tspan></text>
+      <line x1="230" y1="78" x2="230" y2="90" stroke="#334155" stroke-width="1.1" marker-end="url(#g2-slate)" />
+      <text x="238" y="88" font-size="9" fill="#334155">h = 5,9</text>
+      <!-- ventilation -->
+      <line x1="342" y1="104" x2="252" y2="108" stroke="#334155" stroke-width="1.1" marker-end="url(#g2-slate)" />
+      <text x="352" y="104" font-size="9" fill="#334155">ventilation 0,34·n·V → T<tspan baseline-shift="sub" font-size="7">ext</tspan></text>
+      <!-- murets -->
+      <rect x="112" y="74" width="8" height="76" fill="#cbd5e1" /><rect x="340" y="74" width="8" height="76" fill="#cbd5e1" />
+      <line x1="120" y1="130" x2="210" y2="118" stroke="#64748b" stroke-width="1.1" marker-end="url(#g2-gray)" />
+      <text x="16" y="134" font-size="9" fill="#64748b">murets U·P·h → T<tspan baseline-shift="sub" font-size="7">ext</tspan></text>
+      <!-- sol du vide -->
+      <line x1="230" y1="150" x2="230" y2="132" stroke="#b45309" stroke-width="1.3" marker-end="url(#g2-amber)" />
+      <text x="240" y="168" font-size="9" fill="#b45309">sol nu du vide → colonne T(z<tspan baseline-shift="sub" font-size="7">eff</tspan>, t)</text>
+      <text x="16" y="198" font-size="9" fill="#475569">nœud sans capacité → éliminé exactement : h<tspan baseline-shift="sub" font-size="7">eq</tspan> constant, T<tspan baseline-shift="sub" font-size="7">eq</tspan>(t) pondérée</text>
+      <defs>
+        <marker id="g2-slate" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker>
+        <marker id="g2-gray" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#64748b"/></marker>
+        <marker id="g2-amber" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#b45309"/></marker>
+      </defs>
+    </svg>
+
+    <svg viewBox="0 0 560 230" class="w-full max-w-xl border border-gray-200 rounded mb-2" role="img"
+         aria-label="Bâtiment partiellement enterré : la bande basse des murs couplée au sol à sa profondeur, les baies au-dessus de la cote">
+      <rect x="0" y="0" width="560" height="230" fill="#ffffff" />
+      <!-- terrain : plus haut à gauche -->
+      <line x1="0" y1="110" x2="260" y2="110" stroke="#475569" stroke-width="1.5" />
+      <line x1="260" y1="110" x2="560" y2="110" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" />
+      <rect x="0" y="110" width="560" height="120" fill="#f8f5f0" />
+      <rect x="260" y="110" width="300" height="120" fill="#ffffff" opacity="0.65" />
+      <!-- bâtiment -->
+      <rect x="180" y="40" width="160" height="150" fill="#e2e8f0" stroke="#64748b" />
+      <text x="214" y="70" font-size="10" fill="#334155">intérieur</text>
+      <!-- bande enterrée -->
+      <rect x="180" y="110" width="12" height="80" fill="#b45309" opacity="0.55" />
+      <text x="16" y="100" font-size="10" fill="#334155">cote d'enterrement h</text>
+      <line x1="150" y1="110" x2="150" y2="190" stroke="#334155" stroke-width="1" marker-start="url(#g3-slate2)" marker-end="url(#g3-slate)" />
+      <text x="96" y="154" font-size="9" fill="#334155">h (m)</text>
+      <!-- flèches latérales -->
+      <line x1="120" y1="130" x2="176" y2="130" stroke="#b45309" stroke-width="1.3" marker-end="url(#g3-amber)" />
+      <line x1="112" y1="165" x2="176" y2="165" stroke="#b45309" stroke-width="1.3" marker-end="url(#g3-amber)" />
+      <text x="10" y="126" font-size="9" fill="#b45309">R(z) = 0,1 + (π/2)·z/λ</text>
+      <text x="10" y="180" font-size="9" fill="#b45309">→ colonne T(z du triangle, t)</text>
+      <!-- baies -->
+      <rect x="230" y="60" width="24" height="30" fill="#dbeafe" stroke="#64748b" /><rect x="280" y="60" width="24" height="30" fill="#dbeafe" stroke="#64748b" />
+      <text x="348" y="78" font-size="9" fill="#1d4ed8">baies posées AU-DESSUS de la cote</text>
+      <text x="348" y="132" font-size="9" fill="#64748b">bande enterrée : ni soleil, ni baie,</text>
+      <text x="348" y="144" font-size="9" fill="#64748b">finesse = maille (étape Bâtiment)</text>
+      <text x="348" y="204" font-size="9" fill="#475569">plancher couplé à sa profondeur réelle</text>
+      <defs>
+        <marker id="g3-amber" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#b45309"/></marker>
+        <marker id="g3-slate" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker>
+        <marker id="g3-slate2" markerWidth="7" markerHeight="7" refX="0" refY="3" orient="auto"><path d="M6,0 L0,3 L6,6 z" fill="#334155"/></marker>
+      </defs>
+    </svg>
+    <p class="text-gray-600 mb-2 text-xs">
+      Hypothèses à garder en tête : sol homogène (pas de nappe phréatique, pas d'évaporation ni de neige en
+      surface), résistances de terre stationnaires (ISO 13370), enterrement uniforme sur le périmètre — un
+      terrain en pente ne se décrit pas — et un éventuel sous-sol <em>chauffé</em> reste hors géométrie : le
+      volume enterré n'existe pas dans le maillage.
+    </p>
+
+    <!-- 4. Le nœud d'air -->
+    <h4 class="font-semibold mt-4 mb-1">4. Le nœud d'air intérieur et le thermostat</h4>
+    <p class="text-gray-700 mb-2">
+      Tout le bâtiment est une seule zone : un nœud d'air de capacité C<sub>air</sub> = capacité volumique ×
+      volume (1 200 J/(m³·K) par défaut, l'air seul). Son bilan de puissance, vérifié exactement à chaque pas
+      de temps, s'écrit :
+    </p>
+
+    <p class="text-gray-800 mb-2 font-mono text-xs bg-gray-50 border border-gray-200 rounded p-2">
+      C<sub>air</sub> · dT<sub>air</sub>/dt &nbsp;=&nbsp; Σ h<sub>i</sub>·A<sub>i</sub>·(T<sub>surf,i</sub> − T<sub>air</sub>)
+      &nbsp;+&nbsp; Φ<sub>solaire&nbsp;transmis</sub>
+      &nbsp;+&nbsp; Σ U<sub>f</sub>·f<sub>f</sub>·A·(T<sub>ext</sub> − T<sub>air</sub>)
+      &nbsp;+&nbsp; g<sub>vent</sub>·(T<sub>ext</sub> − T<sub>air</sub>)
+      &nbsp;+&nbsp; Φ<sub>apports</sub>
+      &nbsp;+&nbsp; Φ<sub>CVC</sub>
+    </p>
+
+    <svg viewBox="0 0 560 240" class="w-full max-w-xl border border-gray-200 rounded mb-2" role="img"
+         aria-label="Le nœud d'air et ses échanges : parois, solaire transmis, cadres, ventilation, apports internes, chauffage et refroidissement">
+      <rect x="0" y="0" width="560" height="240" fill="#ffffff" />
+      <!-- nœud d'air -->
+      <circle cx="280" cy="118" r="40" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4" />
+      <text x="258" y="113" font-size="11" fill="#1d4ed8" font-weight="bold">Air T<tspan baseline-shift="sub" font-size="8">air</tspan></text>
+      <text x="256" y="128" font-size="10" fill="#1d4ed8">C<tspan baseline-shift="sub" font-size="8">air</tspan> = c·V</text>
+      <!-- parois -->
+      <rect x="55" y="48" width="14" height="140" fill="#94a3b8" />
+      <line x1="72" y1="85" x2="237" y2="104" stroke="#334155" stroke-width="1.1" marker-end="url(#arr-slate3)" />
+      <line x1="72" y1="120" x2="238" y2="120" stroke="#334155" stroke-width="1.1" marker-end="url(#arr-slate3)" />
+      <line x1="72" y1="155" x2="237" y2="134" stroke="#334155" stroke-width="1.1" marker-end="url(#arr-slate3)" />
+      <text x="78" y="78" font-size="10" fill="#334155">parois : Σ h<tspan baseline-shift="sub" font-size="8">i</tspan>·A<tspan baseline-shift="sub" font-size="8">i</tspan>·(T<tspan baseline-shift="sub" font-size="8">surf,i</tspan> − T<tspan baseline-shift="sub" font-size="8">air</tspan>)</text>
+      <!-- solaire transmis -->
+      <rect x="150" y="22" width="26" height="36" fill="#dbeafe" stroke="#64748b" stroke-width="0.8" />
+      <text x="128" y="16" font-size="9" fill="#475569">vitrage</text>
+      <line x1="110" y1="14" x2="162" y2="34" stroke="#f59e0b" stroke-width="1.4" />
+      <line x1="166" y1="38" x2="257" y2="88" stroke="#f59e0b" stroke-width="1.4" marker-end="url(#arr-amber3)" />
+      <text x="188" y="40" font-size="10" fill="#b45309">solaire transmis</text>
+      <!-- cadres -->
+      <line x1="372" y1="54" x2="310" y2="92" stroke="#64748b" stroke-width="1.1" marker-end="url(#arr-gray3)" />
+      <text x="356" y="44" font-size="10" fill="#64748b">cadres U<tspan baseline-shift="sub" font-size="8">f</tspan>·f<tspan baseline-shift="sub" font-size="8">f</tspan>·A</text>
+      <!-- ventilation -->
+      <rect x="455" y="96" width="88" height="44" fill="#f8fafc" stroke="#64748b" stroke-width="0.8" />
+      <text x="465" y="114" font-size="10" fill="#334155">Extérieur</text>
+      <text x="465" y="128" font-size="10" fill="#334155">T<tspan baseline-shift="sub" font-size="8">ext</tspan></text>
+      <line x1="452" y1="112" x2="325" y2="112" stroke="#334155" stroke-width="1.1" marker-end="url(#arr-slate3)" />
+      <line x1="325" y1="126" x2="452" y2="126" stroke="#334155" stroke-width="1.1" marker-end="url(#arr-slate3)" />
+      <text x="330" y="104" font-size="10" fill="#334155">ventilation g<tspan baseline-shift="sub" font-size="8">vent</tspan> = 0,34·Q·(1−η)</text>
+      <!-- apports -->
+      <line x1="180" y1="208" x2="252" y2="150" stroke="#10b981" stroke-width="1.2" marker-end="url(#arr-green3)" />
+      <text x="96" y="222" font-size="10" fill="#047857">apports internes Φ (W/m² × surface)</text>
+      <!-- CVC -->
+      <line x1="390" y1="200" x2="312" y2="146" stroke="#dc2626" stroke-width="1.4" marker-end="url(#arr-red3)" />
+      <text x="330" y="218" font-size="10" fill="#b91c1c">CVC : Φ<tspan baseline-shift="sub" font-size="8">CVC</tspan> maintient T<tspan baseline-shift="sub" font-size="8">air</tspan> entre les consignes</text>
+      <defs>
+        <marker id="arr-slate3" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker>
+        <marker id="arr-amber3" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#f59e0b"/></marker>
+        <marker id="arr-gray3" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#64748b"/></marker>
+        <marker id="arr-green3" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#10b981"/></marker>
+        <marker id="arr-red3" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#dc2626"/></marker>
+      </defs>
+    </svg>
+
+    <ul class="list-disc ml-5 space-y-1 text-gray-700 mb-2">
+      <li><strong>Parois</strong> : chaque triangle pousse h<sub>i</sub>·A<sub>i</sub>·(T<sub>surf,i</sub> −
+        T<sub>air</sub>) — c'est le poste « parois » du bilan, et la valeur cumulée par triangle fait la carte
+        des flux de la page Calcul.</li>
+      <li><strong>Ventilation</strong> : g<sub>vent</sub> = 0,34 · Q · (1 − η), en W/K — Q le débit en m³/h
+        (saisi, ou taux × volume), η le rendement de récupération, 0,34 Wh/(m³·K) la capacité volumique de
+        l'air. L'air neuf arrive à T<sub>ext</sub>, sans récupération d'humidité ni chaleur latente.</li>
+      <li><strong>Apports internes</strong> : une puissance constante (W/m² × surface de référence),
+        entièrement convective, versée telle quelle au nœud d'air.</li>
+      <li><strong>Thermostat idéal</strong> : tant que T<sub>air</sub> reste d'elle-même entre la consigne de
+        chaud et celle de froid, Φ<sub>CVC</sub> = 0 et la température flotte. Dès qu'elle sortirait, elle est
+        <strong>tenue exactement à la consigne franchie</strong>, et Φ<sub>CVC</sub> est la puissance qu'il a
+        fallu injecter (chauffage) ou retirer (refroidissement) pour l'y tenir. Les <strong>besoins</strong>
+        sont les intégrales de ces puissances sur l'année. La passe B neutralise le froid (consigne de froid
+        infinie) : l'air d'été évolue librement, d'où les degrés-heures.</li>
+    </ul>
+
+    <!-- 5. Résolution -->
+    <h4 class="font-semibold mt-4 mb-1">5. La résolution numérique</h4>
+    <ul class="list-disc ml-5 space-y-2 text-gray-700 mb-2">
+      <li><strong>Un seul système couplé.</strong> Les nœuds de toutes les parois et le nœud d'air forment un
+        système linéaire C·dT/dt + K·T = F(t) : C porte les capacités, K les conductances (λ/dx,
+        h<sub>e</sub>, h<sub>i</sub>·A, cadres, ventilation), F les sources de l'heure (température
+        extérieure, éclairements absorbés, solaire transmis, apports). Chaque bloc de paroi y entre multiplié
+        par son aire. La matrice est très creuse — une paroi n'est couplée qu'à elle-même et au nœud d'air —
+        et résolue en creux.</li>
+      <li><strong>Euler implicite, pas d'une heure.</strong> À chaque heure :
+        (C/Δt + K) · T<sub>n+1</sub> = C/Δt · T<sub>n</sub> + F<sub>n+1</sub>, avec Δt = 3 600 s et la météo
+        de la fin du pas. Le schéma est inconditionnellement stable quel que soit le raffinement du maillage ;
+        sa contrepartie est d'amortir les transitoires plus courts que l'heure, sans conséquence sur des
+        besoins annuels. L'état initial est la consigne de chaud, partout.</li>
+      <li><strong>Une factorisation, des milliers d'heures.</strong> La matrice (C/Δt + K) ne dépend pas de
+        l'heure : elle est factorisée (LU) une seule fois et réutilisée à chaque pas — seul le second membre
+        change. Elle n'est refactorisée que par combinaison <em>distincte</em> des grandeurs qui entrent dans
+        K si elles varient (ventilation planifiée, volets), jamais par heure simulée.</li>
+      <li><strong>Le thermostat, sans itération.</strong> Chaque heure est d'abord résolue en évolution libre.
+        Si T<sub>air</sub> reste entre les consignes, c'est la solution. Sinon, un second système — identique,
+        mais le nœud d'air <strong>épinglé</strong> à la consigne franchie (condition de Dirichlet, lui aussi
+        factorisé une fois) — est résolu, et Φ<sub>CVC</sub> est lue au <strong>résidu de la ligne du nœud
+        d'air</strong> : c'est exactement la puissance qui rend la solution épinglée cohérente avec le système
+        d'origine, sans approximation ni itération.</li>
+      <li><strong>Conservation vérifiée.</strong> À chaque pas, l'identité du nœud d'air (section 3) est un
+        vrai test : les postes sont reconstruits à partir des températures résolues, et leur somme doit égaler
+        la variation d'énergie de l'air. C'est l'indicateur de bouclage de la page Calcul (tolérance 0,1 %).</li>
+      <li><strong>Deux passes, un ombrage.</strong> La grille de visibilité, les facteurs de vue du ciel et
+        les facteurs de réflexion du sol sont précalculés une fois (c'est l'étape « ombrage » de la tâche),
+        enregistrés avec l'étude, et servent tels quels aux deux passes — et aux calculs suivants tant que ni
+        l'enveloppe ni l'environnement n'ont changé.</li>
+    </ul>
+    <p class="text-gray-600 text-xs">
+      Récapitulatif des constantes : maille de paroi ≤ 2 cm · Δt = 1 h · h<sub>e</sub> = 22 W/(m²·K) ·
+      h<sub>i</sub> = 7,7 / 10 / 5,9 W/(m²·K) (mur / plafond / plancher, ISO 6946) · colonne de sol de 10 m
+      en régime périodique, résistances de terre ISO 13370 · grille d'ombrage 15° × 15° · 128 directions
+      pour le ciel et le sol · 0,34 Wh/(m³·K) pour l'air. Les hypothèses que ces choix emportent sont détaillées aux
+      <a class="ui-link" href="#limites" (click)="goTo('limites'); $event.preventDefault()">limites du modèle</a>.
+    </p>
+  </section>
+
+  <!-- ── Appendices (lot 12, D24, D25, D31) ──────────────────────────────── -->
+  <section id="appendices" class="mb-8">
+    <h3 class="text-lg font-semibold mb-2">Appendices : ce qui ombre et chauffe sans être enveloppe</h3>
+    <p class="text-gray-600 mb-3">
+      Le bâtiment est un <strong>volume chauffé clos</strong>, plus des <strong>appendices</strong> : les
+      parties de sa forme qui ne bordent pas l'intérieur — mur de clôture, refend saillant, acrotère, muret,
+      annexe très basse ; plus tard débords de toit, casquettes, balcons, lames. Sans cette distinction, une
+      telle partie fondue dans le volume verrait chacune de ses faces échanger avec l'air intérieur : deux faces
+      extérieures comptées comme déperditives, et le soleil qu'elles absorbent envoyé à l'intérieur.
+    </p>
+    <h4 class="font-semibold mt-3 mb-1">Ce que le calcul fait d'un appendice</h4>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700 mb-3">
+      <li><strong>Ses deux faces sont extérieures</strong> : chacune échange avec l'air extérieur
+        (h<sub>e</sub>) et reçoit son propre rayonnement — soleil, ciel et sol vus de son côté. La sous-face
+        d'une casquette voit surtout le sol, jamais le soleil de midi en été. La face arrière absorbe selon
+        l'absorptance de la <strong>couche intérieure</strong> de son modèle de paroi.</li>
+      <li><strong>Aucun lien avec l'air intérieur</strong> : il chauffe, sa température est calculée, et rien
+        n'en revient — ni par sa surface, ni par sa fixation. Il n'apparaît dans aucune déperdition ni dans la
+        carte des flux (teinte violette, « hors enveloppe »).</li>
+      <li><strong>Il ombre</strong> comme tout le bâtiment : il masque fenêtres, murs et toiture par sa
+        géométrie réelle.</li>
+      <li><strong>Son modèle</strong> est celui des murs, surchargeable groupe par groupe.</li>
+    </ul>
+    <h4 class="font-semibold mt-3 mb-1">Comment une partie est classée</h4>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700 mb-3">
+      <li><strong>Élément mince</strong> : une partie de l'emprise plus étroite que <strong>e_min</strong>
+        (1,0 m par défaut) entre deux faces opposées — aucun espace intérieur n'y tient. Les angles droits
+        survivent ; les éclats d'angles aigus (moins de 1 m de long ou de 0,5 m²) restent au volume
+        chauffé ; une partie mince qui relierait deux masses aussi.</li>
+      <li><strong>Partie basse</strong> : dans un bâtiment fusionné, une partie plus basse que
+        <strong>h_min</strong> (1,8 m par défaut) n'est pas habitable.</li>
+      <li><strong>D'office, jamais en silence</strong> : à la validation du bâtiment, chaque partie classée est
+        listée en tête de la page Bâtiment (épaisseur ou hauteur, surface, seuil franchi) et colorée dans la
+        vue. Si c'est une pièce réelle (couloir étroit, local technique bas), <strong>rendez-la au volume
+        chauffé</strong> : le choix est gardé par position, et réappliqué après une régénération.</li>
+      <li><strong>Toiture relevée au LiDAR</strong> : le volume chauffé est reconstruit sur l'emprise sans la
+        partie mince, toiture relue sur le relevé ; la partie prend la hauteur mesurée sur elle seule (un mur
+        de clôture, un acrotère se lisent par leur arase).</li>
+      <li><strong>Mesure par rayons</strong> : l'épaisseur du volume chauffé est ensuite mesurée triangle par
+        triangle, entre deux faces qui se regardent (un coin, comme le pied d'un toit en A, n'en est pas un).
+        Ce qui reste plus mince que e_min — une dalle ou un auvent fondus dans le volume — est
+        <strong>coupé au plan du nu</strong> d'où il dépasse (le mur, le toit), le volume chauffé refermé par
+        la section, et signalé de même. Quand aucun nu plan ne se dégage, ou que la coupe emporterait autre
+        chose que la partie, elle est <strong>refusée en le disant</strong> et reste chauffée.</li>
+      <li>Les seuils se règlent pour tous (Admin › Bilan thermique) ; un changement s'applique à la prochaine
+        validation de chaque bâtiment.</li>
+    </ul>
+    <h4 class="font-semibold mt-3 mb-1">Protections solaires posées sur une façade</h4>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700 mb-3">
+      <li><strong>Une géométrie, pas un coefficient</strong> : une casquette, des joues ou un brise-soleil à lames
+        sont posés sur <strong>chaque fenêtre</strong> de la façade désignée (étape Bâtiment), comme
+        des appendices. Ils ombrent selon la position réelle du soleil : une casquette sud coupe le soleil haut
+        d'été et laisse passer le soleil bas d'hiver — ce que le pourcentage de vitrage protégé, constant toute
+        l'année, ne sait pas faire.</li>
+      <li><strong>Vous les saisissez, vous ne les choisissez pas</strong> : une <strong>case à cocher par
+        type</strong> (casquette, joues latérales, brise-soleil à lames), et sous la case ses dimensions —
+        profondeur, débords, épaisseur, entraxe et inclinaison des lames, paroi, transmittance d'un écran
+        ajouré. Chaque valeur est préremplie d'un <strong>ordre de grandeur courant</strong> et reste
+        modifiable : ce sont vos cotes qui comptent, pas un modèle type. L'élévation et la coupe suivent la
+        saisie, avant même d'appliquer.</li>
+      <li><strong>L'un ou l'autre</strong> : sur une façade, les protections <strong>remplacent</strong> le
+        pourcentage protégé (le global ne s'y applique plus) ; poser les deux est refusé.</li>
+      <li><strong>Ce que le compte rendu montre</strong> : la part du rayonnement direct que reçoivent les vitrages
+        de la façade à midi solaire, le 21 juin et le 21 décembre, calculée par le même lancer de rayons
+        (contre le bâtiment et ses protections, sans les voisins). La page Calcul donne le solaire transmis par
+        façade. Deux protections de fenêtres voisines qui se recouvrent (casquettes filantes) sont gardées
+        telles quelles, et le recouvrement est dit.</li>
+      <li><strong>Hors du parc</strong> : un calcul de parc n'applique pas les protections par façade — les murs
+        n'y portent pas les mêmes noms d'un bâtiment à l'autre.</li>
+    </ul>
+
+    <h4 class="font-semibold mt-3 mb-1">
+      Subdivisez les baies, sinon l'ombre est fausse — à lire avant de poser une protection
+    </h4>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700 mb-3">
+      <li><strong>L'ombre d'une casquette n'est pas une bande horizontale, c'est un parallélogramme
+        oblique.</strong> Un point de la casquette situé à la distance <em>w</em> du nu de la façade s'ombre, dans
+        le plan de la façade, décalé de <em>w</em>·tan γ <strong>sur le côté</strong> et de <em>w</em>·tan α
+        <strong>vers le bas</strong> — γ étant l'écart entre l'azimut du soleil et la direction de la façade, α
+        l'angle de profil. Le bord collé au mur ne bouge pas, le bord extérieur glisse : l'ombre est cisaillée,
+        d'autant plus que le soleil est loin de l'axe de la façade.</li>
+      <li><strong>Elle ne couvre donc pas forcément toute la baie.</strong> Du côté où le débord
+        (<em>débord gauche</em>, <em>débord droit</em>) ne suit pas le glissement, un bord de vitre
+        <strong>reste au soleil</strong> alors que la casquette paraît couvrir la fenêtre. C'est le débord, pas la
+        profondeur seule, qui décide de ce que la protection protège vraiment.</li>
+      <li><strong>pyabcd ne calcule pas ce parallélogramme : il le mesure.</strong> Chaque triangle de vitrage est
+        testé par un rayon tiré vers le soleil depuis son <strong>centre de gravité</strong>. Le triangle est donc
+        tout au soleil ou tout à l'ombre, et le bord de l'ombre est placé <strong>à une maille près</strong>.
+        Aucune hypothèse de forme n'est faite — c'est la subdivision qui porte la précision.</li>
+      <li><strong>Conséquence : une baie non subdivisée donne un résultat faux, pas imprécis.</strong> Sans
+        raffinement, une fenêtre de un ou deux triangles bascule d'un coup, entièrement ensoleillée ou
+        entièrement ombrée selon la position d'un seul point. À 0,2 m, une fenêtre de 1,2 × 1,35 m compte environ
+        80 triangles et son ombre se lit.</li>
+      <li><strong>Deux réglages, et le plus grossier commande.</strong> La <em>maille des vitrages et
+        appendices</em> (étape Bâtiment) place le bord de l'ombre ; le <em>pas de la grille solaire</em>
+        (Admin › Bilan thermique, 15° par défaut) quantifie la position du soleil. À une casquette de 1 m et
+        γ = 45°, un pas de 15° déplace le glissement latéral de près de 0,3 m — plus qu'une maille de 0,2 m :
+        une maille fine derrière une grille grossière n'apporte rien.</li>
+      <li><strong>Règle pratique</strong> : maille des vitrages au plus la <strong>plus petite dimension de baie
+        divisée par 6</strong>, et au plus la <strong>profondeur de la protection divisée par 3</strong> — soit
+        0,1 à 0,2 m dans les cas courants ; pas de grille ≤ 5°, et 2,5° dès que la protection dépasse 0,5 m. Le
+        compte rendu par façade <strong>signale</strong> une maille trop grossière pour les protections posées,
+        avec celle qu'il conseille. C'est une remarque, pas un refus : une maille grossière reste légitime pour
+        un dégrossissage, à condition de savoir que l'ombre, elle, n'est pas dégrossie mais faussée.</li>
+      <li><strong>Vérifiez-le vous-même</strong> : appliquez, notez « été x % · hiver y % » du compte rendu,
+        divisez la maille par deux, appliquez à nouveau. Si les deux chiffres bougent de plus de deux points,
+        c'est encore la maille qui décide, pas votre géométrie — affinez. S'ils ne bougent plus, vous y êtes.</li>
+      <li><strong>La maille de la protection elle-même ne change rien à l'ombre qu'elle porte</strong> : un rayon
+        coupe un triangle exactement, quelle que soit sa taille. Elle n'est raffinée que pour le calcul de sa
+        propre température de surface. Ce qu'il faut subdiviser, c'est ce qui <em>reçoit</em> l'ombre : le
+        vitrage.</li>
+    </ul>
+
+    <h4 class="font-semibold mt-3 mb-1">Ce qui est négligé</h4>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700">
+      <li><strong>Aucun pont thermique à la fixation</strong> : un appendice est totalement délié de
+        l'intérieur. Un balcon ou une casquette en béton sans rupteur (ψ réel de l'ordre de 0,7 à
+        0,9 W/(m·K)) est donc <strong>sous-estimé en déperdition</strong>.</li>
+      <li><strong>Pas d'échange de grande longueur d'onde</strong> entre l'appendice et la façade qu'il
+        surplombe (le modèle n'a pas de facteurs de forme entre parois).</li>
+      <li><strong>Pas de solaire réfléchi</strong> par l'appendice vers les vitrages : les apports derrière des
+        lames claires sont un peu sous-estimés.</li>
+      <li>Classer à tort en appendice fait disparaître une déperdition : c'est pourquoi la liste est toujours
+        montrée, et chaque classement réversible.</li>
+    </ul>
+  </section>
+
+  <!-- ── Limites ────────────────────────────────────────────────────────── -->
+  <section id="limites" class="mb-8">
+    <h3 class="text-lg font-semibold mb-2">Limites du modèle</h3>
+    <p class="text-gray-600 mb-3">
+      Chaque triangle de l'enveloppe est une paroi multicouche à une dimension, couplée à un unique nœud d'air
+      (la mécanique exacte est au chapitre <a class="ui-link" href="#theorie"
+      (click)="goTo('theorie'); $event.preventDefault()">Théorie du calcul</a>). Un résultat ne se lit pas sans
+      la liste qui suit.
+    </p>
+
+    <h4 class="font-semibold mt-3 mb-1">Hors de portée du modèle</h4>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700">
+      <li><strong>Une seule zone</strong> : un nœud d'air pour tout le bâtiment ; ni pièce plus froide qu'une
+        autre, ni stratification, ni paroi de refend.</li>
+      <li><strong>Pas de ponts thermiques</strong> : chaque paroi est traitée loin de ses bords (modèle 1D) ;
+        un appendice (balcon, casquette) n'a aucune liaison avec l'intérieur — voir
+        <a class="ui-link" href="#appendices" (click)="goTo('appendices'); $event.preventDefault()">Appendices</a>.</li>
+      <li><strong>Pas d'humidité</strong> : aucune chaleur latente (ventilation, occupants), ni condensation, ni
+        transfert de vapeur dans les parois.</li>
+      <li><strong>Inertie intérieure sans résistance</strong> : la capacité saisie (1 200 J/(m³·K) par défaut,
+        l'air seul) est branchée directement sur l'air ; mobilier et cloisons, si on les y ajoute, réagissent
+        instantanément. L'inertie des parois, elle, est portée par leurs couches.</li>
+      <li><strong>Mitoyens adiabatiques</strong>, avec le défaut de hauteur décrit plus haut. Le mur partagé avec
+        un voisin non chauffé est lui aussi adiabatique.</li>
+    </ul>
+
+    <h4 class="font-semibold mt-3 mb-1">Approximations</h4>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700">
+      <li><strong>Échange extérieur constant</strong> : h<sub>e</sub> = 22 W/(m²·K) sur toutes les faces,
+        convection et rayonnement réunis. Le vent n'entre pas, l'orientation au vent non plus ; une surface ne
+        descend jamais sous la température de l'air, donc pas de refroidissement radiatif nocturne (déperditions
+        de nuit sous-estimées, surchauffe d'été surestimée).</li>
+      <li><strong>Échange intérieur par orientation</strong> (ISO 6946 : 7,7 mur, 10 plafond, 5,9 plancher, en
+        W/(m²·K)), selon le type de paroi et non le sens du flux.</li>
+      <li><strong>Propriétés optiques à incidence normale</strong> : la transmission d'un vitrage ne baisse pas aux
+        incidences rasantes ; les apports solaires par les vitrages sont surestimés, surtout à l'est et à l'ouest.</li>
+      <li><strong>Solaire transmis instantané</strong> : ce qui traverse un vitrage chauffe l'air aussitôt et en
+        entier, sans être stocké dans le sol et les parois puis restitué plus tard.</li>
+      <li><strong>Vitrage protégé uniforme</strong> : le pourcentage protégé réduit d'autant le rayonnement
+        direct reçu par <strong>chaque</strong> vitrage, été comme hiver ; le diffus et le réfléchi restent
+        entiers. Pour une protection qui suit le soleil, posez plutôt une casquette, des
+        joues ou des lames sur la façade (voir
+        <a class="ui-link" href="#appendices" (click)="goTo('appendices'); $event.preventDefault()">Appendices</a>).</li>
+      <li><strong>Aucun dispositif mobile</strong> : volet, store extérieur, brise-soleil orientable piloté —
+        rien de tout cela n'est modélisé, ni par planning, ni par consigne. Une protection de pyabcd est
+        <strong>fixe</strong> : sa seule variabilité est géométrique, c'est le soleil qui bouge. Une protection
+        mobile réelle est donc soit ignorée, soit saisie comme fixe — et alors elle ombre aussi l'hiver, quand
+        elle serait relevée. Les deux choix se défendent ; aucun n'est juste. Dites-le dans votre rapport.</li>
+      <li><strong>Diffus isotrope</strong> : ni renforcement autour du soleil, ni bande d'horizon (5 à 15 %
+        d'écart usuel sur une façade).</li>
+      <li><strong>Obstacles noirs</strong> : un voisin retire sa part de ciel sans rien réfléchir. Seul le sol
+        réfléchit, et <strong>seulement sur le chemin LiDAR</strong>, où son albédo est relevé sur l'orthophoto ;
+        sur le chemin de repli, le sol ne réfléchit rien.</li>
+      <li><strong>Ombrage précalculé par pas de 15°</strong> en azimut et en élévation : un obstacle fin fait
+        basculer une heure entière, et un soleil sous 7,5° est compté à 0°, donc presque toujours masqué.</li>
+      <li><strong>Sol simulé en colonne 1D</strong> (voir la théorie) : homogène — ni nappe phréatique, ni
+        évaporation, ni neige —, surface sans solaire, résistances de terre stationnaires (ISO 13370),
+        épaisseur de mur forfaitaire (0,3 m) dans l'épaisseur équivalente. L'enterrement est
+        <strong>uniforme sur le périmètre</strong> : un terrain en pente ne se décrit pas ; et un sous-sol
+        chauffé n'existe pas dans la géométrie.</li>
+      <li><strong>Végétation à transparence constante</strong> : en feuilles toute l'année, ce qui surestime
+        l'ombrage d'hiver des feuillus. Sur le chemin LiDAR, hauteur, houppier et essence (CoSIA) sont relevés ;
+        sur le repli, les arbres ont une hauteur forfaitaire.</li>
+      <li><strong>Environnement figé</strong> à la date du relevé LiDAR ou de la BD TOPO. Sur le chemin de repli,
+        toits plats, hauteurs d'attribut ou forfaitaires (6 m sans attribut).</li>
+      <li><strong>Usage constant</strong> : ventilation, récupération et apports internes sont les mêmes à toute
+        heure ; les apports sont entièrement convectifs.</li>
+      <li><strong>Un modèle par famille, surchargeable façade par façade</strong> : un vitrage, un mur, une
+        toiture et un plancher pour tout le bâtiment, et sur une façade désignée, un modèle, un pourcentage de
+        vitrage, une part protégée ou une absorptivité de toiture qui lui sont propres (étape Bâtiment). Les
+        grandeurs d'air (ventilation, capacité, apports) restent globales : une seule zone.</li>
+      <li><strong>Météo au centre du repère</strong>, sur des mailles de plusieurs kilomètres (PVGIS, ERA5), sans
+        correction d'altitude ni d'îlot de chaleur urbain.</li>
+      <li><strong>Heures manquantes</strong> : un trou d'au plus 3 heures est comblé par interpolation et dit ;
+        au-delà, ou si plus de 1 % des heures sont comblées, le calcul est refusé avec la date du trou.</li>
+    </ul>
+
+    <h4 class="font-semibold mt-3 mb-1">Bornes du module</h4>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700">
+      <li>France métropolitaine et Corse seulement (repère Lambert 93).</li>
+      <li>Environnement de 10 à 250 m de rayon ; bâtiment de 20 000 triangles au plus pour le calcul par
+        défaut — plafond que la page Bâtiment affiche, et qu'un administrateur peut régler pour tous de 500 à
+        200 000 (Admin › Bilan thermique).</li>
+      <li>Vitrage de 0 à 60 % ; consignes de chaud de 5 à 30 °C, de froid de 15 à 40 °C ; année réelle de
+        366 jours au plus.</li>
+      <li>Sol : quatre types au catalogue (ISO 13370) ; vide sanitaire de 0,2 à 2 m de haut, ventilation
+        0 à 20 vol/h ; profondeur enterrée de 0 à 10 m, strictement inférieure à la hauteur du
+        bâtiment.</li>
+    </ul>
+  </section>
+
+  <!-- ── Sources ────────────────────────────────────────────────────────── -->
+  <section id="sources" class="mb-8">
+    <h3 class="text-lg font-semibold mb-2">Sources des données</h3>
+    <p class="text-gray-600 mb-3">
+      Chaque page cite, sous la donnée affichée, les sources qu'elle emploie réellement. Le chemin LiDAR n'est
+      tenté que si la plateforme l'autorise ; s'il échoue (zone non couverte, service injoignable), le repli
+      prend le relais et le compte rendu de génération le dit en tête.
+    </p>
+    <table class="w-full text-xs border border-gray-200">
+      <thead class="bg-gray-50 text-gray-600 text-left">
+        <tr><th class="p-2">Donnée</th><th class="p-2">Source</th><th class="p-2">Quand</th></tr>
+      </thead>
+      <tbody>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2">Bâtiments voisins</td>
+          <td class="p-2">{{ sources['ign-bdtopo'] }}<br />{{ sources['osm'] }}</td>
+          <td class="p-2">BD TOPO sur les deux chemins ; OpenStreetMap sur le repli, si la BD TOPO ne répond pas ou
+            ne connaît aucun bâtiment.</td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2">Toitures, arbres, terrain mesurés</td>
+          <td class="p-2">{{ sources['ign-lidar'] }}</td>
+          <td class="p-2">Chemin LiDAR.</td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2">Essence des arbres</td>
+          <td class="p-2">{{ sources['ign-cosia'] }}</td>
+          <td class="p-2">Chemin LiDAR, végétation demandée.</td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2">Végétation</td>
+          <td class="p-2">{{ sources['ign-bdtopo'] }}<br />{{ sources['osm'] }}</td>
+          <td class="p-2">Repli : zones boisées de la BD TOPO et arbres isolés d'OpenStreetMap, cumulés.</td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2">Altitude et relief</td>
+          <td class="p-2">{{ sources['ign-rgealti'] }}<br />{{ sources['open-meteo-elevation'] }}</td>
+          <td class="p-2">Repli : RGE ALTI, Open-Meteo si l'IGN ne répond pas. Chemin LiDAR : terrain tiré du nuage.</td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2">Orthophotographie</td>
+          <td class="p-2">{{ sources['ign-ortho'] }}</td>
+          <td class="p-2">Drapée sur la scène (deux chemins) ; albédo du sol et des toits (chemin LiDAR).</td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2">Météo, année type</td>
+          <td class="p-2">{{ sources['pvgis'] }}</td>
+          <td class="p-2">Source par défaut (TMY de PVGIS 5.2).</td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2">Météo, année réelle</td>
+          <td class="p-2">{{ sources['open-meteo-archive'] }}</td>
+          <td class="p-2">Au choix, entre deux dates.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ── Droits ─────────────────────────────────────────────────────────── -->
+  <section id="droits" class="mb-8">
+    <h3 class="text-lg font-semibold mb-2">Qui peut faire quoi</h3>
+    <table class="w-full text-xs border border-gray-200 mb-2">
+      <thead class="bg-gray-50 text-gray-600 text-left">
+        <tr><th class="p-2">Ce qui est concerné</th><th class="p-2">Ouvert à</th><th class="p-2">Pourquoi</th></tr>
+      </thead>
+      <tbody>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2">Tout le module : Environnement, Bâtiment, Météo, Calcul et résultats, Carte du site,
+            Parc (orchestration), Aide</td>
+          <td class="p-2">Les administrateurs (rôle ADMIN) membres du groupe</td>
+          <td class="p-2">Un calcul occupe le serveur pendant des minutes, et une seule tâche lourde tourne à la
+            fois sur toute la plateforme : seul un administrateur décide d'en lancer, que ce soit bâtiment par
+            bâtiment ou pour tout le parc.</td>
+        </tr>
+        <tr class="border-t border-gray-200 align-top">
+          <td class="p-2">Résultats repris dans le parc (colonnes « BT … » : fiche bâtiment, tableau,
+            statistiques, méthodes de calcul)</td>
+          <td class="p-2">Tout membre du groupe, comme les autres données du parc</td>
+          <td class="p-2">Une fois calculé, le bilan devient une donnée du bâtiment parmi les autres.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="text-gray-600">
+      Le serveur applique la même règle que les pages : rôle ADMIN pour tout le module, lecture comprise, et
+      appartenance au groupe de l'étude. Être ADMIN ne donne pas accès aux études d'un groupe dont on n'est
+      pas membre. Une étude n'a pas de bouton de suppression : elle
+      disparaît avec les lignes de son bâtiment ou avec son groupe. Supprimer une partie seulement des sections la
+      garde, « à revoir », résultats périmés ; l'écran de suppression dit combien d'études ont été touchées.
+    </p>
+  </section>
+
+  <!-- ── Réutiliser (transversalité, lot 9) ─────────────────────────────── -->
+  <section id="reutiliser" class="mb-8">
+    <h3 class="text-lg font-semibold mb-2">Réutiliser ces résultats dans une méthode de calcul</h3>
+    <p class="text-gray-700 mb-2">
+      Les résultats d'une étude sont recopiés dans le parc, à la fin de chaque calcul, sous des noms
+      réservés commençant par « BT ». Une méthode de calcul Excel les lit comme n'importe quelle donnée
+      d'entrée : déclarez le nom exact (unité comprise) dans la feuille des données d'entrée, il sera rempli
+      automatiquement. Elle ne peut jamais les produire : l'import du classeur le refuse.
+    </p>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700 mb-3">
+      <li><strong>Une valeur du bâtiment est recopiée sur chacune de ses sections</strong> ; une valeur « du
+        site » est l'agrégat de ses bâtiments (somme des énergies et des surfaces, maximum des températures et
+        des degrés-heures). Les grandeurs par m² n'ont pas de colonne de site : elles se recalculent depuis les
+        deux sommes.</li>
+      <li><strong>Les flux par paroi</strong> deviennent des totaux (déperdition hivernale, apport estival),
+        des moyennes pondérées par l'aire, des maxima et une répartition par famille de parois — murs,
+        vitrages, toiture, plancher bas, autres parois — qui boucle sur le total.</li>
+      <li><strong>Les champs se remplissent seuls</strong> : dans le formulaire, ils sont grisés, avec le
+        module et la date de leur dernière mise à jour. La carte de tous les bâtiments d'un site se consulte
+        dans « Carte du site ».</li>
+    </ul>
+    <app-reserved-names source="bilan_thermique" title="Les noms réservés du Bilan thermique"
+                        [open]="true"></app-reserved-names>
+  </section>
+
+  <!-- ── Exploitation ───────────────────────────────────────────────────── -->
+  <section id="exploitation" class="mb-8">
+    <h3 class="text-lg font-semibold mb-2">Exploitation</h3>
+    <ul class="list-disc ml-5 space-y-1 text-gray-700">
+      <li><strong>Cache d'orthophotos sans éviction.</strong> L'orthophoto drapée sur la scène est gardée dans le
+        dossier temporaire du serveur, sans limite de taille ni de durée, et perdue à chaque redéploiement : elle est
+        alors téléchargée de nouveau à la première ouverture de la scène, ce qui la ralentit un peu.</li>
+      <li><strong>Calculs dans le serveur de l'application.</strong> Pendant une génération ou un calcul, pyabcd
+        peut ralentir pour tous ; c'est pourquoi une seule tâche lourde tourne à la fois. Une tâche interrompue par
+        un redémarrage est tenue pour perdue après 30 minutes sans nouvelles, et close en erreur à la demande
+        suivante.</li>
+      <li><strong>Plafond de triangles réglable</strong> (Admin › Bilan thermique, rôle ADMIN) : de 500 à
+        200 000, pour tous les utilisateurs ; 20 000 sans réglage. La durée et la mémoire croissent à
+        proportion du maillage (mesuré : 1 630 triangles ≈ 24 s ; à 20 000, l'extrapolation donne ≈ 5 min et
+        plusieurs centaines de Mo, à 200 000 près d'une heure et plusieurs Go — extrapolé, pas mesuré) :
+        abaissez le plafond si la plateforme souffre. Une enveloppe déjà
+        configurée au-delà d'un plafond abaissé reste lisible ; son prochain calcul est refusé avec le
+        compte.</li>
+      <li><strong>Pas d'historique</strong> : relancer un calcul remplace le précédent.</li>
+    </ul>
+  </section>
+
+</div>

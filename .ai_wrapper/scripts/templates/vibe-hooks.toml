@@ -1,0 +1,59 @@
+# Hooks pre_tool pour la passerelle `aiw`.
+#
+# Portage de .claude/settings.json (bloc "hooks"). Deux hooks, deux
+# perimetres distincts -- meme decoupage que sous Claude Code :
+#   - ai_wrapper_block_shell.py double le `disabled_tools = ["bash"]` de
+#     config.toml, pour un refus explicite meme si ce reglage a ete retire
+#     par erreur ;
+#   - ai_wrapper_confine_files.py confine read_file / write_file / edit /
+#     grep au dossier du projet, faute d'un mecanisme qui le ferait autrement
+#     (un serveur MCP *offre* des outils, il n'en retire pas).
+#
+# Les deux scripts portent le prefixe `ai_wrapper_` parce que `.vibe/hooks/`
+# est un dossier impose par Vibe : il ne peut pas descendre sous
+# `.ai_wrapper/`, donc c'est le nom du fichier qui evite la collision avec un
+# hook du projet invite.
+#
+# `command` est reecrit par `python .ai_wrapper/scripts/configure.py` avec le
+# chemin absolu de l'interpreteur ET celui du script -- les valeurs ci-dessous
+# sont des reperes, pas des chemins reels. Ne les modifiez pas a la main,
+# relancez le script apres un deplacement ou un renommage du dossier.
+#
+# `type = "pre_tool"` (pas `pre_tool_call` : ce nom n'a jamais existe, voir
+# le CHANGELOG de mistral-vibe 2.21.0 -- avant cette version le type
+# s'appelait `before_tool`). `match` filtre par nom d'outil (glob fnmatch,
+# insensible a la casse) pour eviter d'invoquer le script hors de propos.
+# `strict = true` : par defaut Vibe traite un hook qui plante ou renvoie une
+# sortie invalide comme un simple avertissement et laisse l'action passer.
+# Ce n'est pas la posture voulue ici -- un canal de validation indisponible
+# doit refuser, jamais autoriser implicitement -- donc `strict = true` sur
+# les deux hooks transforme une panne du script en refus.
+#
+# Schema confirme du payload recu sur stdin (docs.mistral.ai/vibe/code/cli/hooks) :
+# `tool_name`, `tool_input` (arguments bruts du modele), plus `cwd` dans le
+# contexte de session. Le champ de sortie qui bloque l'appel est
+# `{"decision": "deny", "reason": "..."}`.
+#
+# `.vibe/hooks/ai_wrapper_debug_capture.py` existe toujours mais n'est plus declare ici :
+# c'etait un hook de diagnostic, laisse en place apres coup avec des chemins
+# perimes. Un hook mort dans un fichier de securite finit toujours par etre
+# rebranche par megarde -- pour s'en resservir, redeclarez-le explicitement le
+# temps du diagnostic, et retirez-le ensuite.
+
+[[hooks]]
+name = "aiw_block_shell"
+type = "pre_tool"
+match = "bash"
+strict = true
+command = "\"python\" \"<projet>/.vibe/hooks/ai_wrapper_block_shell.py\""
+timeout = 15.0
+description = "Refuse l'acces direct au terminal integre ; redirige vers aiw_command_run."
+
+[[hooks]]
+name = "aiw_confine_files"
+type = "pre_tool"
+match = "re:^(read_file|write_file|edit|grep)$"
+strict = true
+command = "\"python\" \"<projet>/.vibe/hooks/ai_wrapper_confine_files.py\" \"<projet>\""
+timeout = 15.0
+description = "Confine read_file / write_file / edit / grep au dossier du projet."

@@ -1,0 +1,679 @@
+<div class="identity-card" [ngStyle]="getGridStyle()">
+
+  <!-- Gabarit sans élément : une fiche muette est indiscernable d'une panne.
+       On nomme la cause et l'endroit où la corriger. -->
+  <p class="ui-notice ui-notice--warn card-empty" *ngIf="templateIsEmpty">
+    Ce gabarit de carte d'identité ne décrit aucun élément : rien à afficher pour
+    {{ building.idSite }} {{ building.idBatiment }}. Corrigez-le dans
+    Admin → Paramétrer le groupe → Carte d'identité, ou réinitialisez-le au gabarit par défaut.
+  </p>
+
+  <p class="ui-notice ui-notice--warn card-empty" *ngIf="unknownElementTypes.length">
+    Ce gabarit demande {{ unknownElementTypes.length }} type(s) d'élément que la fiche ne sait pas
+    dessiner ({{ unknownElementTypes.join(', ') }}) : ces cases restent vides. Le gabarit a
+    probablement été écrit pour une autre page.
+  </p>
+
+  <ng-container *ngFor="let el of sortedElements">
+    <div class="card-element" [ngStyle]="getElementStyle(el)">
+
+      <!-- ── HTML ──────────────────────────────────────────────────────── -->
+      <ng-container *ngIf="el.type === 'html'">
+        <div [innerHTML]="resolveHtml(asHtml(el))"></div>
+      </ng-container>
+
+      <!-- ── Image ─────────────────────────────────────────────────────── -->
+      <ng-container *ngIf="el.type === 'image'">
+        <div class="card-image" [style.height.px]="asImage(el).height_px ?? 200">
+          <img *ngIf="getImageSrc(asImage(el))"
+               [src]="getImageSrc(asImage(el))"
+               [alt]="asImage(el).alt ?? ''"
+               [style.object-fit]="asImage(el).object_fit ?? 'cover'" />
+          <div *ngIf="!getImageSrc(asImage(el))" class="no-photo">
+            <svg width="60" height="60" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <p>Pas de photo</p>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ── Radar chart ───────────────────────────────────────────────── -->
+      <ng-container *ngIf="el.type === 'plotly_radar'">
+        <div class="radar-section">
+          <h4 class="ui-section__title section-title">{{ asRadar(el).config.title ?? '📊 Analyse comparative — Réel vs Potentiel' }}</h4>
+          <!-- Hauteur minimale ramenée à 0 quand il n'y a rien à tracer : sinon
+               l'état vide s'afficherait sous 450px de blanc. -->
+          <div [id]="getRadarContainerId(asRadar(el))"
+               [style.min-height.px]="emptyMessages[getRadarContainerId(asRadar(el))] ? 0 : (asRadar(el).height_px ?? 450)">
+          </div>
+          <p class="ui-state ui-state--empty" *ngIf="emptyMessages[getRadarContainerId(asRadar(el))]">
+            {{ emptyMessages[getRadarContainerId(asRadar(el))] }}
+          </p>
+
+          <!--
+            Les critères non évalués, comptés et nommés SOUS le graphique.
+            La sentinelle `-1` valait auparavant `1`, la meilleure note : à
+            l'écran comme dans le PDF, « non évalué » et « excellent » étaient
+            le même point. Ce bloc vit dans le DOM, donc il suit le clone de
+            l'export HTML et la rasterisation du PDF — là où une annotation
+            Plotly aurait disparu avec l'image.
+          -->
+          <p class="radar-non-evalues"
+             *ngIf="nonEvaluesDe(getRadarContainerId(asRadar(el))).reel.length">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            {{ nonEvaluesDe(getRadarContainerId(asRadar(el))).reel.length }} critère(s) non
+            évalué(s), absent(s) du graphique :
+            {{ nonEvaluesDe(getRadarContainerId(asRadar(el))).reel.join(', ') }}.
+          </p>
+          <p class="radar-non-evalues"
+             *ngIf="nonEvaluesDe(getRadarContainerId(asRadar(el))).potentiel.length">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            {{ nonEvaluesDe(getRadarContainerId(asRadar(el))).potentiel.length }} critère(s) non
+            évalué(s) sur le potentiel, laissé(s) en trou dans le polygone :
+            {{ nonEvaluesDe(getRadarContainerId(asRadar(el))).potentiel.join(', ') }}.
+          </p>
+        </div>
+      </ng-container>
+
+      <!-- ── Alertes ───────────────────────────────────────────────────── -->
+      <ng-container *ngIf="el.type === 'alert' && hasAlerts(asAlert(el))">
+        <!--
+          Bandeau d'avertissement du socle (`ui-notice--warn`) : teinte, liseré
+          et couleur de texte viennent des jetons, donc justes aussi en mode
+          sombre — là où `#fff3cd` / `#ffc107` / `#856404` ne suivaient rien.
+          `alerts-section` ne garde que la géométrie (empilement vertical, le
+          bandeau du socle étant une rangée).
+        -->
+        <div class="ui-notice ui-notice--warn alerts-section">
+          <h4 class="ui-section__title section-title">{{ asAlert(el).title ?? '⚠️ Alertes' }}</h4>
+
+          <!--
+            Le contenu est désormais interpolé, plus injecté : une alerte vient
+            d'une colonne de classeur, et `bypassSecurityTrustHtml` sur un
+            contenu de classeur n'a aucune liste blanche derrière lui. Le texte
+            est extrait par un `DOMParser` inerte dans `getFilteredAlerts()`.
+          -->
+          <div *ngFor="let alert of getFilteredAlerts(asAlert(el))" class="ui-notice ui-notice--warn alert-item">
+            <div class="alert-label">🚨 État actuel :</div>
+            <div class="alert-content">{{ alert.content }}</div>
+
+            <div *ngIf="alert.potentialContent" class="alert-potential">
+              <div class="alert-potential-label">→ Après améliorations :</div>
+              <div>{{ alert.potentialContent }}</div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ── Conseils ──────────────────────────────────────────────────── -->
+      <!--
+        Les fiches viennent de l'inventaire serveur (`/v1/calculationconseils`)
+        et sont rendues RUBRIQUE PAR RUBRIQUE, comme du texte, dans le gabarit
+        `#gabaritFiche` ci-dessous. Deux choses ont disparu avec :
+
+        · le grisage par égalité stricte de chaînes HTML avec le jumeau `_POT`
+          — une mise en forme ne peut pas servir de donnée, et sans jumeau rien
+          n'était grisé : la cinquantaine de fiches retenues se présentait
+          comme entièrement active ;
+        · `bypassSecurityTrustHtml` sur le bloc assemblé du classeur.
+      -->
+      <ng-container *ngIf="el.type === 'advice' && hasAdvices(asAdvice(el))">
+        <div class="advices-section">
+          <h4 class="ui-section__title advice-title">{{ asAdvice(el).title ?? '💡 Conseils' }}</h4>
+
+          <p class="ui-state" *ngIf="etatConseils(asAdvice(el)).statut === 'chargement'">
+            <span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span>
+            Chargement de l'inventaire des fiches…
+          </p>
+
+          <!-- Pourquoi la liste n'est pas triée, en toutes lettres. -->
+          <p class="ui-notice ui-notice--warn" *ngIf="etatConseils(asAdvice(el)).message">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            {{ etatConseils(asAdvice(el)).message }}
+          </p>
+
+          <!--
+            `applicable_a_priori === null` : « on ne sait pas », faute de
+            jumeau. Jamais « applicable ».
+          -->
+          <p class="ui-notice ui-notice--warn" *ngIf="etatConseils(asAdvice(el)).comparaisonImpossible">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            Comparaison impossible : ce bâtiment n'a pas de jumeau potentiel. Les
+            {{ etatConseils(asAdvice(el)).applicables.length }} fiches ci-dessous sont celles
+            que la méthode retient ; aucune n'a pu être écartée comme non applicable à priori.
+          </p>
+
+          <p class="ui-notice ui-notice--info" *ngFor="let avertissement of etatConseils(asAdvice(el)).avertissements">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            {{ avertissement }}
+          </p>
+
+          <!-- Fiches retenues et applicables (ou non classées, cf. ci-dessus). -->
+          <ng-container *ngFor="let fiche of etatConseils(asAdvice(el)).applicables">
+            <ng-container [ngTemplateOutlet]="gabaritFiche"
+                          [ngTemplateOutletContext]="{ fiche: fiche, ecartee: false }"></ng-container>
+          </ng-container>
+
+          <!-- Fiches non applicables à priori (déroulable) -->
+          <details *ngIf="etatConseils(asAdvice(el)).nonApplicables.length > 0" class="greyed-details">
+            <!--
+              Le <summary> est la commande de ce replié : il porte donc le
+              niveau secondaire du socle. Il reste un <summary> — la bascule,
+              la tabulation et l'état déplié sont alors natifs, sans une ligne
+              de JavaScript. `greyed-summary` ne garde que la géométrie.
+            -->
+            <summary class="ui-btn ui-btn--secondary ui-btn--block ui-btn--wrap greyed-summary">
+              Conseils non applicables à priori ({{ etatConseils(asAdvice(el)).nonApplicables.length }})
+              <span class="greyed-hint">Cliquez pour afficher/masquer</span>
+            </summary>
+            <p class="ui-notice ui-notice--info greyed-note">
+              Ces fiches sortent aussi pour le jumeau potentiel du bâtiment : l'action
+              y est déjà prise en compte, elles sont donc probablement non applicables ici.
+            </p>
+            <ng-container *ngFor="let fiche of etatConseils(asAdvice(el)).nonApplicables">
+              <ng-container [ngTemplateOutlet]="gabaritFiche"
+                            [ngTemplateOutletContext]="{ fiche: fiche, ecartee: true }"></ng-container>
+            </ng-container>
+          </details>
+        </div>
+      </ng-container>
+
+      <!-- ══ Blocs de module ═══════════════════════════════════════════════
+           Performances réelles et Bilan thermique, lus par
+           `/v1/fichemodulesget`. Un seul appel, et la requête ne nomme aucun
+           bloc : c'est le paramétrage du groupe qui autorise la lecture.
+           Les composants de dessin sont ceux des pages des modules.
+      ═══════════════════════════════════════════════════════════════════════ -->
+      <ng-container *ngIf="estElementDeModule(el)">
+        <div class="module-block tb-theme">
+          <h4 class="ui-section__title section-title" *ngIf="asModule(el).title">
+            {{ asModule(el).title }}
+          </h4>
+
+          <!-- L'aperçu de l'éditeur : ni groupe, ni bâtiment réel. Il montre
+               la place que l'élément prendra, et porte la phrase que
+               l'administrateur doit lire AVANT d'enregistrer. -->
+          <p class="ui-notice ui-notice--info" *ngIf="apercu">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            Cet élément lit les résultats d'un module métier : l'aperçu montre sa place, pas
+            ses données.
+            <strong>Le poser ouvre la lecture de ce module à tous les membres du groupe, sur
+            tous les bâtiments du parc</strong> — même à ceux qui n'ont pas accès au module
+            lui-même. Le retirer referme cet accès au prochain affichage.
+          </p>
+
+          <p class="ui-state" *ngIf="chargementBlocs && !apercu">
+            <span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span>
+            Chargement des résultats des modules…
+          </p>
+
+          <!-- L'appel lui-même a échoué (réseau, droits) : c'est autre chose
+               qu'un bâtiment sans résultat, et ça se dit autrement. -->
+          <p class="ui-notice ui-notice--warn" *ngIf="erreurBlocs">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            {{ erreurBlocs }}
+          </p>
+
+          <!-- Le bloc est déclaré mais sa construction a échoué côté serveur
+               (table absente, étude supprimée). Les autres blocs de la fiche
+               restent affichés : un module en panne n'emporte pas la fiche. -->
+          <p class="ui-notice ui-notice--warn" *ngIf="blocDeLElement(el).erreur">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            {{ blocDeLElement(el).erreur }}
+          </p>
+
+          <!-- Un refus sur un élément PRÉSENT à l'écran ne devrait pas arriver :
+               si le serveur refuse un bloc que le template déclare, c'est que le
+               miroir des noms de blocs a divergé. L'afficher le fait voir au lieu
+               de le laisser passer pour un bâtiment sans données. -->
+          <p class="ui-notice ui-notice--info" *ngIf="blocDeLElement(el).refus">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            {{ blocDeLElement(el).refus }}
+          </p>
+
+          <!-- Le cas le plus fréquent, et le plus mal servi par du blanc : ce
+               bâtiment n'a pas de résultat dans ce module. Ce n'est pas une
+               panne, et ce n'est pas un zéro. -->
+          <p class="ui-state ui-state--empty"
+             *ngIf="!apercu && !chargementBlocs && !erreurBlocs && !blocDeLElement(el).erreur
+                    && !blocDeLElement(el).refus && !donneesDe(el)">
+            Aucun résultat de ce module pour {{ building.idSite }} {{ building.idBatiment }}.
+          </p>
+
+          <ng-container *ngIf="donneesDe(el) as bloc">
+
+            <!-- « Résultat périmé » : un besoin périmé ne décrit plus le
+                 bâtiment. Le bandeau suit le clone de l'export, donc il figure
+                 aussi dans le HTML autonome et dans le PDF. -->
+            <p class="ui-notice ui-notice--warn" *ngIf="bloc.perime && montrerPeremption(el)">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              Résultat périmé : il ne décrit plus l'état actuel du bâtiment.
+              <span *ngFor="let motif of bloc.motifs_peremption"> {{ motif }}</span>
+            </p>
+
+            <!-- ── Relevés de capteurs ─────────────────────────────────── -->
+            <ng-container *ngIf="el.type === 'pr_releves'">
+              <div [id]="moduleContainerId(el)" echarts
+                   *ngIf="optionReleves(el) as option"
+                   [options]="option"
+                   [style.height.px]="asModule(el).height_px ?? 280"></div>
+              <p class="ui-state ui-state--empty" *ngIf="!optionReleves(el)">
+                Ce bâtiment porte {{ (bloc.compteurs || []).length }} compteur(s), mais aucun
+                relevé exploitable.
+              </p>
+              <!-- Le brut a été demandé et refusé pour cause de volume : le
+                   taire ferait chercher une courbe qui n'arrivera jamais. -->
+              <p class="ui-notice ui-notice--info" *ngIf="bloc.brut_refuse">
+                <i class="pi pi-info-circle" aria-hidden="true"></i> {{ bloc.brut_refuse }}
+              </p>
+
+              <!-- Le TABLEAU des relevés, borné par `max_lignes`. -->
+              <ng-container *ngIf="lignesDesReleves(el) as table">
+                <table class="module-table" *ngIf="table.lignes.length">
+                  <thead>
+                    <tr><th>Compteur</th><th>Période</th><th>Valeur</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let ligne of table.lignes">
+                      <td>{{ ligne.compteur }}</td>
+                      <td>{{ ligne.date }}</td>
+                      <td>{{ ligne.valeur }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <!-- Un tableau tronqué en silence se lit comme un tableau
+                     complet : le compte masqué est dit, et il est dit que ce
+                     sont les lignes les plus ANCIENNES qui manquent. -->
+                <p class="module-population" *ngIf="table.masquees">
+                  {{ table.masquees }} ligne(s) plus ancienne(s) masquée(s) sur
+                  {{ table.total }} : le tableau garde la fin de la série, qui décrit l'état
+                  actuel du bâtiment.
+                </p>
+              </ng-container>
+            </ng-container>
+
+            <!-- ── Contrôle qualité ────────────────────────────────────── -->
+            <ng-container *ngIf="el.type === 'pr_qualite'">
+              <div [id]="moduleContainerId(el)">
+                <table class="module-table" *ngIf="qualiteParVerification(el).length">
+                  <thead>
+                    <tr><th>Vérification</th><th>Valides</th><th>Échecs</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let ligne of qualiteParVerification(el)">
+                      <td>{{ ligne.verification }}</td>
+                      <td>{{ ligne.valides }}</td>
+                      <td [class.module-echec]="ligne.echecs > 0">{{ ligne.echecs }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <ng-container *ngFor="let ligne of qualiteParVerification(el)">
+                  <p class="ui-notice ui-notice--info" *ngFor="let message of ligne.messages">
+                    <strong>{{ ligne.verification }} :</strong> {{ message }}
+                  </p>
+                </ng-container>
+                <p class="ui-state ui-state--empty" *ngIf="!qualiteParVerification(el).length">
+                  Aucun contrôle qualité n'a encore été lancé sur les capteurs de ce bâtiment.
+                  « Non testé » n'est pas « valide ».
+                </p>
+              </div>
+            </ng-container>
+
+            <!-- ── Gains de performance ────────────────────────────────── -->
+            <ng-container *ngIf="el.type === 'pr_gains'">
+              <div [id]="moduleContainerId(el)" echarts
+                   *ngIf="optionGains(el) as option"
+                   [options]="option"
+                   [style.height.px]="asModule(el).height_px ?? 280"></div>
+              <p class="ui-state ui-state--empty" *ngIf="!optionGains(el)">
+                Aucune analyse de performance n'a produit de gain pour ce bâtiment.
+              </p>
+              <!-- La qualité du MODÈLE, pas celle du bâtiment : le dire, comme
+                   la page du module le dit. -->
+              <!-- Les DJU/DJF qui ont servi au calcul : un gain qui tombe
+                   peut n'être qu'un hiver plus doux, et c'est la seule façon
+                   de le voir. Lus sur les relevés tels qu'ils sont MAINTENANT,
+                   là où le théorique date du dernier calcul. -->
+              <table class="module-table" *ngIf="montrerClimat(el) && climatDesGains(el).length">
+                <thead>
+                  <tr><th>Période</th><th>DJU</th><th>DJF</th></tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let ligne of climatDesGains(el)">
+                    <td>{{ ligne.periode }}</td>
+                    <td>{{ ligne.dju === null ? '—' : ligne.dju }}</td>
+                    <td>{{ ligne.djf === null ? '—' : ligne.djf }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="module-population" *ngIf="montrerClimat(el) && !climatDesGains(el).length">
+                Aucun compteur de degrés-jours ne couvre ce bâtiment ni son site : le gain ne
+                peut pas être rapporté au climat.
+              </p>
+
+              <table class="module-table"
+                     *ngIf="montrerQualiteModele(el) && (bloc.modeles || []).length">
+                <thead>
+                  <tr><th>Modèle</th><th>Fluide</th><th>R²</th><th>CV(RMSE)</th><th>NMBE</th></tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let m of bloc.modeles">
+                    <td>{{ m.meter_ref || ('compteur ' + m.meter_id) }}</td>
+                    <td>{{ m.fluid_type }}</td>
+                    <td>{{ m.r2 === null ? 'non calculé' : m.r2 }}</td>
+                    <td>{{ m.cv_rmse === null ? 'non calculé' : m.cv_rmse }}</td>
+                    <td>{{ m.nmbe === null ? 'non calculé' : m.nmbe }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </ng-container>
+
+            <!-- ── Degrés-heures ───────────────────────────────────────── -->
+            <ng-container *ngIf="el.type === 'pr_degres_heures'">
+              <!-- Trois affichages, et le mode filtre les trois. Le total d'un
+                   mode est le MAXIMUM de ses sondes, jamais leur somme :
+                   additionner les degrés-heures de deux pièces ne décrit rien. -->
+              <div class="module-tuiles" *ngIf="affichageDe(el) === 'tuiles'">
+                <div class="module-tuile" *ngFor="let m of totauxDesDegresHeures(el)">
+                  <div class="module-tuile__valeur">{{ m.maximum }}</div>
+                  <div class="module-tuile__libelle">
+                    {{ m.libelle }} — sonde la plus sollicitée (°C·h), sur {{ m.sondes.length }}
+                  </div>
+                </div>
+              </div>
+
+              <table class="module-table" *ngIf="affichageDe(el) === 'tableau'">
+                <thead>
+                  <tr><th>Mode</th><th>Sonde</th><th>Degrés-heures (°C·h)</th></tr>
+                </thead>
+                <tbody>
+                  <ng-container *ngFor="let m of totauxDesDegresHeures(el)">
+                    <tr *ngFor="let s of m.sondes">
+                      <td>{{ m.libelle }}</td>
+                      <td>{{ s.id }}</td>
+                      <td>{{ s.total }}</td>
+                    </tr>
+                  </ng-container>
+                </tbody>
+              </table>
+
+              <ng-container *ngIf="affichageDe(el) === 'graphique'">
+                <div [id]="moduleContainerId(el)" echarts
+                     *ngIf="optionDegresHeures(el) as option"
+                     [options]="option"
+                     [style.height.px]="asModule(el).height_px ?? 280"></div>
+              </ng-container>
+
+              <p class="ui-state ui-state--empty" *ngIf="!totauxDesDegresHeures(el).length">
+                Aucun degré-heure calculé sur les sondes de ce bâtiment, pour le mode demandé.
+              </p>
+
+              <!-- Les sondes écartées par le contrôle qualité. Un total sans
+                   ce compte se lit comme s'il portait sur toutes les sondes. -->
+              <ng-container *ngIf="montrerSondesEcartees(el)">
+                <p class="module-population" *ngIf="sondesEcartees(el).length">
+                  {{ sondesEcartees(el).length }} sonde(s) écartée(s) du calcul :
+                  <span *ngFor="let s of sondesEcartees(el); let dernier = last">
+                    sonde {{ s.meter_id }} ({{ s.motifs.join(' ; ') }}){{ dernier ? '' : ' — ' }}
+                  </span>
+                </p>
+                <p class="module-population" *ngIf="!sondesEcartees(el).length">
+                  Aucune sonde écartée : toutes celles du bâtiment entrent dans le calcul.
+                </p>
+              </ng-container>
+            </ng-container>
+
+            <!-- ── Besoins, DH et T max ────────────────────────────────── -->
+            <ng-container *ngIf="el.type === 'bt_besoins'">
+              <div [id]="moduleContainerId(el)">
+                <div class="module-tuiles" *ngIf="affichageDe(el) !== 'tableau'">
+                  <div class="module-tuile" *ngFor="let ind of indicateursDesBesoins(el)">
+                    <div class="module-tuile__valeur">{{ ind.valeur }}</div>
+                    <div class="module-tuile__libelle">{{ ind.libelle }}</div>
+                  </div>
+                </div>
+                <table class="module-table" *ngIf="affichageDe(el) === 'tableau'">
+                  <tbody>
+                    <tr *ngFor="let ind of indicateursDesBesoins(el)">
+                      <td>{{ ind.libelle }}</td><td>{{ ind.valeur }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <!-- Un indicateur demandé et absent est OMIS, jamais rendu à
+                     zéro : zéro se lirait comme « besoin nul ». -->
+                <p class="ui-notice ui-notice--info" *ngIf="indicateursAbsents(el).length">
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>
+                  {{ indicateursAbsents(el).length }} indicateur(s) demandé(s) que ce résultat ne
+                  porte pas, donc non affiché(s) plutôt que mis à zéro :
+                  {{ indicateursAbsents(el).join(', ') }}.
+                </p>
+
+                <!-- Le bouclage est un indicateur de qualité du CALCUL, pas du
+                     bâtiment. La page du module le dit ainsi ; la fiche aussi. -->
+                <table class="module-table"
+                       *ngIf="montrerBilan(el) && bloc.bilan?.length">
+                  <thead><tr><th>Poste du bilan de l'air</th><th>kWh</th></tr></thead>
+                  <tbody>
+                    <tr *ngFor="let poste of bloc.bilan">
+                      <td>{{ poste.label ?? poste.poste }}</td>
+                      <td>{{ poste.kwh ?? poste.value }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </ng-container>
+
+            <!-- ── Flux par paroi ──────────────────────────────────────── -->
+            <ng-container *ngIf="el.type === 'bt_flux'">
+              <!-- « bascule » : le contrôle segmenté de la page du module. Les
+                   deux saisons et leur maillage commun arrivent dans la même
+                   réponse, donc basculer ne redemande rien au serveur. -->
+              <div class="module-bascule" *ngIf="fluxEnBascule(el)">
+                <button type="button" class="ui-btn ui-btn--sm"
+                        [class.ui-btn--primary]="saisonDuFlux(el) === 'winter'"
+                        [class.ui-btn--secondary]="saisonDuFlux(el) !== 'winter'"
+                        (click)="basculerLaSaison(el, 'winter')">Hiver</button>
+                <button type="button" class="ui-btn ui-btn--sm"
+                        [class.ui-btn--primary]="saisonDuFlux(el) === 'summer'"
+                        [class.ui-btn--secondary]="saisonDuFlux(el) !== 'summer'"
+                        (click)="basculerLaSaison(el, 'summer')">Été</button>
+              </div>
+              <!--
+                `@defer` et non un `*ngIf` : `mesh-viewer` tire three.js, et ce
+                composant-ci vit dans `shared/`, donc dans le bundle INITIAL.
+                Un import statique y faisait entrer three.js pour toute
+                l'application — y compris les groupes qui n'affichent aucun
+                flux —, et le build de production dépassait son budget. Le
+                chunk ne descend maintenant que pour une fiche qui porte
+                vraiment un maillage.
+
+                Déclenché par `when`, et surtout pas par `on viewport` : la
+                page des fiches monte une carte CACHÉE, hors champ, pour
+                exporter fiche par fiche. Un déclencheur de visibilité ne
+                s'armerait jamais sur elle, et l'export rendrait un vide.
+              -->
+              <div [id]="moduleContainerId(el)"
+                   [style.height.px]="asModule(el).height_px ?? 360">
+                @defer (when maillageDuFlux(el).triangles.length) {
+                  <app-mesh-viewer [vertices]="maillageDuFlux(el).vertices"
+                                   [triangles]="maillageDuFlux(el).triangles"
+                                   [colorForTriangle]="couleurDuFlux(el)">
+                  </app-mesh-viewer>
+                } @loading (minimum 200ms) {
+                  <p class="ui-state">
+                    <span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span>
+                    Chargement de la vue 3D…
+                  </p>
+                }
+              </div>
+              <p class="ui-state ui-state--empty" *ngIf="!maillageDuFlux(el).triangles.length">
+                Ce résultat ne porte pas de flux par triangle.
+              </p>
+              <!-- La légende du module, pas une seconde échelle : deux
+                   dégradés ne s'accorderaient pas sur ce que « rouge » veut dire. -->
+              <app-tb-legend *ngIf="montrerLegende(el) && echelleDuFlux(el)"
+                             [scale]="echelleDuFlux(el)"
+                             [season]="saisonDuFlux(el)"
+                             [unit]="bloc.unit ?? 'kWh/m²'"
+                             [adiabaticCount]="(bloc.adiabatic || []).length"
+                             [appendageCount]="(bloc.appendage || []).length">
+              </app-tb-legend>
+            </ng-container>
+
+            <!-- ── Météo ───────────────────────────────────────────────── -->
+            <ng-container *ngIf="el.type === 'bt_meteo'">
+              <!-- Les trois valeurs du schéma, et elles seules : `tuiles`,
+                   `graphique`, `les_deux`. Il n'y a PAS de « tableau » ici —
+                   le résumé météo tient en cinq nombres, et une tuile les
+                   montre mieux qu'une colonne de cinq lignes. -->
+              <div class="module-tuiles"
+                   *ngIf="affichageDe(el) !== 'graphique' && bloc.summary">
+                <div class="module-tuile" *ngFor="let ind of resumeMeteo(el)">
+                  <div class="module-tuile__valeur">{{ ind.valeur }}</div>
+                  <div class="module-tuile__libelle">{{ ind.libelle }}</div>
+                </div>
+              </div>
+              <ng-container *ngIf="affichageDe(el) !== 'tuiles'">
+                <div [id]="moduleContainerId(el)" echarts
+                     *ngIf="optionMeteo(el) as option"
+                     [options]="option"
+                     [style.height.px]="asModule(el).height_px ?? 280"></div>
+              </ng-container>
+              <p class="ui-state ui-state--empty"
+                 *ngIf="!bloc.summary && !optionMeteo(el)">
+                Aucune série météo n'a été récupérée pour ce bâtiment.
+              </p>
+              <p class="ui-notice ui-notice--info" *ngFor="let avertissement of bloc.avertissements">
+                <i class="pi pi-info-circle" aria-hidden="true"></i> {{ avertissement }}
+              </p>
+            </ng-container>
+
+            <!-- ── Environnement et enveloppe ──────────────────────────── -->
+            <ng-container *ngIf="el.type === 'bt_enveloppe'">
+              <!-- Même raison que pour le flux : three.js n'entre que par ce
+                   chunk, et seulement pour une fiche qui porte une enveloppe. -->
+              <div [id]="moduleContainerId(el)"
+                   [style.height.px]="asModule(el).height_px ?? 360">
+                @defer (when maillageDeLEnveloppe(el).triangles.length) {
+                  <app-mesh-viewer [vertices]="maillageDeLEnveloppe(el).vertices"
+                                   [triangles]="maillageDeLEnveloppe(el).triangles"
+                                   [colorForTriangle]="couleurDeLaParoi(el)">
+                  </app-mesh-viewer>
+                } @loading (minimum 200ms) {
+                  <p class="ui-state">
+                    <span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span>
+                    Chargement de la vue 3D…
+                  </p>
+                }
+              </div>
+              <p class="ui-state ui-state--empty" *ngIf="!maillageDeLEnveloppe(el).triangles.length">
+                L'enveloppe de ce bâtiment n'a pas encore été validée dans le Bilan thermique.
+              </p>
+
+              <!-- La légende des familles de parois, bâtie sur celles
+                   réellement présentes : annoncer « vitrage » sur un bâtiment
+                   sans baie ferait chercher une couleur absente. -->
+              <div class="module-legende" *ngIf="famillesDeParois(el).length">
+                <span class="module-legende__item" *ngFor="let famille of famillesDeParois(el)">
+                  <span class="module-legende__pastille"
+                        [style.background]="couleurDeLaFamille(famille)"></span>
+                  {{ famille }}
+                </span>
+              </div>
+              <!-- La coloration demandée sur un bâtiment non configuré : les
+                   familles n'existent pas encore, et le taire laisserait
+                   croire que tout est de la même paroi. -->
+              <p class="module-population"
+                 *ngIf="colorerLesParois(el) && !enveloppeConfiguree(el)
+                        && maillageDeLEnveloppe(el).triangles.length">
+                Coloration par famille de paroi demandée, mais ce bâtiment n'est pas encore
+                configuré dans le Bilan thermique : les familles ne sont pas connues, la vue
+                est uniforme.
+              </p>
+
+              <!-- La scène d'environnement n'arrive que si la vue la demande :
+                   végétation, terrain et voisins pèsent des centaines de
+                   kilo-octets, et c'est pour cela que ce réglage est une
+                   capacité et non une option de présentation. -->
+              <ng-container *ngIf="vueDeLEnveloppe(el) !== 'enveloppe'">
+                <p class="module-population" *ngIf="objetsDeLaScene(el).length">
+                  Scène d'environnement : {{ objetsDeLaScene(el).length }} objet(s) —
+                  végétation, terrain et bâtiments voisins tels que le Bilan thermique les a
+                  générés pour le calcul d'ombrage.
+                </p>
+                <p class="ui-state ui-state--empty" *ngIf="!objetsDeLaScene(el).length">
+                  Aucun environnement n'a été généré pour ce bâtiment.
+                </p>
+              </ng-container>
+            </ng-container>
+
+            <!-- ── Température du sol ──────────────────────────────────── -->
+            <ng-container *ngIf="el.type === 'bt_sol'">
+              <div [id]="moduleContainerId(el)" echarts
+                   *ngIf="optionSol(el) as option"
+                   [options]="option"
+                   [style.height.px]="asModule(el).height_px ?? 280"></div>
+              <table class="module-table" *ngIf="bloc.ground">
+                <tbody>
+                  <tr><td>Type de sol</td><td>{{ bloc.ground.soil_label ?? bloc.ground.soil }}</td></tr>
+                  <tr><td>Température moyenne (°C)</td><td>{{ bloc.ground.t_mean_c }}</td></tr>
+                  <tr><td>Profondeur de pénétration (m)</td><td>{{ bloc.ground.delta_m }}</td></tr>
+                  <!-- La convergence décrit le CALCUL, pas le bâtiment. -->
+                  <tr *ngIf="montrerConvergence(el)">
+                    <td>Colonne convergée</td>
+                    <td>{{ bloc.ground.converged ? 'oui' : 'non' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="ui-state ui-state--empty" *ngIf="!bloc.ground">
+                Ce résultat ne porte pas de colonne de sol.
+              </p>
+            </ng-container>
+
+          </ng-container>
+        </div>
+      </ng-container>
+
+    </div>
+  </ng-container>
+</div>
+
+<!--
+  Le gabarit d'une fiche, reprenant la forme normative documentée dans
+  `.ai_wrapper/prompts/ami4bat/4-conseils.md` (titre, thématique, description,
+  liste de rubriques) et ses classes — mais en interpolation Angular, donc
+  échappé, et nourri par des CHAMPS et non par un bloc pré-assemblé.
+-->
+<ng-template #gabaritFiche let-fiche="fiche" let-ecartee="ecartee">
+  <div class="fiche-conseil ui-notice advice-item"
+       [class.ui-notice--warn]="!ecartee"
+       [class.advice-greyed]="ecartee">
+
+    <h5 class="fiche-titre" *ngIf="fiche.titre">
+      <span *ngIf="fiche.numero">{{ fiche.numero }} - </span>{{ fiche.titre }}
+    </h5>
+
+    <!-- Une fiche qui sort pour tout le parc n'est pas une recommandation ordinaire. -->
+    <p class="fiche-verdict" *ngIf="fiche.toujoursVraie">
+      <span class="ui-badge ui-badge--warn">condition toujours vraie</span>
+      <span class="fiche-verdict__raison">{{ fiche.raison
+        ?? 'Cette fiche sort pour tous les bâtiments du parc.' }}</span>
+    </p>
+
+    <p class="thematique" *ngIf="fiche.thematique">{{ fiche.thematique }}</p>
+    <p class="description" *ngIf="fiche.description">{{ fiche.description }}</p>
+
+    <ul *ngIf="fiche.rubriques.length">
+      <li *ngFor="let rubrique of fiche.rubriques">
+        <strong>{{ rubrique.libelle || 'Rubrique' }} :</strong> {{ rubrique.valeur }}
+      </li>
+    </ul>
+
+    <!-- Repli : le texte du bloc, jamais son balisage. -->
+    <p class="fiche-texte" *ngIf="fiche.texteBrut">{{ fiche.texteBrut }}</p>
+  </div>
+</ng-template>

@@ -1,0 +1,592 @@
+// Conteneur principal du formulaire de site
+//
+// `font-family` retiré : la police de l'application est Lato, portée par le
+// socle (`--app-font-family`). Cette page la remplaçait par « Segoe UI ».
+//
+// `min-height: calc(100vh - var(--header-total-height) - 20px)` retiré :
+// `--header-total-height` n'est définie nulle part dans le dépôt, le calc()
+// était donc invalide et la déclaration entièrement ignorée. Elle n'est pas
+// remplacée par une arithmétique en 100vh appuyée sur `--app-topbar-height` :
+// `_page.scss` proscrit ce calcul dans les pages et prévoit `.ui-page--fill`
+// pour ce besoin — ce sera la passe « coquille de page ».
+.site-form-container {
+  background-color: #f5f5f5;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  box-sizing: border-box;
+  overflow: auto;
+
+  h1 {
+    color: #333;
+    margin-bottom: 25px;
+    font-size: 2.2em;
+    font-weight: 300;
+  }
+
+  h2 {
+    color: #555;
+    margin-bottom: 15px;
+    font-size: 1.4em;
+    font-weight: 500;
+  }
+}
+
+// Section de sélection du site
+.site-selection {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none !important;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+
+  h2 {
+    color: white;
+    margin-bottom: 20px;
+  }
+
+  label {
+    color: white;
+    font-weight: 500;
+  }
+
+
+  select, input[type="text"] {
+    background: white;
+    color: #222 !important;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    transition: all 0.3s ease;
+
+    &:focus {
+      border-color: #4CAF50;
+      box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+      outline: none;
+    }
+  }
+
+  ul {
+    background: white !important;
+    color: #222 !important;
+    border: 1px solid #bbb;
+    z-index: 1000 !important;
+    font-family: inherit !important;
+    font-size: 1em !important;
+    * {
+      color: #222 !important;
+      font-family: inherit !important;
+      font-size: 1em !important;
+    }
+    li {
+      color: #222 !important;
+      font-family: inherit !important;
+      font-size: 1em !important;
+    }
+  }
+
+  span {
+    color: rgba(255, 255, 255, 0.9);
+    
+    strong {
+      color: white;
+    }
+  }
+}
+
+// Section du formulaire principal
+.form-section {
+  h2 {
+    color: #333;
+    border-bottom: 3px solid #667eea;
+    padding-bottom: 10px;
+    margin-bottom: 25px;
+  }
+}
+
+// Grille du formulaire
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 1200px) {
+  .form-grid {
+    grid-template-columns: 1fr !important;
+    gap: 15px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .form-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+  }
+}
+
+// Champs du formulaire
+.form-field {
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+  &:hover {
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+  }
+
+  .field-header {
+    // `display: block` et `color: #333` retirés : le libellé porte maintenant
+    // les pastilles de nature, d'erreur et d'enregistrement (`.ui-badge`), il
+    // lui faut donc `display: flex`, posé par `.field-label`. La couleur vient
+    // du thème, et les deux états d'erreur de `--app-danger-text` /
+    // `--app-warn-text`.
+    label {
+      font-size: var(--app-text-base);
+      margin-bottom: var(--app-space-1);
+    }
+
+    .field-help {
+      background: #e8f4fd;
+      padding: 8px 12px;
+      border-left: 4px solid #2196F3;
+      border-radius: 4px;
+      font-size: 0.75em;
+      color: #1976D2;
+      line-height: 1.4;
+
+      // Réduire encore la taille si contient un .encadre
+      &:has(.encadre) {
+        font-size: 0.65em;
+      }
+    }
+  }
+
+  .field-input {
+    input, select {
+      font-size: 1em;
+      transition: all 0.3s ease;
+
+      // `outline: none` retiré : il supprimait l'anneau de focus sur tous les
+      // champs du formulaire de saisie principal. Le socle le pose une fois
+      // pour toute l'application (`_a11y.scss`) ; il ne reste ici que le
+      // liseré d'accentuation, et il passe aux jetons.
+      &:focus {
+        border-color: var(--app-info-border);
+      }
+
+      // Un champ désactivé n'est plus seulement plus pâle : son liseré passe
+      // en pointillés — lisible en niveaux de gris — et la RAISON du verrou
+      // est écrite au-dessus par `verrouNote()`. Un champ grisé sans
+      // explication est une impasse.
+      &:disabled {
+        background-color: var(--app-neutral-subtle);
+        border-style: dashed;
+        cursor: not-allowed;
+      }
+    }
+
+    select {
+      appearance: none;
+      background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>');
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 16px;
+      padding-right: 40px;
+
+      option {
+        padding: 8px;
+      }
+
+      &.placeholder {
+        color: #999;
+      }
+    }
+  }
+
+  // Indicateur de mise à jour.
+  //
+  // La règle visait `label span` : elle faisait donc clignoter TOUTES les
+  // pastilles désormais portées par le libellé — nature, origine, erreur,
+  // cause probable. Elle ne vise plus que la pastille d'enregistrement, la
+  // seule qui décrive quelque chose en cours. `prefers-reduced-motion` la
+  // neutralise déjà, globalement, depuis `_a11y.scss`.
+  .field-badge--maj {
+    animation: pulse 1.5s ease-in-out infinite alternate;
+  }
+}
+
+// Messages d'état
+.loading-message, .no-site-message {
+  div, p {
+    font-size: 1.1em;
+    line-height: 1.6;
+  }
+}
+
+.loading-message div {
+  animation: fadeInOut 2s ease-in-out infinite alternate;
+}
+
+// Animations
+@keyframes pulse {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeInOut {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+// Responsivité
+@media (max-width: 1200px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .site-form-container {
+    padding: 15px;
+  }
+
+  .site-selection {
+    padding: 15px;
+    
+    > div {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+  }
+
+  .form-field {
+    padding: 12px;
+  }
+}
+
+// `.btn.disabled` et `.btn-keys` ont été supprimés.
+//   • `.btn.disabled` grisait les boutons via `[class.disabled]` dans le
+//     gabarit : le socle rend l'état désactivé une seule fois, partout
+//     (liseré en pointillés + curseur `not-allowed`), à partir du vrai
+//     attribut `[disabled]`, qui lui est déjà posé sur ces boutons.
+//   • `.btn-keys` (violet Material #9c27b0) n'avait AUCUN consommateur dans le
+//     gabarit : seule une note de ACCESS_KEYS_GENERATION.md (supprimée depuis,
+//     la génération des clés vit dans le sélecteur commun) y faisait encore
+//     référence. Quatre `!important` de moins à elles deux.
+
+// Une aide « à encadré » est un fil d'Ariane : son texte hors encadré ne sert
+// qu'à situer la question dans l'arbre des cotations du kind. Tout ce qui suit
+// réduit l'emprise de ce contexte au profit de l'encadré, qui porte la question.
+// Les aides sans aucun encadré ne sont pas touchées : là, tout le texte porte
+// de l'information.
+// ::ng-deep est nécessaire — ce balisage vient d'un [innerHTML] et ne porte donc
+// pas l'attribut de scoping du composant.
+::ng-deep .field-help:has(.encadre) {
+  // Une sous-liste qui ne mène à aucun encadré est une branche morte : elle
+  // énumère les autres cotations. Les listes de premier niveau sont épargnées.
+  // Une liste de suffixes factorisés (cf. help-prefix.ts) ne fait pas exception :
+  // sans encadré, elle n'est qu'une branche morte de plus.
+  ul ul:not(:has(.encadre)) {
+    display: none;
+  }
+
+  // Le contexte des sous-listes passe en petit…
+  ul ul {
+    font-size: 0.8em;
+  }
+
+  // …une seule fois : pas de réduction cumulée sur les niveaux plus profonds.
+  ul ul ul {
+    font-size: 1em;
+  }
+
+  // …et l'encadré garde sa taille : 1/0.8 annule exactement la réduction.
+  ul ul .encadre {
+    font-size: 1.25em;
+  }
+
+  // Les li qui ne portent pas l'encadré — avant comme après lui — situent la
+  // question sans avoir à être lus en entier : deux lignes, puis on défile.
+  // Celui qui porte une liste de suffixes n'a pas besoin d'exception : si cette
+  // liste mène à l'encadré, :has(.encadre) l'exempte déjà ; sinon elle est
+  // masquée, et il ne reste que son libellé à borner.
+  ul ul li:not(:has(.encadre)) {
+    line-height: 1.4;
+    max-height: 2.8em; // deux lignes à cette hauteur de ligne
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+// Classe pour encadrer du texte.
+// Pas de font-size ici : « 1em » vaudrait la taille héritée (donc rien), tout en
+// entrant en concurrence avec la compensation appliquée plus haut à l'encadré
+// des sous-listes.
+::ng-deep .encadre {
+  border: 1px solid #ddd;
+  padding: 6px 10px;
+  background-color: #f9f9f9;
+  border-radius: 4px;
+  margin-top: 5px;
+  font-style: italic;
+  color: #666;
+}
+
+// Styles pour les champs photo
+//
+// `.photo-upload-zone` est devenue un <button> dans le gabarit. Elle ne porte
+// plus que la GÉOMÉTRIE et l'allure de zone de dépôt (liseré en tirets, qui est
+// la convention du glisser-déposer) : aucune couleur d'action, aucun niveau de
+// hiérarchie. Les deux commandes qu'elle contenait — « Changer », « Supprimer »
+// — sont sorties du bouton (un <button> ne peut pas en contenir un autre) et
+// prennent leur niveau dans le socle : secondaire et danger.
+//
+// Sa palette propre (#667eea / #764ba2 / #4CAF50) est laissée telle quelle :
+// elle relève de la passe « surfaces et couleurs », pas de la couche d'action.
+.photo-input-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+
+  input[type="file"] {
+    display: none; // Cacher l'input file natif
+  }
+
+  .photo-upload-zone {
+    width: 100%;
+    border: 2px dashed #667eea;
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font: inherit;
+
+    &:hover:not(:disabled) {
+      border-color: #764ba2;
+      background: linear-gradient(135deg, #e8eef5 0%, #b8c9e8 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+    }
+
+    // Même signal que le socle : fond neutre, liseré neutre, curseur interdit.
+    // Remplace les `[style.cursor]` / `[style.opacity]` que portait le gabarit,
+    // dont l'opacité délavait aussi le liseré.
+    &:disabled {
+      background: var(--app-neutral-subtle);
+      border-color: var(--app-neutral-border);
+      box-shadow: none;
+      transform: none;
+      cursor: not-allowed;
+    }
+
+    &.has-photo {
+      border-color: #4CAF50;
+      border-style: solid;
+      padding: 10px;
+      min-height: auto;
+
+      &:hover:not(:disabled) {
+        border-color: #45a049;
+      }
+    }
+
+    .upload-icon {
+      font-size: 3em;
+      margin-bottom: 10px;
+      color: #667eea;
+    }
+
+    .upload-text {
+      color: #555;
+      font-size: 0.95em;
+      margin-bottom: 5px;
+
+      strong {
+        color: #667eea;
+      }
+    }
+
+    .upload-hint {
+      color: #888;
+      font-size: 0.85em;
+    }
+
+    .photo-preview {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 4px;
+      object-fit: contain;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  // Les deux commandes, désormais SOUS la zone de dépôt. Géométrie seulement :
+  // l'apparence des boutons vient de `.ui-btn--secondary` / `.ui-btn--danger`.
+  .photo-actions {
+    margin-top: 10px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+}
+
+// `.global-actions` / `.btn-keys-global` (violet Material #7b1fa2 / #ce93d8, et
+// son propre rendu du désactivé) ont été supprimés : aucune des deux classes
+// n'existe dans le gabarit, ni dans aucun autre du dépôt. Trois `!important` de
+// moins. L'animation `fadeInDown` part avec elles, elle n'avait pas d'autre
+// consommateur.
+
+// ─── Le bloc d'un champ : géométrie et tons, depuis les jetons ───────────────
+//
+// Ces quatre propriétés étaient écrites en `style=` STATIQUE sur chaque bloc
+// de champ du gabarit — `padding:15px;border:1px solid #ddd;border-radius:8px;
+// background-color:white` — et la coloration d'erreur devait donc passer par
+// des liaisons `[style.border-color]` / `[style.background-color]` alimentées
+// par deux méthodes TypeScript rendant quatre hex Bootstrap, faute de quoi le
+// style en ligne l'aurait emporté sur toute classe.
+//
+// Tout cela disparaît : le bloc prend ses mesures et ses tons ici, et les deux
+// états d'erreur sont de simples classes. Une règle de feuille se lit,
+// s'imprime, et suit le mode sombre — ce qu'une chaîne de couleur fabriquée en
+// TypeScript ne fait pas.
+.form-field {
+    padding: var(--app-space-4);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-md);
+    background-color: var(--p-content-background);
+
+    &.field-error {
+        border-color: var(--app-danger-border);
+        background-color: var(--app-danger-subtle);
+    }
+
+    &.field-suspect {
+        border-color: var(--app-warn-border);
+        background-color: var(--app-warn-subtle);
+    }
+
+    // `.field-flag--error` / `--suspect` (deux pastilles montées à la main,
+    // sur #dc3545 et #fff3cd) sont remplacées par `.ui-badge--danger` et
+    // `.ui-badge--warn` du socle, et les libellés d'erreur par `--app-*-text`.
+    &.field-error .field-label {
+        color: var(--app-danger-text);
+    }
+
+    &.field-suspect .field-label {
+        color: var(--app-warn-text);
+    }
+}
+
+// L'en-tête d'un champ, désormais rendu par un seul `<ng-template>` partagé.
+.field-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2);
+    margin-bottom: var(--app-space-3);
+}
+
+.field-label {
+    display: flex;
+    gap: var(--app-space-2);
+    align-items: center;
+    flex-wrap: wrap;
+    font-weight: var(--app-weight-bold);
+}
+
+// La cause d'une erreur, la raison d'un verrou, un champ révélé : trois
+// phrases qui n'étaient nulle part, ou seulement dans une infobulle.
+.field-cause,
+.field-verrou,
+.field-revele {
+    display: flex;
+    gap: var(--app-space-1);
+    align-items: baseline;
+    margin: 0;
+    font-size: var(--app-text-xs);
+}
+
+.field-cause {
+    color: var(--app-danger-text);
+}
+
+.field-verrou,
+.field-revele {
+    color: var(--app-neutral-text);
+}
+
+// `.field-reserved` a disparu : la note « rempli automatiquement par le module
+// X » n'est plus un cas particulier, c'est l'une des cinq raisons que
+// `verrouNote()` sait énoncer, et elle s'affiche comme les autres.
+
+// Les champs retirés de l'affichage par le réglage du groupe, et le décompte
+// qui va avec. Masquer n'est pas supprimer : le compte est toujours visible.
+.masquage-banniere {
+    gap: var(--app-space-3);
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: var(--app-space-4);
+}
+
+// La synthèse des erreurs de calcul : `.ui-notice` pose le fond, le liseré et
+// le ton ; il ne reste ici que l'empilement de son contenu.
+.calc-error-summary {
+    margin-bottom: var(--app-space-5);
+
+    &__corps {
+        display: flex;
+        flex-direction: column;
+        gap: var(--app-space-2);
+        min-width: 0;
+    }
+
+    p {
+        margin: 0;
+    }
+
+    &__list {
+        margin: 0;
+        padding-left: var(--app-space-5);
+    }
+}
+
+// À l'impression, les fonds sautent souvent et les nuances de gris se
+// confondent : le liseré et les mots restent.
+@media print {
+    .form-field.field-error,
+    .form-field.field-suspect {
+        border-width: 2px;
+        border-style: solid;
+    }
+}
+
+// ─── Géométrie de deux commandes, et rien d'autre ────────────────────────────
+// Le retour à la ligne des libellés longs est passé dans le socle
+// (`.ui-btn--wrap`) : le besoin n'était pas propre à cette page, et le laisser
+// ici aurait invité chaque page à réinventer sa classe de géométrie — ce que
+// ce socle cherche à supprimer. Seul reste ci-dessous l'espacement propre à la
+// grille de cette page, qui n'a rien de générique.
+
+// Le bouton d'affichage des champs de cotation est une cellule de la grille :
+// il lui faut l'espace qui le sépare des champs qu'il révèle.
+.cotation-toggle {
+    margin-bottom: var(--app-space-3);
+}

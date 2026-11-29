@@ -1,0 +1,79 @@
+# =============================================================================
+# Django & REST Framework
+# =============================================================================
+Django==6.0.6
+djangorestframework==3.17.1
+djangorestframework-simplejwt==5.5.1
+djangorestframework-gis==1.2.1
+django-cors-headers==4.9.0
+django-extensions==4.1
+
+# =============================================================================
+# API Documentation (drf-spectacular ; drf-yasg retiré, incompatible Django 6)
+# =============================================================================
+drf-spectacular==0.29.0
+drf-spectacular-sidecar==2026.6.1  # héberge Swagger UI + oauth2-redirect.html (self-hosted, pas de CDN)
+inflection==0.5.1
+
+# =============================================================================
+# Authentication / Security
+# =============================================================================
+django-auth-oidc==0.6.0
+openid-connect==0.5.0
+python-jose==3.5.0
+cryptography==49.0.0
+
+# Tâches asynchrones (/v1/async/...) : thread en arrière-plan (local_executor.py),
+# aucune dépendance supplémentaire nécessaire.
+
+# =============================================================================
+# Database
+# =============================================================================
+psycopg2-binary==2.9.12
+# GDAL installé dynamiquement dans Dockerfile via: pip install GDAL==$(gdal-config --version)
+
+# =============================================================================
+# Server
+# =============================================================================
+gunicorn==26.0.0
+asgiref==3.11.1
+
+# =============================================================================
+# Utilities
+# =============================================================================
+python-dotenv==1.2.2
+requests==2.34.2
+Pillow==12.2.0
+Markdown==3.10.2
+pytz==2026.2
+
+# =============================================================================
+# Test (dev only)
+# =============================================================================
+pytest==9.1.1
+selenium==4.45.0
+openpyxl
+shapely
+pyproj
+PyJWT
+numpy
+
+# =============================================================================
+# Bilan thermique (pyabcd/thermal_balance) — cœur de calcul repris du dépôt
+# bilan-thermique. Celui-ci épinglait numpy<2 et scipy<2 : ici numpy n'est pas
+# plafonné, d'où scipy>=1.13 (première version compatible numpy 2).
+# =============================================================================
+scipy>=1.13
+# Géométrie 3D (occlusion solaire, maillages bâtiment/environnement).
+trimesh>=4.0
+rtree>=1.1
+mapbox_earcut>=1.0
+# Lancer de rayons Embree pour trimesh (Apache 2.0). Sans lui, shadow.py se
+# replie sur l'implémentation numpy, beaucoup plus lente. Si aucune roue binaire
+# n'existe pour l'image (python:3.12-slim), retirer cette ligne plutôt que de
+# bloquer le build : le module fonctionne sans.
+embreex>=2.17
+# Lecture du nuage LiDAR HD (COPC, compression LAZ par lazrs — BSD-2 et MIT).
+# Sert au seul chemin LiDAR (réglage THERMAL_LIDAR_ENABLED) : absente, la
+# génération se replie sur la BD TOPO / OpenStreetMap en le disant.
+laspy[lazrs]>=2.5

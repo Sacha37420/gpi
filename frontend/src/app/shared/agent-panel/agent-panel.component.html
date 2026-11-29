@@ -1,0 +1,651 @@
+<!-- Replié, le panneau laisse une languette : il ne disparaît jamais tout à fait. -->
+<button *ngIf="replie; else panneau" #languette type="button" class="ap-languette"
+        aria-label="Ouvrir le panneau de l'assistant IA"
+        aria-expanded="false"
+        (click)="basculerRepli()">
+  <i class="pi pi-angle-double-left" aria-hidden="true"></i>
+  <span class="ap-languette__texte">Assistant IA</span>
+  <i class="pi pi-comments" aria-hidden="true"></i>
+</button>
+
+<ng-template #panneau>
+  <section class="ap" aria-labelledby="ap-titre">
+
+    <header class="ap__entete">
+      <h2 class="ap__titre" id="ap-titre">
+        <i class="pi pi-comments" aria-hidden="true"></i>
+        Assistant IA
+      </h2>
+      <button #boutonReplier type="button" class="ui-btn ui-btn--icon"
+              aria-label="Replier le panneau de l'assistant IA"
+              aria-expanded="true"
+              (click)="basculerRepli()">
+        <i class="pi pi-angle-double-right" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <!-- Permanente : l'utilisateur doit savoir ce qui sort de l'application avant
+         d'écrire, pas après. -->
+    <p class="ap__mention">
+      Vos messages et le contenu de cette page sont envoyés à Albert, le service d'IA
+      de l'État (DINUM).
+    </p>
+
+    <div class="ap__corps">
+
+      <p *ngIf="groupId < 0" class="ui-notice ui-notice--info">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>Choisissez un parc pour utiliser l'assistant.</span>
+      </p>
+
+      <div *ngIf="chargement && !catalogue" class="ap__occupe" role="status">
+        <span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span>
+        Chargement des assistants…
+      </div>
+
+      <div *ngIf="erreurCatalogue" class="ui-notice ui-notice--danger" role="alert">
+        <i class="pi pi-times-circle" aria-hidden="true"></i>
+        <div class="ap-notice">
+          <span>{{ erreurCatalogue }}</span>
+          <div class="ui-actions ui-actions--start">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    (click)="chargerCatalogue()">Réessayer</button>
+          </div>
+        </div>
+      </div>
+
+      <ng-container *ngIf="catalogue as cat">
+
+        <!-- Albert coupé : les agents restent visibles, seul l'envoi est suspendu. -->
+        <div *ngIf="!cat.albert.disponible" class="ui-notice ui-notice--warn" role="status">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <div class="ap-notice">
+            <span>{{ messageIndisponible(cat.albert) }}</span>
+            <a *ngIf="cleEnCause(cat.albert)" routerLink="/app/settings" class="ui-link">
+              Ouvrir Mes paramètres
+            </a>
+          </div>
+        </div>
+
+        <p *ngIf="!cat.agents.length" class="ui-notice ui-notice--info">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <span>Votre rôle ne donne accès à aucun assistant sur ce parc.</span>
+        </p>
+
+        <ng-container *ngIf="cat.agents.length">
+
+          <div class="ap__reglages">
+            <div class="ui-segmented" role="group" aria-label="Choix de l'assistant">
+              <button *ngFor="let a of cat.agents; trackBy: parId" type="button"
+                      class="ui-btn ui-btn--secondary ui-btn--sm"
+                      [attr.aria-pressed]="a.id === agent?.id"
+                      (click)="choisirAgent(a)">{{ a.titre }}</button>
+            </div>
+            <!-- Conversation vide : la description est dans l'accueil, juste en dessous. -->
+            <p *ngIf="agent && conversation?.messages?.length" class="ap__petit">{{ agent.description }}</p>
+
+            <div class="ap__champ">
+              <label class="ap__etiquette" for="ap-modele">Modèle</label>
+              <select #choixModele id="ap-modele" class="ap__select"
+                      [ngModel]="modele"
+                      [disabled]="!cat.albert.modeles.length"
+                      (ngModelChange)="choisirModele($event)">
+                <option value="">{{ libelleAutomatique(cat.albert) }}</option>
+                <option *ngFor="let mod of cat.albert.modeles; trackBy: parId"
+                        [value]="mod.id">{{ mod.id }}</option>
+              </select>
+            </div>
+            <p *ngIf="modeleRetire" class="ap__petit ap__petit--alerte" role="status">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              Le modèle « {{ modeleRetire }} » n'est plus disponible : retour au choix automatique.
+            </p>
+
+            <p *ngIf="cat.albert.cle" class="ap__petit">
+              Clé employée : {{ libelleCle(cat.albert) }} ·
+              <a routerLink="/app/settings" class="ui-link">Mes paramètres</a>
+            </p>
+          </div>
+
+          <ng-container *ngIf="conversation as c">
+
+            <div #fil class="ap__fil" role="log" aria-live="polite" tabindex="0"
+                 aria-label="Conversation avec l'assistant">
+
+              <div *ngIf="!c.messages.length && !c.enCours" class="ap__accueil">
+                <p>{{ agent?.description }}</p>
+                <ng-container *ngIf="agent?.exemples?.length">
+                  <p class="ap__petit">Des exemples, à compléter avant l'envoi :</p>
+                  <ul class="ap__exemples">
+                    <li *ngFor="let exemple of agent?.exemples">
+                      <button type="button" class="ui-btn ui-btn--tertiary ui-btn--wrap"
+                              (click)="choisirExemple(c, exemple)">{{ exemple }}</button>
+                    </li>
+                  </ul>
+                </ng-container>
+              </div>
+
+              <ng-container *ngFor="let m of c.messages; trackBy: parId">
+
+                <div *ngIf="m.role === 'user'" class="ap-msg ap-msg--user">
+                  <span class="ap-msg__auteur">Vous</span>
+                  <p class="ap-msg__texte">{{ m.content }}</p>
+                </div>
+
+                <div *ngIf="m.role === 'assistant'" class="ap-msg ap-msg--assistant">
+                  <span class="ap-msg__auteur">Assistant</span>
+                  <p class="ap-msg__texte">{{ m.content }}</p>
+
+                  <div *ngIf="m.interrompu" class="ui-notice ui-notice--warn">
+                    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                    <div class="ap-notice">
+                      <span>L'assistant s'est arrêté avant la fin de son travail.</span>
+                      <div *ngIf="estDernierMessage(c, m)" class="ui-actions ui-actions--start">
+                        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                                [disabled]="!envoiPossible"
+                                (click)="continuer(c)">Continuer</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <details *ngIf="m.etapes.length" class="ap-etapes">
+                    <summary>{{ libelleActions(m.etapes.length) }}</summary>
+                    <ol>
+                      <li *ngFor="let etape of m.etapes">
+                        <span class="ui-badge"
+                              [class.ui-badge--success]="etape.ok"
+                              [class.ui-badge--danger]="!etape.ok">
+                          <i class="pi" [class.pi-check]="etape.ok" [class.pi-times]="!etape.ok"
+                             aria-hidden="true"></i>
+                          {{ etape.ok ? 'Réussi' : 'Échec' }}
+                        </span>
+                        <span class="ap-etapes__libelle">{{ etape.libelle }}</span>
+                        <span *ngIf="etape.resume" class="ap__petit">{{ etape.resume }}</span>
+                      </li>
+                    </ol>
+                  </details>
+
+                  <article *ngFor="let p of m.propositions; trackBy: parId" class="ap-carte"
+                           [attr.aria-label]="'Proposition : ' + p.titre">
+                    <h3 class="ap-carte__titre">{{ p.titre }}</h3>
+
+                    <!-- ═══ Template : posé dans l'éditeur, jamais enregistré ═══ -->
+                    <ng-container *ngIf="p.type === 'template'">
+                      <p *ngIf="p.commentaire" class="ap-carte__texte">{{ p.commentaire }}</p>
+
+                      <!-- Gestes sur les règles ou les données affichées : dits un à un,
+                           parce que le diff, par blocs, ne dirait que « regles ». -->
+                      <ul *ngIf="p.changements?.length" class="ap-points" aria-label="Changements">
+                        <li *ngFor="let texte of p.changements">{{ texte }}</li>
+                      </ul>
+                      <ul *ngIf="p.refus?.length" class="ap-points ap-points--erreur"
+                          aria-label="Gestes écartés">
+                        <li *ngFor="let texte of p.refus">{{ texte }}</li>
+                      </ul>
+
+                      <dl *ngIf="p.diff as diff" class="ap-liste">
+                        <div *ngIf="diff.ajoutes.length">
+                          <dt>Ajoutés</dt><dd>{{ diff.ajoutes.join(', ') }}</dd>
+                        </div>
+                        <!-- Un élément retiré est la façon la plus discrète de perdre
+                             quelque chose : il ne doit pas passer inaperçu. -->
+                        <div *ngIf="diff.retires.length" class="ap-retire">
+                          <dt>
+                            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                            Retirés
+                          </dt>
+                          <dd>{{ diff.retires.join(', ') }}</dd>
+                        </div>
+                        <div *ngIf="diff.modifies.length">
+                          <dt>Modifiés</dt><dd>{{ diff.modifies.join(', ') }}</dd>
+                        </div>
+                        <div *ngIf="diff.grille_modifiee">
+                          <dt>Grille</dt><dd>modifiée</dd>
+                        </div>
+                        <div *ngIf="diffVide(diff)">
+                          <dt>Changements</dt><dd>aucun</dd>
+                        </div>
+                      </dl>
+
+                      <ul *ngIf="p.avertissements.length" class="ap-points ap-points--alerte"
+                          aria-label="Avertissements">
+                        <li *ngFor="let texte of p.avertissements">{{ texte }}</li>
+                      </ul>
+                      <ul *ngIf="p.erreurs.length" class="ap-points ap-points--erreur"
+                          aria-label="Erreurs">
+                        <li *ngFor="let texte of p.erreurs">{{ texte }}</li>
+                      </ul>
+
+                      <ng-container *ngIf="p.template; else templateRefuse">
+                        <div *ngIf="p.suivi.etat === 'a_traiter'" class="ui-actions">
+                          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                                  (click)="ignorer(p)">Ignorer</button>
+                          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm"
+                                  (click)="appliquerDansLaPage(p)">Appliquer à l'éditeur</button>
+                        </div>
+                        <p *ngIf="p.suivi.etat === 'appliquee'" class="ui-notice ui-notice--success">
+                          <i class="pi pi-check" aria-hidden="true"></i>
+                          <span>
+                            Proposition posée dans l'éditeur. Elle n'est pas enregistrée :
+                            vérifiez l'aperçu, puis enregistrez dans la page.
+                          </span>
+                        </p>
+                      </ng-container>
+                      <ng-template #templateRefuse>
+                        <p class="ui-notice ui-notice--danger">
+                          <i class="pi pi-times-circle" aria-hidden="true"></i>
+                          <span>
+                            Le serveur a refusé cette proposition : elle ne peut pas être
+                            appliquée. Reformulez la demande.
+                          </span>
+                        </p>
+                        <details *ngIf="p.refuse" class="ap-etapes">
+                          <summary>Voir la proposition refusée</summary>
+                          <pre class="ap-code">{{ p.refuse | json }}</pre>
+                        </details>
+                      </ng-template>
+                    </ng-container>
+
+                    <!-- ═══ Plan de rapport : posé dans la page, jamais enregistré ═══ -->
+                    <ng-container *ngIf="p.type === 'rapport'">
+                      <p *ngIf="p.commentaire" class="ap-carte__texte">{{ p.commentaire }}</p>
+
+                      <dl *ngIf="p.diff as diff" class="ap-liste">
+                        <!-- En tête, et non noyé parmi les sections modifiées :
+                             réorganiser est ce qu'on demande à cet agent. -->
+                        <div *ngIf="diff.ordre_modifie">
+                          <dt>Ordre</dt><dd>sections réorganisées</dd>
+                        </div>
+                        <div *ngIf="diff.ajoutes.length">
+                          <dt>Ajoutées</dt><dd>{{ diff.ajoutes.join(', ') }}</dd>
+                        </div>
+                        <!-- Une section retirée est la façon la plus discrète de
+                             perdre un chapitre : elle ne doit pas passer inaperçue. -->
+                        <div *ngIf="diff.retires.length" class="ap-retire">
+                          <dt>
+                            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                            Retirées
+                          </dt>
+                          <dd>{{ diff.retires.join(', ') }}</dd>
+                        </div>
+                        <div *ngIf="diff.modifies.length">
+                          <dt>Modifiées</dt><dd>{{ diff.modifies.join(', ') }}</dd>
+                        </div>
+                        <div *ngIf="diff.enveloppe.length">
+                          <dt>Réglages</dt><dd>{{ diff.enveloppe.join(', ') }}</dd>
+                        </div>
+                        <div *ngIf="diffRapportVide(diff)">
+                          <dt>Changements</dt><dd>aucun</dd>
+                        </div>
+                      </dl>
+
+                      <ul *ngIf="p.avertissements.length" class="ap-points ap-points--alerte"
+                          aria-label="Avertissements">
+                        <li *ngFor="let texte of p.avertissements">{{ texte }}</li>
+                      </ul>
+                      <ul *ngIf="p.erreurs.length" class="ap-points ap-points--erreur"
+                          aria-label="Erreurs">
+                        <li *ngFor="let texte of p.erreurs">{{ texte }}</li>
+                      </ul>
+
+                      <ng-container *ngIf="p.plan; else planRefuse">
+                        <div *ngIf="p.suivi.etat === 'a_traiter'" class="ui-actions">
+                          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                                  (click)="ignorer(p)">Ignorer</button>
+                          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm"
+                                  (click)="appliquerDansLaPage(p)">Reproduire le rapport</button>
+                        </div>
+                        <p *ngIf="p.suivi.etat === 'appliquee'" class="ui-notice ui-notice--success">
+                          <i class="pi pi-check" aria-hidden="true"></i>
+                          <span>
+                            Plan posé dans la page : le rapport est reproduit sous ce plan,
+                            à partir d'un nouvel instantané. Il n'est pas enregistré —
+                            seul un administrateur l'enregistre pour tout le parc, depuis
+                            le paramétrage du groupe.
+                          </span>
+                        </p>
+                      </ng-container>
+                      <ng-template #planRefuse>
+                        <p class="ui-notice ui-notice--danger">
+                          <i class="pi pi-times-circle" aria-hidden="true"></i>
+                          <span>
+                            Le serveur a refusé ce plan : il ne peut pas être appliqué.
+                            Reformulez la demande.
+                          </span>
+                        </p>
+                        <details *ngIf="p.refuse" class="ap-etapes">
+                          <summary>Voir le plan refusé</summary>
+                          <pre class="ap-code">{{ p.refuse | json }}</pre>
+                        </details>
+                      </ng-template>
+                    </ng-container>
+
+                    <!-- ═══ Flux WFS : écrits par la page, pour toute l'instance ═══ -->
+                    <ng-container *ngIf="p.type === 'wfs'">
+                      <p *ngIf="p.service" class="ap-carte__texte">Service : {{ p.service }}</p>
+                      <dl class="ap-liste">
+                        <div *ngIf="p.ajouts.length">
+                          <dt>Fonds ajoutés</dt>
+                          <dd>
+                            <span *ngFor="let couche of p.ajouts; let dernier = last">
+                              {{ couche.libelle }}<span *ngIf="!dernier">, </span>
+                            </span>
+                          </dd>
+                        </div>
+                        <div *ngIf="p.retraits.length" class="ap-retire">
+                          <dt>
+                            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                            Fonds retirés
+                          </dt>
+                          <dd>{{ p.retraits.join(', ') }}</dd>
+                        </div>
+                      </dl>
+                      <ul class="ap-points ap-points--alerte" aria-label="Avertissements">
+                        <li *ngFor="let texte of p.avertissements">{{ texte }}</li>
+                      </ul>
+                      <ul *ngIf="p.refus.length" class="ap-points ap-points--erreur"
+                          aria-label="Couches écartées">
+                        <li *ngFor="let texte of p.refus">{{ texte }}</li>
+                      </ul>
+
+                      <div *ngIf="p.suivi.etat === 'a_traiter'" class="ui-actions">
+                        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                                (click)="ignorer(p)">Ignorer</button>
+                        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm"
+                                (click)="appliquerDansLaPage(p)">Appliquer à l'instance</button>
+                      </div>
+                      <p *ngIf="p.suivi.etat === 'appliquee'" class="ui-notice ui-notice--success">
+                        <i class="pi pi-check" aria-hidden="true"></i>
+                        <span>
+                          Transmis à la section « Flux WFS » de la page, qui demande
+                          confirmation puis affiche ce que le service a accepté.
+                        </span>
+                      </p>
+                    </ng-container>
+
+                    <!-- ═══ Correspondance : posée dans le tableau de la page ═══ -->
+                    <ng-container *ngIf="p.type === 'mapping'">
+                      <table *ngIf="p.colonnes.length" class="ap-table">
+                        <caption class="ui-sr-only">Changements proposés sur les colonnes</caption>
+                        <thead>
+                          <tr><th scope="col">Colonne</th><th scope="col">Pourquoi</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr *ngFor="let ligne of p.colonnes">
+                            <td>
+                              <span class="ap-table__nom">{{ ligne.colonne }}</span>
+                              <span class="ap-table__avant">{{ ligne.avant || 'non associée' }}</span>
+                              <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                              <span class="ui-sr-only">devient</span>
+                              <strong [class.ap-table__retrait]="!ligne.apres">
+                                {{ ligne.apres || 'ne pas importer' }}
+                              </strong>
+                            </td>
+                            <td>{{ ligne.raison }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+
+                      <table *ngIf="p.valeurs.length" class="ap-table">
+                        <caption class="ui-sr-only">Changements proposés sur les valeurs</caption>
+                        <thead>
+                          <tr><th scope="col">Valeur</th><th scope="col">Pourquoi</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr *ngFor="let ligne of p.valeurs">
+                            <td>
+                              <span class="ap-table__nom">{{ ligne.colonne }} : {{ ligne.valeur }}</span>
+                              <span class="ap-table__avant">{{ ligne.avant || 'non associée' }}</span>
+                              <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                              <span class="ui-sr-only">devient</span>
+                              <strong [class.ap-table__retrait]="!ligne.apres">
+                                {{ ligne.apres || 'ignorer' }}
+                              </strong>
+                            </td>
+                            <td>{{ ligne.raison }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+
+                      <ul *ngIf="p.refus.length" class="ap-points ap-points--erreur"
+                          aria-label="Changements écartés">
+                        <li *ngFor="let refus of p.refus">
+                          <strong>{{ refus.cible }}</strong> : {{ refus.motif }}
+                        </li>
+                      </ul>
+
+                      <div *ngIf="p.suivi.etat === 'a_traiter'" class="ui-actions">
+                        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                                (click)="ignorer(p)">Ignorer</button>
+                        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm"
+                                (click)="appliquerDansLaPage(p)">Appliquer ces changements</button>
+                      </div>
+                      <p *ngIf="p.suivi.etat === 'appliquee'" class="ui-notice ui-notice--success">
+                        <i class="pi pi-check" aria-hidden="true"></i>
+                        <span>
+                          Changements transmis au tableau de correspondance. Vérifiez-le avant
+                          de lancer l'import.
+                        </span>
+                      </p>
+                    </ng-container>
+
+                    <!-- ═══ Ajout au parc : écrit par le serveur, après revalidation ═══ -->
+                    <ng-container *ngIf="p.type === 'batiment' || p.type === 'site_rnb'">
+                      <label *ngIf="p.suivi.etat === 'a_traiter'" class="ap-choix">
+                        <input type="checkbox"
+                               [(ngModel)]="p.suivi.coche"
+                               [disabled]="p.suivi.enCours"
+                               [attr.aria-label]="'Retenir cette proposition : ' + p.titre">
+                        Retenir cette proposition
+                      </label>
+
+                      <!-- L'explication complète est dans les avertissements du serveur. -->
+                      <span *ngIf="p.existe" class="ui-badge ui-badge--warn ap-badge">
+                        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                        {{ p.type === 'batiment' ? 'Déjà au parc : mise à jour' : 'Site déjà au parc' }}
+                      </span>
+
+                      <dl class="ap-liste">
+                        <div><dt>Site</dt><dd>{{ p.id_site }}</dd></div>
+                        <ng-container *ngIf="p.type === 'batiment'">
+                          <div><dt>Bâtiment</dt><dd>{{ p.id_batiment }}</dd></div>
+                          <div><dt>Section</dt><dd>{{ p.id_section }}</dd></div>
+                        </ng-container>
+                        <ng-container *ngIf="p.type === 'site_rnb'">
+                          <div><dt>Adresse</dt><dd>{{ p.adresse }}</dd></div>
+                          <div><dt>Commune</dt><dd>{{ p.commune }}</dd></div>
+                        </ng-container>
+                        <div *ngFor="let champ of p.valeurs | keyvalue: conserverOrdre">
+                          <dt>{{ champ.key }}</dt><dd>{{ texteValeur(champ.value) }}</dd>
+                        </div>
+                      </dl>
+
+                      <ng-container *ngIf="p.type === 'site_rnb'">
+                        <ng-container *ngIf="p.apercu_rnb as apercu">
+                          <p *ngIf="texteApercuRnb(apercu) as texte" class="ap-rnb"
+                             [class.ap-rnb--panne]="apercu.erreur">
+                            <i class="pi" aria-hidden="true"
+                               [class.pi-exclamation-triangle]="apercu.erreur"
+                               [class.pi-map-marker]="!apercu.erreur"></i>
+                            {{ texte }}
+                          </p>
+                        </ng-container>
+                      </ng-container>
+
+                      <ul *ngIf="p.sources.length" class="ap-sources" aria-label="Sources">
+                        <li *ngFor="let source of p.sources">
+                          <a *ngIf="urlSure(source.url) as adresse; else sansLien" class="ui-link"
+                             [href]="adresse" target="_blank" rel="noopener noreferrer">
+                            {{ source.libelle || adresse }}
+                            <i class="pi pi-external-link" aria-hidden="true"></i>
+                            <span class="ui-sr-only">(nouvel onglet)</span>
+                          </a>
+                          <ng-template #sansLien>{{ source.libelle || source.url }}</ng-template>
+                        </li>
+                      </ul>
+
+                      <ul *ngIf="p.avertissements.length" class="ap-points ap-points--alerte"
+                          aria-label="Avertissements">
+                        <li *ngFor="let texte of p.avertissements">{{ texte }}</li>
+                      </ul>
+                      <ul *ngIf="p.refus.length" class="ap-points ap-points--erreur"
+                          aria-label="Valeurs écartées">
+                        <li *ngFor="let refus of p.refus">
+                          <strong>{{ refus.champ }}</strong>
+                          <ng-container *ngIf="texteValeur(refus.valeur) as valeur"> ({{ valeur }})</ng-container>
+                          : {{ refus.motif }}
+                        </li>
+                      </ul>
+
+                      <div *ngIf="p.suivi.enCours" class="ap__occupe" role="status">
+                        <span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span>
+                        Ajout en cours…
+                      </div>
+
+                      <div *ngIf="p.suivi.resultat as resultat" class="ap-resultat">
+                        <span class="ui-badge" [ngClass]="classeStatut(resultat.statut)">
+                          {{ libelleStatut(resultat.statut) }}
+                        </span>
+                        <span *ngIf="resultat.message">{{ resultat.message }}</span>
+                        <span *ngIf="resultat.batiments.length" class="ap__petit">
+                          {{ resultat.batiments.length }} bâtiment(s) écrit(s)
+                        </span>
+                        <span *ngIf="resultat.rnb as rnb" class="ap__petit">
+                          {{ texteResultatRnb(rnb) }}
+                        </span>
+                        <ul *ngIf="resultat.refus.length" class="ap-points ap-points--erreur"
+                            aria-label="Valeurs refusées">
+                          <li *ngFor="let refus of resultat.refus">
+                            <strong>{{ refus.champ }}</strong> : {{ refus.motif }}
+                          </li>
+                        </ul>
+                      </div>
+
+                      <p *ngIf="p.suivi.erreurEnvoi" class="ui-notice ui-notice--danger">
+                        <i class="pi pi-times-circle" aria-hidden="true"></i>
+                        <span>{{ p.suivi.erreurEnvoi }}</span>
+                      </p>
+
+                      <div *ngIf="p.suivi.etat === 'a_traiter' && !p.suivi.enCours" class="ui-actions">
+                        <button type="button" class="ui-btn ui-btn--tertiary"
+                                (click)="ignorer(p)">Ignorer</button>
+                      </div>
+                    </ng-container>
+
+                    <p *ngIf="p.suivi.etat === 'ignoree'" class="ap-ignoree">
+                      <span>Proposition ignorée.</span>
+                      <button type="button" class="ui-btn ui-btn--tertiary"
+                              (click)="reconsiderer(p)">Annuler</button>
+                    </p>
+                  </article>
+
+                  <!-- Les ajouts au parc se valident ensemble, à la fin de la réponse. -->
+                  <div *ngIf="aTraiter(m).length" class="ap-lot">
+                    <div class="ui-actions">
+                      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                              [disabled]="envoiParcEnCours(m)"
+                              (click)="confirmationLot = m.id">
+                        Tout ajouter ({{ aTraiter(m).length }})
+                      </button>
+                      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm"
+                              [disabled]="!cochees(m).length || envoiParcEnCours(m)"
+                              [attr.aria-busy]="envoiParcEnCours(m)"
+                              (click)="ajouterCochees(c, m)">
+                        Ajouter au parc<ng-container *ngIf="cochees(m).length"> ({{ cochees(m).length }})</ng-container>
+                      </button>
+                    </div>
+                    <p *ngIf="!cochees(m).length && !envoiParcEnCours(m)" class="ap__petit">
+                      Cochez les propositions à ajouter.
+                    </p>
+
+                    <div *ngIf="confirmationLot === m.id" class="ui-notice ui-notice--warn" role="alert">
+                      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                      <div class="ap-notice">
+                        <span>
+                          Ajouter ces {{ aTraiter(m).length }} proposition(s) au parc ? Chacune sera
+                          vérifiée par le serveur, puis écrite.
+                        </span>
+                        <div class="ui-actions">
+                          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                                  (click)="confirmationLot = null">Annuler</button>
+                          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm"
+                                  (click)="confirmerToutAjouter(c, m)">Confirmer l'ajout</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p *ngIf="consommation(m) as conso" class="ap-conso">{{ conso }}</p>
+                </div>
+              </ng-container>
+
+              <!-- Le message reste dans le fil : l'utilisateur peut le renvoyer ou le reprendre. -->
+              <div *ngIf="c.erreur as erreur" class="ui-notice ui-notice--danger" role="alert">
+                <i class="pi pi-times-circle" aria-hidden="true"></i>
+                <div class="ap-notice">
+                  <span>{{ erreur.message }}</span>
+                  <a *ngIf="erreur.suggestion === 'cle'" routerLink="/app/settings" class="ui-link">
+                    Ouvrir Mes paramètres
+                  </a>
+                  <div class="ui-actions ui-actions--start">
+                    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                            [disabled]="!envoiPossible"
+                            (click)="reessayer(c)">Réessayer</button>
+                    <button *ngIf="erreur.suggestion === 'modele' && cat.albert.modeles.length"
+                            type="button" class="ui-btn ui-btn--tertiary"
+                            (click)="allerAuChoixDuModele()">Essayer un autre modèle</button>
+                    <button type="button" class="ui-btn ui-btn--tertiary"
+                            (click)="reprendreMessage(c)">Modifier mon message</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div *ngIf="c.enCours" class="ap__occupe" role="status">
+              <span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span>
+              L'assistant travaille. Cela peut prendre quelques minutes.
+            </div>
+
+            <div class="ap__saisie">
+              <label class="ap__etiquette" for="ap-message">Votre message à l'assistant</label>
+              <textarea #saisie id="ap-message" class="ap__zone" rows="3"
+                        aria-describedby="ap-message-aide"
+                        [(ngModel)]="c.brouillon"
+                        [disabled]="!cat.albert.disponible"
+                        (keydown.enter)="surEntree($event)"></textarea>
+              <p id="ap-message-aide" class="ap__petit">
+                Entrée pour envoyer, Maj+Entrée pour aller à la ligne.
+              </p>
+
+              <div *ngIf="confirmerNouvelle" class="ui-notice ui-notice--warn" role="alert">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                <div class="ap-notice">
+                  <span>Des propositions n'ont pas été traitées : elles seront perdues.</span>
+                  <div class="ui-actions">
+                    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                            (click)="confirmerNouvelle = false">Annuler</button>
+                    <button type="button" class="ui-btn ui-btn--danger ui-btn--sm"
+                            (click)="nouvelleConversation(c)">Repartir de zéro</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ui-actions">
+                <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                        [disabled]="c.enCours || (!c.messages.length && !c.brouillon)"
+                        (click)="demanderNouvelleConversation(c)">Nouvelle conversation</button>
+                <button type="button" class="ui-btn ui-btn--primary"
+                        [disabled]="!envoiPossible || !c.brouillon.trim()"
+                        [attr.aria-busy]="c.enCours"
+                        (click)="envoyer()">
+                  <i class="pi pi-send" aria-hidden="true"></i>
+                  Envoyer
+                </button>
+              </div>
+              <p *ngIf="raisonEnvoiImpossible(c) as raison" class="ap__petit">{{ raison }}</p>
+            </div>
+          </ng-container>
+        </ng-container>
+      </ng-container>
+    </div>
+  </section>
+</ng-template>

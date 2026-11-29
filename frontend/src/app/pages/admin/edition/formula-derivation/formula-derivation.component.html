@@ -1,0 +1,525 @@
+<div class="ui-page ui-page--wide">
+
+  <header class="ui-page__header">
+    <div class="ui-page__heading">
+      <h1 class="ui-page__title">Dérivation d'une formule</h1>
+      <p class="ui-page__subtitle">
+        Ce que la méthode calcule, ligne par ligne, et d'où vient chaque nombre
+        pour un bâtiment donné : saisi, repli, réécrit, calculé ou absent.
+      </p>
+    </div>
+
+    <div class="ui-page__actions">
+      <!-- Une bascule de mode decrit un ETAT : deux boutons secondaires avec
+           aria-pressed, jamais un --primary. -->
+      <div class="ui-segmented" role="group" aria-label="Mode d'affichage de la formule">
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                [attr.aria-pressed]="true">Dérivation</button>
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                [attr.aria-pressed]="false" disabled>Arbre</button>
+      </div>
+    </div>
+
+    <!-- `.ui-page__meta` est la place prevue par le socle pour un selecteur
+         sous le titre. Le composant porte son propre <h2> « Selection » : il
+         ne doit donc pas etre enferme dans une section qui en aurait un autre. -->
+    <div class="ui-page__meta">
+      <app-group-kind-selector
+          [showBatCount]="false"
+          [showPotMode]="false"
+          [showFilters]="false"
+          [showAdvancedFilters]="false"
+          [showExport]="false"
+          (selectionReady)="onSelectionReady($event)"
+          (groupChanged)="onGroupChanged($event)"
+          (kindChanged)="onKindChanged($event)">
+      </app-group-kind-selector>
+    </div>
+  </header>
+
+  <p class="der__raison">
+    L'arbre annoté « chemin pris » est le lot 3 : il n'est pas encore branché
+    sur cet écran, et le bouton reste donc inactif.
+  </p>
+
+  <div class="ui-notice ui-notice--info" *ngIf="kindId === -1">
+    <i class="pi pi-info-circle" aria-hidden="true"></i>
+    <span>
+      Choisissez <strong>une</strong> méthode de calcul. Les valeurs se
+      demandent par méthode et par bâtiment : « toutes les méthodes » ne
+      permettrait d'afficher aucune nature de valeur, ce qui est précisément ce
+      que cet écran existe pour corriger.
+    </span>
+  </div>
+
+  <!-- ===================================================================
+       Indicateur et batiment
+       =================================================================== -->
+  <section class="ui-section" *ngIf="kindId !== -1">
+    <div class="ui-section__header">
+      <h2 class="ui-section__title">Indicateur et bâtiment</h2>
+      <p class="ui-section__subtitle">
+        Sans bâtiment, aucune nature de valeur n'est affichable : c'est le
+        manque central de l'écran d'arbre existant.
+      </p>
+    </div>
+
+    <div class="der__choix">
+
+      <!-- Indicateur ------------------------------------------------------ -->
+      <div class="der__choix-colonne">
+        <label class="der__label" for="der-recherche">Indicateur</label>
+        <input id="der-recherche" type="text" class="der__champ"
+               placeholder="Rechercher un indicateur..."
+               [(ngModel)]="rechercheIndicateur" />
+
+        <div class="ui-state" aria-live="polite" *ngIf="isLoadingList">
+          <div class="ui-spinner" aria-hidden="true"></div>
+          <span>Chargement des indicateurs...</span>
+        </div>
+        <div class="ui-notice ui-notice--danger" role="alert" *ngIf="listError">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>{{ listError }}</span>
+        </div>
+
+        <ul class="der__liste" *ngIf="!isLoadingList && !listError">
+          <!-- La selection passe par un VRAI bouton dans le <li>, et non par
+               role="button" sur le <li> : ce role remplace celui d'element de
+               liste, et un lecteur d'ecran cesse alors d'annoncer la liste. -->
+          <li *ngFor="let item of indicateursFiltres">
+            <button type="button"
+                    class="ui-btn ui-btn--tertiary ui-btn--wrap der__liste-btn"
+                    [attr.aria-pressed]="selectedIndicatorId === item.id"
+                    (click)="choisirIndicateur(item)">
+              {{ item.name }}
+              <span class="der__mono der__sous-libelle">{{ item.excel_simple_name }}</span>
+            </button>
+          </li>
+          <li *ngIf="indicateursFiltres.length === 0">
+            <p class="ui-state ui-state--empty">Aucun indicateur trouvé.</p>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Batiment -------------------------------------------------------- -->
+      <div class="der__choix-colonne">
+        <label class="der__label" for="der-bat">Bâtiment</label>
+
+        <div class="ui-state" aria-live="polite" *ngIf="isLoadingBats">
+          <div class="ui-spinner" aria-hidden="true"></div>
+          <span>Chargement du parc...</span>
+        </div>
+        <div class="ui-notice ui-notice--danger" role="alert" *ngIf="batsError">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>{{ batsError }}</span>
+        </div>
+
+        <select id="der-bat" class="der__champ" *ngIf="!isLoadingBats && !batsError"
+                [ngModel]="batId" (ngModelChange)="onBatChoisi($event)">
+          <option [ngValue]="null">Aucun bâtiment choisi</option>
+          <option *ngFor="let id of batIds" [ngValue]="id">
+            Enregistrement n&deg; {{ id }}
+          </option>
+        </select>
+
+        <!-- Le service de liste du parc ne rend que des identifiants : aucun
+             libelle de batiment n'est fabrique ici. -->
+        <p class="der__aide">
+          Le parc se liste par identifiant d'enregistrement : c'est tout ce que
+          rend le service de liste, et aucun nom n'est inventé ici.
+        </p>
+
+        <ng-container *ngIf="batsTronquee">
+          <p class="der__aide">
+            La liste est bornée à {{ LIMITE_BATS }} enregistrements et le parc en
+            compte davantage. Saisissez un identifiant pour aller au-delà.
+          </p>
+          <div class="der__saisie-id">
+            <label class="der__label" for="der-bat-saisi">Identifiant</label>
+            <input id="der-bat-saisi" type="number" class="der__champ der__champ--court"
+                   [(ngModel)]="batSaisi" min="1" />
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    (click)="appliquerBatSaisi()">Ouvrir</button>
+          </div>
+        </ng-container>
+
+        <p class="ui-state ui-state--empty" *ngIf="batId === null">
+          Aucun bâtiment choisi : la table montrera la structure de la méthode,
+          sans aucune valeur ni aucune nature.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       La table de derivation
+       =================================================================== -->
+  <section class="ui-section" *ngIf="selectedIndicatorId !== null">
+    <div class="ui-section__header">
+      <h2 class="ui-section__title">{{ selectedIndicatorName }}</h2>
+      <p class="ui-section__subtitle" *ngIf="tree">
+        <span class="der__mono">{{ tree.excel_simple_name }}</span>
+        &middot; {{ tree.node_count }} nœuds dans l'arbre
+        <span *ngIf="batId !== null"> &middot; {{ batLibelle }}</span>
+      </p>
+    </div>
+
+    <div class="ui-state" aria-live="polite" *ngIf="isLoadingTree">
+      <div class="ui-spinner" aria-hidden="true"></div>
+      <span>Chargement de la formule...</span>
+    </div>
+    <div class="ui-notice ui-notice--danger" role="alert" *ngIf="treeError">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ treeError }}</span>
+    </div>
+    <div class="ui-notice ui-notice--danger" role="alert" *ngIf="valuesError">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ valuesError }}</span>
+    </div>
+
+    <!-- Un ecran qui se presenterait comme complet sur un arbre tronque
+         mentirait : le bandeau nomme les cellules ou la troncature a frappe. -->
+    <div class="ui-notice ui-notice--warn" *ngIf="tree && tree.depth_limited.reached">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>
+        <strong>Cet arbre est tronqué côté serveur.</strong> La table ci-dessous
+        est donc incomplète : aplatir ne lève pas la troncature, le parcours
+        visite les mêmes nœuds. Cellules où la limite de profondeur a été
+        atteinte :
+        <span class="der__mono">{{ tree.depth_limited.at.join(', ') }}</span>
+      </span>
+    </div>
+
+    <div class="ui-notice ui-notice--warn" *ngIf="aplatie && aplatie.cycles.length > 0">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>
+        <strong>Une ou plusieurs cellules s'appellent elles-mêmes.</strong>
+        Ce n'est pas une répétition mais une boucle : la dérivation s'arrête à
+        cet endroit. Cellules concernées :
+        <span class="der__mono">{{ aplatie.cycles.join(', ') }}</span>
+      </span>
+    </div>
+
+    <div class="ui-notice ui-notice--warn" *ngIf="!calcule && batId !== null">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>
+        <strong>Cette méthode n'a pas tourné pour ce bâtiment.</strong> Toutes
+        les absences ci-dessous valent « jamais calculé », ce qui ne veut pas
+        dire « rien » : c'est une absence de calcul, pas une absence de valeur.
+      </span>
+    </div>
+
+    <!-- Les avertissements du serveur : aucun ecran ne les affichait. -->
+    <div class="ui-notice ui-notice--warn" *ngFor="let a of avertissements">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ a }}</span>
+    </div>
+
+    <!-- `arbitrage` et `maille: groupe`, en toutes lettres, avec les lignes
+         concernees. Ce sont des phrases, pas des glyphes. -->
+    <div class="ui-notice ui-notice--warn" *ngFor="let a of avertissementsProvenance">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>
+        {{ a.phrase }}
+        <span class="der__mono">
+          (ligne<span *ngIf="a.ordinaux.length > 1">s</span><span
+            *ngFor="let o of a.ordinaux"> &#167;{{ o }}</span>)
+        </span>
+      </span>
+    </div>
+
+    <ng-container *ngIf="aplatie && !isLoadingTree && !treeError">
+
+      <!-- Filtres et tri ------------------------------------------------- -->
+      <div class="ui-toolbar">
+        <div class="ui-toolbar__group" role="group" aria-label="Filtrer les lignes">
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                  *ngFor="let f of FILTRES"
+                  [attr.aria-pressed]="filtre === f.cle"
+                  (click)="choisirFiltre(f.cle)">
+            {{ f.libelle }} {{ comptes[f.cle] }}
+          </button>
+        </div>
+        <div class="ui-toolbar__group" *ngIf="isLoadingValues">
+          <div class="ui-spinner ui-spinner--sm" aria-hidden="true"></div>
+          <span class="der__aide" aria-live="polite">Chargement des valeurs...</span>
+        </div>
+      </div>
+
+      <p class="ui-state ui-state--empty" *ngIf="lignesAffichees.length === 0">
+        Aucune ligne ne correspond à ce filtre.
+      </p>
+
+      <!-- Le fenetrage : conteneur de hauteur bornee, defilement ecoute,
+           deux lignes de cale, en-tete collant. Voir le commentaire de tete
+           du composant pour le choix de ne pas employer p-table. -->
+      <div class="der__fenetre"
+           [class.der__fenetre--bornee]="fenetrageActif"
+           [style.maxHeight.px]="fenetrageActif ? HAUTEUR_FENETRE : null"
+           (scroll)="onScroll($event)"
+           *ngIf="lignesAffichees.length > 0">
+        <table class="der__table">
+          <caption class="ui-sr-only">
+            Dérivation de {{ selectedIndicatorName }} : une ligne par grandeur
+            nommée, dans l'ordre de calcul.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="der__col-ordinal" [attr.aria-sort]="ariaSort('calcul')">
+                <button type="button" class="ui-btn ui-btn--tertiary ui-btn--sm"
+                        (click)="trierPar('calcul')">
+                  <span aria-hidden="true">&#167;</span>
+                  <span class="ui-sr-only">Ordre de calcul</span>
+                  <i [ngClass]="iconeTri('calcul')" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th scope="col" [attr.aria-sort]="ariaSort('nom')">
+                <button type="button" class="ui-btn ui-btn--tertiary ui-btn--sm"
+                        (click)="trierPar('nom')">
+                  Ce qui est calculé
+                  <i [ngClass]="iconeTri('nom')" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th scope="col" class="der__col-retenue">Retenue</th>
+              <th scope="col" class="der__col-nature" [attr.aria-sort]="ariaSort('nature')">
+                <button type="button" class="ui-btn ui-btn--tertiary ui-btn--sm"
+                        (click)="trierPar('nature')">
+                  Nature
+                  <i [ngClass]="iconeTri('nature')" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th scope="col" class="der__col-saisie">Saisie / repli</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Cale haute : la hauteur des lignes non rendues au-dessus. -->
+            <tr class="der__cale" aria-hidden="true" *ngIf="espaceHaut > 0">
+              <td colspan="5" [style.height.px]="espaceHaut"></td>
+            </tr>
+
+            <tr *ngFor="let l of lignesVisibles; trackBy: parAncre"
+                class="der__ligne"
+                [class.der__ligne--fixe]="fenetrageActif"
+                [class.der__ligne--ouverte]="estOuverte(l)"
+                [class.der__ligne--racine]="l.est_racine"
+                [style.height.px]="fenetrageActif ? HAUTEUR_LIGNE : null">
+
+              <!-- § : ordinal de rendu, calcule ici, jamais persiste. -->
+              <td class="der__col-ordinal der__mono">&#167;{{ l.ordinal }}</td>
+
+              <!-- Ce qui est calcule -->
+              <td class="der__col-expr">
+                <!-- La ligne est cliquable par un VRAI bouton dans la cellule
+                     porteuse du libelle. Jamais role="button" sur un <tr> ou
+                     un <td> : ce role remplace celui de la ligne ou de la
+                     cellule, et la structure du tableau cesse d'etre annoncee.
+                     `--wrap` seulement hors fenetrage : une ligne de hauteur
+                     fixe ne peut pas accueillir un libelle sur deux lignes. -->
+                <button type="button"
+                        class="ui-btn ui-btn--tertiary ui-btn--sm der__libelle"
+                        [class.ui-btn--wrap]="!fenetrageActif"
+                        [attr.aria-pressed]="estOuverte(l)"
+                        (click)="ouvrirTiroir(l)">
+                  {{ l.libelle }}
+                </button>
+
+                <span class="der__expr" *ngIf="l.expression.length > 0">
+                  <span aria-hidden="true">= </span>
+                  <span class="ui-sr-only">égale </span>
+                  <!-- ngSwitch ne retrecit pas une union discriminee dans un
+                       gabarit Angular : on enchaine des *ngIf mutuellement
+                       exclusifs sur `s.kind`, qui, eux, sont pris en charge. -->
+                  <ng-container *ngFor="let s of l.expression">
+                    <span *ngIf="s.kind === 'texte'">{{ s.texte }}</span>
+                    <span *ngIf="s.kind === 'renvoi'" class="der__renvoi">
+                      <span aria-hidden="true">{{ renvoiTexte(s.excel_simple_name, s.libelle) }}</span>
+                      <span class="ui-sr-only">{{ s.libelle }}</span>
+                    </span>
+                  </ng-container>
+                </span>
+
+                <span class="der__marques">
+                  <ng-container *ngFor="let t of l.tables">
+                    <span *ngIf="signeTable(t) as st" [ngClass]="st.badge">
+                      <i [ngClass]="st.icone" aria-hidden="true"></i>
+                      {{ st.mot }} {{ t.catalog }}
+                    </span>
+                  </ng-container>
+                  <span class="ui-badge ui-badge--warn" *ngIf="l.tronquee">
+                    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                    tronqué
+                  </span>
+                  <span class="ui-badge ui-badge--danger" *ngIf="l.cycle">
+                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                    boucle
+                  </span>
+                  <span class="ui-badge ui-badge--danger" *ngIf="l.non_resolu">
+                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                    cellule non résolue
+                  </span>
+                  <span class="ui-badge ui-badge--warn" *ngIf="l.definition_absente">
+                    <i class="pi pi-question-circle" aria-hidden="true"></i>
+                    définition absente
+                  </span>
+                </span>
+              </td>
+
+              <!-- Retenue : la valeur retenue, et l'etat de calcul a sa
+                   droite (axe 3). Ni la saisie ni le repli n'y figurent
+                   jamais : ils ont leur propre colonne. -->
+              <td class="der__col-retenue">
+                <ng-container *ngIf="retenue(l) as r">
+                  <span class="der__retenue"
+                        [class.der__retenue--mot]="r.estMot">{{ r.texte }}</span>
+                </ng-container>
+                <span class="der__etats">
+                  <span *ngFor="let e of etats(l)" class="der__etat"
+                        [ngClass]="classeTon(e.ton)">
+                    <i *ngIf="e.icone" [ngClass]="e.icone" aria-hidden="true"></i>
+                    {{ e.mot }}
+                  </span>
+                </span>
+              </td>
+
+              <!-- Nature (axe 1) + origine en suffixe de ligne (axe 2) -->
+              <td class="der__col-nature">
+                <ng-container *ngIf="nature(l) as n">
+                  <span *ngIf="n.badge" [ngClass]="n.badge">
+                    <i *ngIf="n.icone" [ngClass]="n.icone" aria-hidden="true"></i>
+                    {{ n.mot }}
+                  </span>
+                  <!-- Une constante ne porte pas de pastille. -->
+                  <span *ngIf="!n.badge" class="der__nature-nue">{{ n.mot }}</span>
+                </ng-container>
+
+                <span class="der__origine" *ngIf="origine(l) as o">
+                  <span class="der__origine-mot">{{ o.mot }}</span>
+                  <span class="der__fiabilite" *ngIf="o.fiabilite">
+                    <span class="der__pastille-qualite" aria-hidden="true"
+                          [style.backgroundColor]="jetonQualite(o.fiabilite.jeton)"></span>
+                    <span *ngIf="o.fiabilite.rang !== null">{{ o.fiabilite.rang }}/{{ o.fiabilite.sur }}</span>
+                    <span *ngIf="o.fiabilite.rang === null">rang inconnu</span>
+                  </span>
+                </span>
+              </td>
+
+              <!-- Saisie / repli : la colonne separee, et la seule ou la
+                   saisie et le repli apparaissent. -->
+              <td class="der__col-saisie">
+                <ng-container *ngIf="saisieRepli(l) as sr">
+                  <span class="der__mot" *ngIf="sr.vide" aria-hidden="true">&mdash;</span>
+                  <span class="ui-sr-only" *ngIf="sr.vide">rien à ajouter</span>
+
+                  <span class="der__sr" *ngIf="!sr.vide">
+                    <span class="der__sr-ligne" *ngIf="sr.saisie || sr.saisieMot">
+                      <span class="der__sr-etiquette">saisie</span>
+                      <span *ngIf="sr.saisie">{{ sr.saisie }}</span>
+                      <span *ngIf="!sr.saisie" class="der__mot">{{ sr.saisieMot }}</span>
+                      <!-- La saisie reecrite : non barree, reliee par une
+                           fleche a la valeur retenue. Elle a servi, traduite. -->
+                      <span class="der__fleche" *ngIf="sr.flecheVersRetenue">
+                        <span aria-hidden="true">&rarr;</span>
+                        <span class="ui-sr-only">traduite en</span>
+                        {{ sr.versRetenue }}
+                      </span>
+                    </span>
+                    <span class="der__sr-ligne" *ngIf="sr.repli">
+                      <span class="der__sr-etiquette">repli</span>
+                      <!-- Le repli ecarte : barre, en pointilles. Il n'a pas
+                           servi, et la forme le dit sans la couleur. -->
+                      <span [class.der__ecartee]="sr.repliBarre">{{ sr.repli }}</span>
+                      <span class="der__mot" *ngIf="sr.repliBarre">n'a pas servi</span>
+                    </span>
+                  </span>
+                </ng-container>
+              </td>
+            </tr>
+
+            <!-- Cale basse : la hauteur des lignes non rendues en dessous. -->
+            <tr class="der__cale" aria-hidden="true" *ngIf="espaceBas > 0">
+              <td colspan="5" [style.height.px]="espaceBas"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pied de table ------------------------------------------------- -->
+      <p class="der__aide" *ngIf="fenetrageActif">
+        {{ lignesAffichees.length }} lignes, dont {{ lignesVisibles.length }}
+        rendues dans la page : au-delà de {{ SEUIL_FENETRAGE }} lignes, la table
+        défile par fenêtre et chaque ligne a une hauteur fixe. Ce qui dépasse se
+        lit dans la fiche d'une ligne.
+      </p>
+
+      <!-- Une absence silencieuse est un mensonge. -->
+      <div class="ui-notice ui-notice--warn" *ngIf="masquees === 1">
+        <i class="pi pi-eye-slash" aria-hidden="true"></i>
+        <span>
+          <strong>1 valeur masquée</strong> par le réglage du groupe : elle
+          existe, le calcul l'a vue, et elle ne s'affiche pas ici.
+        </span>
+      </div>
+      <div class="ui-notice ui-notice--warn" *ngIf="masquees > 1">
+        <i class="pi pi-eye-slash" aria-hidden="true"></i>
+        <span>
+          <strong>{{ masquees }} valeurs masquées</strong> par le réglage du
+          groupe : elles existent, le calcul les a vues, et elles ne s'affichent
+          pas ici.
+        </span>
+      </div>
+
+      <!-- La quatrieme vue, gratuite : elle clot la question « la vue
+           ment-elle ? ». -->
+      <details class="der__excel" *ngIf="tree && tree.excel_formula">
+        <summary>Formule Excel d'origine (texte régénéré depuis l'arbre)</summary>
+        <pre class="der__excel-texte">{{ tree.excel_formula }}</pre>
+      </details>
+      <p class="der__aide" *ngIf="tree && !tree.excel_formula">
+        Le serveur n'a pas rendu de texte Excel pour cette formule. Le texte
+        d'origine n'est pas conservé à l'import : il se régénère depuis l'arbre,
+        et cette régénération n'a rien donné ici.
+      </p>
+    </ng-container>
+  </section>
+
+  <p class="ui-state ui-state--empty"
+     *ngIf="kindId !== -1 && selectedIndicatorId === null && !isLoadingList">
+    Choisissez un indicateur dans la liste pour afficher sa dérivation.
+  </p>
+
+  <div class="ui-notice ui-notice--info" *ngIf="messageArbre">
+    <i class="pi pi-info-circle" aria-hidden="true"></i>
+    <span>{{ messageArbre }}</span>
+  </div>
+  <div class="ui-notice ui-notice--info" *ngIf="messageSaisie">
+    <i class="pi pi-info-circle" aria-hidden="true"></i>
+    <span>{{ messageSaisie }}</span>
+  </div>
+
+  <!-- ===================================================================
+       Le tiroir « d'ou vient ce nombre » (lot 4)
+       =================================================================== -->
+  <app-value-origin-drawer *ngIf="ligneOuverte"
+      [titre]="ligneOuverte.libelle"
+      [ancre]="ligneOuverte.excel_simple_name"
+      [ordinal]="ligneOuverte.ordinal"
+      [genre]="ligneOuverte.genre"
+      [constante]="ligneOuverte.constante"
+      [valeur]="valeurOuverte"
+      [calcule]="calcule"
+      [aide]="ligneOuverte.aide"
+      [typeChamp]="ligneOuverte.type_champ"
+      [valeursPossibles]="ligneOuverte.valeurs_possibles"
+      [adresseSaisie]="adresseSaisieOuverte"
+      [adresseRepli]="adresseRepliOuverte"
+      [nomColonne]="ligneOuverte.column"
+      [consolidation]="ligneOuverte.consolidation"
+      [fonctions]="ligneOuverte.fonctions"
+      [consommateurs]="consommateursOuverts"
+      [batLibelle]="batLibelle"
+      [saisiePossible]="saisiePossibleOuverte"
+      (ferme)="fermerTiroir()"
+      (voirDansLArbre)="allerVersArbre()"
+      (saisirValeur)="demanderSaisie()">
+  </app-value-origin-drawer>
+</div>

@@ -1,0 +1,460 @@
+/* =========================================================================
+   Socle stylistique — coquille de page
+   =========================================================================
+
+   Constat de l'audit : entre la coquille applicative (barre supérieure,
+   menu latéral, fil d'Ariane, pied) et les données d'une page, il n'existait
+   RIEN. `cerema.layout.ts` dépose le `<router-outlet>` directement dans
+   `.layout-content-inner`, et `EmptyLayoutComponent` est un outlet nu. Chaque
+   page réinventait donc sa gouttière, son titre, sa carte de section, son
+   état de chargement et ses bandeaux.
+
+   Mesuré sur les 42 gabarits :
+     • 5 familles de conteneur de page, 11 valeurs de gouttière horizontale
+     • 14 conventions de titre, 9 tailles de police pour le nom de la page,
+       5 pages sans titre du tout
+     • 10 remplissages, 6 rayons et 7 ombres pour le MÊME rôle de « carte »
+     • 9 formules de chargement (dont 3 invisibles), 6 d'état vide,
+       14 de bandeau d'erreur
+     • 8 pas de marge verticale sur 554 appels, sans règle distinguant
+       « entre sections » de « à l'intérieur d'un bloc »
+   Soit ~2 900 des 6 720 lignes de SCSS de page en duplication structurelle.
+
+   Ce fichier fournit les primitives en CSS, utilisables par simple édition de
+   gabarit, sans toucher au TypeScript. Des composants Angular enveloppant
+   exactement ce balisage (`<app-page>`, `<app-section>`, `<app-state>`)
+   restent la suite souhaitable, une fois la compilation disponible.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   1. Cadre de page
+   -------------------------------------------------------------------------
+   Pas de remplissage propre : la coquille paie déjà sa gouttière
+   (`_content.scss: padding: 2rem`). Une page qui ajoute `p-4` par-dessus
+   empile 28px + 16px, ce qui mangeait 23 % de la largeur sur un écran de
+   360px.
+
+   `min-height: 0` est INDISPENSABLE : `.layout-content-inner` est un
+   conteneur flex en colonne avec `height: 100%`, et sans cette ligne les
+   pages débordent au lieu de défiler.
+   ------------------------------------------------------------------------- */
+.ui-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-6);
+    min-height: 0;
+}
+
+/* Largeurs : remplacent les six valeurs en circulation
+   (672px, 784px, 1200px, 1400px, 1504px au-delà de 1960px, aucune). */
+.ui-page--reading {
+    max-width: 52rem; /* texte long : aide, documentation */
+    margin-inline: auto;
+}
+
+.ui-page--wide {
+    max-width: var(--app-content-max-width);
+    margin-inline: auto;
+}
+
+/* Page qui occupe toute la hauteur disponible (carte, visionneuse 3D).
+   Évite toute arithmétique en `100vh` dans les pages : l'audit en a relevé
+   quatre, dont une invalide car appuyée sur une variable inexistante. */
+.ui-page--fill {
+    flex: 1;
+    min-height: 0;
+}
+
+/* -------------------------------------------------------------------------
+   2. En-tête de page
+   ------------------------------------------------------------------------- */
+.ui-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-4);
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.ui-page__heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+    min-width: 0; /* autorise la troncature du titre plutôt que le débordement */
+}
+
+/* Un seul niveau et une seule taille pour le nom de la page.
+   À poser sur un `<h1>` : la préflight Tailwind remet `h1..h6` à
+   `font-size: inherit`, c'est pourquoi cinq pages affichaient leur titre en
+   14px normal, indiscernable du corps de texte. */
+.ui-page__title {
+    margin: 0;
+    font-size: var(--app-text-2xl);
+    font-weight: var(--app-weight-bold);
+    line-height: var(--app-leading-tight);
+    color: var(--p-text-color, #1f2937);
+}
+
+.ui-page__subtitle {
+    margin: 0;
+    font-size: var(--app-text-sm);
+    font-weight: var(--app-weight-normal);
+    color: var(--p-text-muted-color, #6b7280);
+}
+
+/* Emplacement des actions de page, à droite du titre. Seules 8 pages sur 42
+   en avaient un ; les 34 autres dispersaient leurs actions dans le corps,
+   si bien que l'action principale n'avait pas de place prévisible. */
+.ui-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+    align-items: center;
+}
+
+/* Bandeau de sélection (sélecteur de groupe, choix d'étude) sous le titre.
+   Sur 12 pages, le premier titre à l'écran était « Sélection » et non le nom
+   de la page : ce sélecteur doit vivre ici, et perdre son propre `<h1>`. */
+.ui-page__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-3);
+    align-items: center;
+    width: 100%;
+}
+
+/* -------------------------------------------------------------------------
+   3. Section
+   -------------------------------------------------------------------------
+   LA primitive de regroupement. Remplace la `.card` globale, les 33 sections
+   en `border border-gray-200 rounded p-3 mb-4 text-sm`, les 11 `.card`
+   redéfinies localement et les en-têtes Bootstrap morts.
+
+   Un remplissage, un rayon, une ombre, un liseré — et c'est tout.
+   Règle : une section n'imbrique pas une section, et ne rouvre pas une page.
+   ------------------------------------------------------------------------- */
+.ui-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-3);
+    padding: var(--app-space-6);
+    background: var(--p-content-background, #fff);
+    border: 1px solid var(--app-surface-outline);
+    border-radius: var(--app-radius-lg);
+    box-shadow: var(--app-elevation-1);
+}
+
+.ui-section__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-3);
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+/* À poser sur un `<h2>`. Le titre de section était tour à tour un
+   `<div class="font-semibold">`, un `<h3>`, un `<h4>` dans un `.card-header`
+   et un `<h2><span class="gs-numero">`. */
+.ui-section__title {
+    margin: 0;
+    font-size: var(--app-text-lg);
+    font-weight: var(--app-weight-semibold);
+    line-height: var(--app-leading-tight);
+    color: var(--p-text-color, #1f2937);
+}
+
+.ui-section__subtitle {
+    margin: 0;
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color, #6b7280);
+}
+
+/* Teintes de section. Pilotées par les jetons, donc justes en mode sombre —
+   contrairement à `class="card bg-orange-50"`, où la `.card` non calquée
+   écrasait l'utilitaire Tailwind et la teinte disparaissait. */
+.ui-section--info {
+    background: var(--app-info-subtle);
+    border-color: var(--app-info-border);
+}
+
+.ui-section--warn {
+    background: var(--app-warn-subtle);
+    border-color: var(--app-warn-border);
+}
+
+.ui-section--danger {
+    background: var(--app-danger-subtle);
+    border-color: var(--app-danger-border);
+}
+
+.ui-section--success {
+    background: var(--app-success-subtle);
+    border-color: var(--app-success-border);
+}
+
+/* Section sans ornement : regroupe sans dessiner une carte. */
+.ui-section--plain {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+}
+
+/* -------------------------------------------------------------------------
+   4. Bandeau de message
+   -------------------------------------------------------------------------
+   Remplace les 14 formules d'erreur/notice relevées, dont
+   `class="p-message p-message-warn"` — qui est du CSS mort, `MessageModule`
+   n'étant enregistré nulle part.
+
+   Pour un retour TRANSITOIRE après une action (« Enregistré »), préférer un
+   toast (`MessageService`) : ce bandeau sert aux états PERSISTANTS de la page
+   (« aucun groupe sélectionné », « ce relevé comporte des trous »).
+   ------------------------------------------------------------------------- */
+.ui-notice {
+    display: flex;
+    gap: var(--app-space-2);
+    align-items: flex-start;
+    padding: var(--app-space-3) var(--app-space-4);
+    font-size: var(--app-text-sm);
+    border: 1px solid transparent;
+    border-radius: var(--app-radius-md);
+}
+
+.ui-notice > .pi {
+    flex: none;
+    margin-top: 0.1em;
+}
+
+.ui-notice--info {
+    color: var(--app-info-text);
+    background: var(--app-info-subtle);
+    border-color: var(--app-info-border);
+}
+
+.ui-notice--warn {
+    color: var(--app-warn-text);
+    background: var(--app-warn-subtle);
+    border-color: var(--app-warn-border);
+}
+
+.ui-notice--danger {
+    color: var(--app-danger-text);
+    background: var(--app-danger-subtle);
+    border-color: var(--app-danger-border);
+}
+
+.ui-notice--success {
+    color: var(--app-success-text);
+    background: var(--app-success-subtle);
+    border-color: var(--app-success-border);
+}
+
+/* -------------------------------------------------------------------------
+   5. Pastille
+   -------------------------------------------------------------------------
+   Étiquette courte et non actionnable : un nom de type, un statut, un
+   décompte. L'audit a relevé `.badge` réimplémenté dans cinq feuilles de
+   composant, plus les classes Bootstrap `badge bg-primary|bg-success|
+   bg-warning|bg-secondary` — dont `bg-secondary`, que `tailwindcss-primeui`
+   ne fournit PAS : la pastille retombait alors en texte nu.
+
+   Ce n'est PAS un bouton. Si l'élément est cliquable, c'est un `.ui-btn`.
+   ------------------------------------------------------------------------- */
+.ui-badge {
+    display: inline-flex;
+    gap: var(--app-space-1);
+    align-items: center;
+    padding: 0.1rem var(--app-space-2);
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-medium);
+    line-height: 1.5;
+    white-space: nowrap;
+    color: var(--app-neutral-text);
+    background: var(--app-neutral-subtle);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-pill);
+}
+
+.ui-badge--info {
+    color: var(--app-info-text);
+    background: var(--app-info-subtle);
+    border-color: var(--app-info-border);
+}
+
+.ui-badge--success {
+    color: var(--app-success-text);
+    background: var(--app-success-subtle);
+    border-color: var(--app-success-border);
+}
+
+.ui-badge--warn {
+    color: var(--app-warn-text);
+    background: var(--app-warn-subtle);
+    border-color: var(--app-warn-border);
+}
+
+.ui-badge--danger {
+    color: var(--app-danger-text);
+    background: var(--app-danger-subtle);
+    border-color: var(--app-danger-border);
+}
+
+/* -------------------------------------------------------------------------
+   6. États : chargement, vide, erreur
+   -------------------------------------------------------------------------
+   Aucun `p-skeleton`, `p-progressSpinner` ni `p-progressBar` n'était utilisé.
+   Pire : `class="spinner-border spinner-border-sm"` apparaissait 11 fois sur
+   6 pages en rendant un `<div>` de 0×0 — un indicateur de chargement
+   littéralement invisible. Quelques pages (dont `filter`) n'avaient aucun
+   état et montraient un écran vide pendant le chargement.
+   ------------------------------------------------------------------------- */
+.ui-state {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-3);
+    align-items: center;
+    justify-content: center;
+    padding: var(--app-space-8) var(--app-space-4);
+    font-size: var(--app-text-sm);
+    color: var(--p-text-muted-color, #6b7280);
+    text-align: center;
+}
+
+/* État vide : reprend le seul traitement réellement dessiné du dépôt,
+   `.at-empty` de la page des tâches asynchrones. */
+.ui-state--empty {
+    font-style: italic;
+}
+
+.ui-state--error {
+    color: var(--app-danger-text);
+}
+
+/* Rotateur de chargement. Visible, lui. */
+.ui-spinner {
+    width: 1.7143rem; /* 24px */
+    height: 1.7143rem;
+    border: 2px solid var(--app-neutral-border);
+    border-top-color: var(--p-primary-color, #2563eb);
+    border-radius: 50%;
+    animation: ui-spin 0.7s linear infinite;
+}
+
+.ui-spinner--sm {
+    width: 1.1429rem; /* 16px */
+    height: 1.1429rem;
+    border-width: 2px;
+}
+
+@keyframes ui-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Ossature de contenu, pour un chargement qui n'efface pas la mise en page. */
+.ui-skeleton {
+    background: linear-gradient(
+        90deg,
+        var(--app-neutral-subtle) 25%,
+        var(--p-content-hover-background, var(--app-neutral-border)) 37%,
+        var(--app-neutral-subtle) 63%
+    );
+    background-size: 400% 100%;
+    border-radius: var(--app-radius-sm);
+    animation: ui-skeleton-sweep 1.4s ease infinite;
+}
+
+@keyframes ui-skeleton-sweep {
+    0% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0 50%;
+    }
+}
+
+/* -------------------------------------------------------------------------
+   6. Barre d'outils de page
+   -------------------------------------------------------------------------
+   Pour les filtres et commandes qui précèdent un tableau.
+   ------------------------------------------------------------------------- */
+.ui-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-3);
+    align-items: center;
+}
+
+.ui-toolbar__group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+    align-items: center;
+}
+
+/* -------------------------------------------------------------------------
+   7. Contenu et panneau latéral
+   -------------------------------------------------------------------------
+   Une page dont le contenu défile à côté d'un panneau qui reste à l'écran
+   (l'assistant IA). La colonne du panneau suit sa largeur : replié, il rend
+   la place au contenu.
+
+       <div class="ui-with-panel">
+         <div class="ui-with-panel__main">…</div>
+         <app-agent-panel class="ui-with-panel__aside"></app-agent-panel>
+       </div>
+
+   `minmax(0, 1fr)` et `min-width: 0` : sans eux, un tableau large élargit la
+   colonne au lieu de défiler, et pousse le panneau hors de l'écran.
+
+   Le panneau colle dans `.layout-content`, qui est le conteneur défilant de
+   la coquille : aucun ancêtre intermédiaire ne doit porter d'`overflow`. Sa
+   hauteur est le seul calcul en `100vh` admis, ici et non dans une page : il
+   faut bien la dire pour que la conversation défile à l'intérieur. Les 2px
+   couvrent le liseré de `.layout-content`, qui ferait sinon apparaître une
+   barre de défilement sur une page courte.
+   ------------------------------------------------------------------------- */
+.ui-with-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--app-space-4);
+    align-items: start;
+}
+
+.ui-with-panel__main {
+    min-width: 0;
+}
+
+.ui-with-panel__aside {
+    position: sticky;
+    top: var(--app-content-padding);
+    height: calc(100vh - var(--app-topbar-height) - 2 * var(--app-content-padding) - 2px);
+}
+
+/* Sous 1100px, deux colonnes ne laisseraient plus de place utile au contenu. */
+@media screen and (max-width: 1099.98px) {
+    .ui-with-panel {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ui-with-panel__aside {
+        position: static;
+        height: auto;
+    }
+}
+
+/* -------------------------------------------------------------------------
+   8. Gouttière de la coquille sur petit écran
+   -------------------------------------------------------------------------
+   `_content.scss` applique `padding: 2rem` sans jamais le réduire. On le
+   resserre ici plutôt que de modifier cerema-layout, qui est répliqué d'un
+   projet à l'autre (voir frontend/CONVENTIONS.md).
+   ------------------------------------------------------------------------- */
+@media screen and (max-width: 991px) {
+    .layout-content {
+        padding: var(--app-space-4);
+    }
+}

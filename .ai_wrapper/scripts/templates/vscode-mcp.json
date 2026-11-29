@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "aiw": {
+      "type": "stdio",
+      "command": "C:/Users/sacha.mailler/Documents/gitlab/ai_wrapper/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "aiw"
+      ]
+    }
+  }
+}

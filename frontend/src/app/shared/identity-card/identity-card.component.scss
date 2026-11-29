@@ -1,0 +1,358 @@
+.identity-card {
+  margin-bottom: 32px;
+  box-shadow: var(--app-elevation-2);
+}
+
+.card-element {
+  min-width: 0; // évite le débordement dans la grille
+}
+
+// Le message « gabarit vide » occupe toute la largeur de la grille : sans
+// cela il se rangerait dans la première colonne sur douze, illisible.
+.card-empty {
+  grid-column: 1 / -1;
+}
+
+// ── Blocs de module ────────────────────────────────────────────────────────
+//
+// Les neuf éléments de module (Performances réelles, Bilan thermique). Tout est
+// exprimé en JETONS du socle : une fiche s'affiche aussi en mode sombre, et
+// elle s'exporte en HTML autonome où la feuille du composant est réinjectée —
+// une couleur en dur y serait fausse dans un cas sur deux.
+.module-block {
+  min-width: 0;
+
+  // `app-mesh-viewer` et les conteneurs ECharts sont posés en hauteur fixe par
+  // le gabarit (`height_px`) : la largeur, elle, suit la colonne de la grille.
+  > div[id^='module-'] {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.module-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  margin-top: 8px;
+
+  th,
+  td {
+    padding: 6px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--app-neutral-border);
+  }
+
+  th {
+    font-weight: 600;
+    background: var(--app-neutral-subtle);
+  }
+}
+
+// Un échec de contrôle qualité se voit : la couleur du socle, pas un rouge en
+// dur, pour rester lisible sur fond sombre.
+.module-echec {
+  color: var(--app-danger-text, var(--p-red-600));
+  font-weight: 600;
+}
+
+// Le compte des objets de scène, des indicateurs omis, des bâtiments décrits.
+// Discret, jamais absent : c'est lui qui empêche de prendre un chiffre partiel
+// pour une description complète.
+.module-population {
+  font-size: 0.75rem;
+  opacity: 0.85;
+  margin: 4px 0 8px;
+}
+
+// Le contrôle segmenté hiver/été du flux (`saison: 'bascule'`).
+.module-bascule {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+// La légende des familles de parois. Bâtie sur celles réellement présentes :
+// une pastille « vitrage » sur un bâtiment sans baie ferait chercher une
+// couleur absente de la vue.
+.module-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.75rem;
+  margin-top: 6px;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  &__pastille {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid var(--app-neutral-border);
+    flex-shrink: 0;
+  }
+}
+
+.module-tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.module-tuile {
+  padding: 10px 12px;
+  border: 1px solid var(--app-neutral-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-neutral-subtle);
+
+  &__valeur {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  &__libelle {
+    font-size: 0.75rem;
+    opacity: 0.8;
+    margin-top: 2px;
+  }
+}
+
+// ── Image ──────────────────────────────────────────────────────────────────
+.card-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--app-neutral-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-neutral-subtle);
+  overflow: hidden;
+  width: 100%;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .no-photo {
+    text-align: center;
+    // Le SVG trace en `currentColor` : la couleur se règle donc ici, une fois.
+    color: var(--p-text-muted-color);
+
+    p {
+      margin-top: 8px;
+      font-size: 12px;
+    }
+  }
+}
+
+// ── Titres de section ───────────────────────────────────────────────────────
+// L'échelle typographique et la couleur viennent de `.ui-section__title`
+// (socle) : une seule taille de titre de section dans l'application, au lieu
+// des `16px / #2c3e50` écrits ici et répétés ailleurs. Ne reste que l'air
+// dessous, que le socle ne pose pas (il n'applique aucune marge extérieure).
+.section-title,
+.advice-title {
+  margin-bottom: 16px;
+}
+
+// ── Radar chart ─────────────────────────────────────────────────────────────
+.radar-section {
+  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  > div {
+    width: 100%;
+  }
+
+  .section-title {
+    text-align: center;
+  }
+}
+
+// Le décompte des critères non évalués. Il est dans le DOM, donc il suit le
+// clone de l'export HTML et la rasterisation du PDF : la correction vaut là
+// où elle compte le plus, c'est-à-dire hors de l'application.
+.radar-non-evalues {
+  width: 100%;
+  margin-top: 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--app-text-xs);
+  color: var(--app-neutral-text);
+}
+
+// ── Alertes ─────────────────────────────────────────────────────────────────
+// Le fond, le liseré et la couleur de texte viennent de `.ui-notice--warn`
+// (gabarit). Ce qui restait ici — `#fff3cd`, `#ffc107`, `#ff9800`, `#856404` —
+// était quatre jaunes pour un seul rôle, aucun relié au thème.
+// Ne subsiste que la géométrie.
+.alerts-section,
+.alert-item {
+  // `.ui-notice` est une rangée (icône + texte) ; ces deux blocs empilent un
+  // titre et plusieurs items.
+  flex-direction: column;
+}
+
+.alerts-section {
+  padding: 20px;
+}
+
+.alert-item {
+  margin-bottom: 16px;
+}
+
+.alert-label {
+  margin-bottom: 6px;
+  font-size: var(--app-text-xs);
+  font-weight: var(--app-weight-semibold);
+}
+
+.alert-content {
+  // Le corps de l'alerte se lit sur le fond du bandeau : couleur de texte
+  // normale, et non la teinte d'avertissement héritée du bandeau — qui ne
+  // contraste pas assez pour un paragraphe entier (WCAG AA).
+  color: var(--p-text-color);
+}
+
+.alert-potential {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--app-warn-border);
+}
+
+.alert-potential-label {
+  margin-bottom: 6px;
+  font-size: var(--app-text-xs);
+  font-weight: var(--app-weight-semibold);
+  // Vert : c'est l'état APRÈS améliorations, donc un progrès.
+  color: var(--app-success-text);
+}
+
+// ── Conseils ────────────────────────────────────────────────────────────────
+.advices-section {
+  .advice-title {
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--app-warn-border);
+  }
+}
+
+.advice-item {
+  margin-bottom: 10px;
+  flex-direction: column;
+}
+
+// ── Une fiche de conseil ────────────────────────────────────────────────────
+// Reprend les classes du gabarit normatif (`fiche-conseil`, `thematique`,
+// `description`) — mais le contenu est désormais interpolé, donc échappé, et
+// vient de CHAMPS : les vingt rubriques du catalogue, qu'aucun écran ne
+// pouvait lire tant qu'elles étaient des phrases dans un `<li>`.
+.fiche-conseil {
+  gap: 4px;
+
+  .fiche-titre {
+    margin: 0;
+    font-size: var(--app-text-sm);
+    font-weight: var(--app-weight-semibold);
+    // La préflight Tailwind ramène les titres à `font-size: inherit` : la
+    // taille se pose donc ici, explicitement.
+    color: var(--p-text-color);
+  }
+
+  .thematique {
+    margin: 0;
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--app-neutral-text);
+  }
+
+  .description {
+    margin: 0;
+    color: var(--p-text-color);
+  }
+
+  ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: var(--app-text-xs);
+    color: var(--p-text-color);
+  }
+
+  // Le texte d'un bloc sans rubrique : lisible, mais sans mise en forme — et
+  // c'est voulu, la mise en forme venait d'un classeur.
+  .fiche-texte {
+    margin: 0;
+    color: var(--p-text-color);
+    white-space: pre-line;
+  }
+}
+
+// « Condition toujours vraie » : la pastille porte le mot, la phrase porte la
+// conséquence. La couleur n'est jamais le seul signal.
+.fiche-verdict {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+
+  .fiche-verdict__raison {
+    font-size: var(--app-text-xs);
+    color: var(--app-warn-text);
+  }
+}
+
+// `.advice-normal` : la teinte vient de `.ui-notice--warn` dans le gabarit.
+// `.advice-greyed` : le socle n'a pas de bandeau NEUTRE — c'est le seul rôle
+// qui lui manque ici — mais les jetons neutres existent, et un conseil
+// inapplicable n'est ni un avertissement ni une information.
+.advice-greyed {
+  color: var(--app-neutral-text);
+  background: var(--app-neutral-subtle);
+  border-color: var(--app-neutral-border);
+}
+
+.greyed-details {
+  margin-top: 16px;
+
+  // Géométrie seule : le reste vient de `ui-btn ui-btn--secondary
+  // ui-btn--block`. Le marqueur natif est retiré — le libellé dit déjà ce que
+  // fait la commande, et `[open]` porte l'état.
+  .greyed-summary {
+    justify-content: space-between;
+    // `.ui-btn` interdit le retour à la ligne : ici le libellé est une phrase.
+    white-space: normal;
+    border-radius: var(--app-radius-md) var(--app-radius-md) 0 0;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &:not([open]) .greyed-summary {
+    border-radius: var(--app-radius-md);
+  }
+
+  .greyed-hint {
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-normal);
+    color: var(--app-neutral-text);
+  }
+
+  .greyed-note {
+    margin: 12px 0;
+    font-style: italic;
+  }
+}

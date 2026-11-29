@@ -1,0 +1,361 @@
+<!-- Arbre déployable. Un noeud composite (function, concat_list, consolidation,
+     ref, repeat_ref) est une branche avec chevron + contenu indenté replié/déplié ;
+     les feuilles (constant, input, range, cycle_ref, unresolved_ref, truncated) sont
+     des lignes simples sans chevron. Un `range` n'est JAMAIS une branche : son
+     contenu se consulte dans le catalogue servi à la racine (D8).
+     NgSwitch/*ngSwitchCase ne rétrécit pas le type d'une union discriminée dans les
+     templates Angular (contrairement à *ngIf sur une égalité stricte, qui lui est pris
+     en charge) : on enchaîne donc des *ngIf mutuellement exclusifs sur `node.node_type`
+     plutôt qu'un ngSwitch. -->
+
+<!-- FONCTION : branche — un argument/mot-clé par ligne indentée, liseré de guidage -->
+<div *ngIf="node.node_type === 'function'">
+  <!-- capturé une fois via `as d` : évite de rappeler le calcul d'affichage (qui
+       rendrait un objet neuf à chaque cycle de détection) dans chaque branche -->
+  <ng-container *ngIf="affichage as d">
+
+    <!-- Vrai bouton : c'était un `<div (click)>`, donc ni atteignable au
+         clavier, ni annoncé comme pliable. `aria-expanded` porte l'état que le
+         chevron dit à l'œil ; le chevron lui-même est décoratif. -->
+    <div class="fv-node">
+      <button type="button" class="fv-toggle"
+              [attr.aria-expanded]="expanded"
+              (click)="toggle()">
+        <i [ngClass]="chevron()" aria-hidden="true"></i>
+        <span *ngIf="d.kind === 'if'" class="fv-keyword">SI</span>
+        <span *ngIf="d.kind === 'infix'" class="fv-op">{{ d.operator }}</span>
+        <span *ngIf="d.kind === 'unary'" class="fv-op">{{ d.operator }}</span>
+        <span *ngIf="d.kind === 'prefix'" class="fv-keyword">{{ d.label }}</span>
+        <span *ngIf="!expanded" class="fv-ellipsis">(…)</span>
+      </button>
+
+      <!-- Axe 3 du § 4.3 : l'état de calcul de la fonction elle-même. Ces deux
+           badges révèlent le STOCK déjà en base, que le refus à l'import ne
+           protégera que pour l'avenir. -->
+      <span *ngIf="node.moteur === 'python'" class="ui-badge ui-badge--warn">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>repli Python
+      </span>
+      <span *ngIf="!node.evaluable" class="ui-badge ui-badge--danger">
+        <i class="pi pi-times-circle" aria-hidden="true"></i>non évaluable
+      </span>
+    </div>
+
+    <!-- La conséquence, écrite en clair : aucune infobulle ne porte
+         d'information nécessaire (§ 4.3). -->
+    <p *ngIf="node.moteur === 'python'" class="fv-consequence">
+      {{ node.function_name }} est absente du compilateur SQL : cette fonction fait
+      basculer le kind entier — tous bâtiments, toutes colonnes — sur le moteur Python.
+    </p>
+    <p *ngIf="!node.evaluable" class="fv-consequence fv-consequence--danger">
+      Aucun moteur n'implémente {{ node.function_name }} : la cellule échoue au calcul.
+    </p>
+
+    <div *ngIf="expanded" class="fv-branch">
+
+      <!-- SI / ALORS / SINON : un mot-clé + son argument par ligne -->
+      <ng-container *ngIf="d.kind === 'if'">
+        <div *ngIf="node.arguments[0] as condArg" class="fv-node">
+          <span class="fv-keyword">SI</span>
+          <app-formula-node-view [node]="condArg" [ctx]="ctx"
+                                 [expandAll]="expandAll"></app-formula-node-view>
+        </div>
+
+        <!-- Le verdict, avec les DEUX opérandes valorisés (§ 4.4, mode B). -->
+        <div *ngIf="verdict as v" class="fv-node">
+          <span class="ui-badge" [ngClass]="tonDuVerdict(v)">
+            <i [ngClass]="iconeDuVerdict(v)" aria-hidden="true"></i>{{ motDuVerdict(v) }}
+          </span>
+          <span *ngIf="v.gauche" class="fv-muted">{{ texteOperande(v.gauche) }}</span>
+          <span *ngIf="v.operateur" class="fv-op">{{ v.operateur }}</span>
+          <span *ngIf="v.droite" class="fv-muted">{{ texteOperande(v.droite) }}</span>
+        </div>
+        <p *ngIf="verdict && verdict.raison" class="fv-reason">{{ verdict.raison }}</p>
+
+        <div *ngIf="node.arguments[1] as thenArg" class="fv-choix"
+             [class.fv-branch--prise]="branchePrise('alors')"
+             [class.fv-branch--ecartee]="brancheEcartee('alors')">
+          <div class="fv-node">
+            <span class="fv-keyword">ALORS</span>
+            <span *ngIf="branchePrise('alors')" class="ui-badge ui-badge--success">
+              <i class="pi pi-check" aria-hidden="true"></i>branche prise
+            </span>
+            <span *ngIf="brancheEcartee('alors')" class="ui-badge">
+              <i class="pi pi-ban" aria-hidden="true"></i>branche non prise
+            </span>
+            <app-formula-node-view [node]="thenArg" [ctx]="ctx" [expandAll]="expandAll"
+                                   [nonPrise]="brancheEcartee('alors')"></app-formula-node-view>
+          </div>
+        </div>
+
+        <div *ngIf="node.arguments[2] as elseArg" class="fv-choix"
+             [class.fv-branch--prise]="branchePrise('sinon')"
+             [class.fv-branch--ecartee]="brancheEcartee('sinon')">
+          <div class="fv-node">
+            <span class="fv-keyword">SINON</span>
+            <span *ngIf="branchePrise('sinon')" class="ui-badge ui-badge--success">
+              <i class="pi pi-check" aria-hidden="true"></i>branche prise
+            </span>
+            <span *ngIf="brancheEcartee('sinon')" class="ui-badge">
+              <i class="pi pi-ban" aria-hidden="true"></i>branche non prise
+            </span>
+            <app-formula-node-view [node]="elseArg" [ctx]="ctx" [expandAll]="expandAll"
+                                   [nonPrise]="brancheEcartee('sinon')"></app-formula-node-view>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- opérateur infixe : un opérande par ligne -->
+      <div *ngIf="d.kind === 'infix'">
+        <div *ngFor="let arg of node.arguments; let first = first" class="fv-node">
+          <span *ngIf="!first" class="fv-op">{{ d.operator }}</span>
+          <app-formula-node-view [node]="arg" [ctx]="ctx"
+                                 [expandAll]="expandAll"></app-formula-node-view>
+        </div>
+      </div>
+
+      <!-- opérateur unaire : un seul argument -->
+      <div *ngIf="d.kind === 'unary'" class="fv-node">
+        <app-formula-node-view *ngIf="node.arguments[0] as seul" [node]="seul" [ctx]="ctx"
+                               [expandAll]="expandAll"></app-formula-node-view>
+      </div>
+
+      <!-- forme générique : un argument par ligne -->
+      <div *ngIf="d.kind === 'prefix'">
+        <div *ngFor="let arg of node.arguments" class="fv-node">
+          <app-formula-node-view [node]="arg" [ctx]="ctx"
+                                 [expandAll]="expandAll"></app-formula-node-view>
+        </div>
+      </div>
+
+    </div>
+  </ng-container>
+</div>
+
+<!-- CONCATÉNATION APLATIE : une LISTE NUMÉROTÉE, pas 65 niveaux d'indentation.
+     Le serveur aplatit la chaîne de `&` avant tout test de profondeur ; l'écran
+     doit rendre cet aplatissement visible, sinon il réintroduit la profondeur
+     qu'on vient de supprimer. -->
+<div *ngIf="node.node_type === 'concat_list'">
+  <div class="fv-node">
+    <button type="button" class="fv-toggle"
+            [attr.aria-expanded]="expanded"
+            (click)="toggle()">
+      <i [ngClass]="chevron()" aria-hidden="true"></i>
+      <span class="fv-keyword">Concaténation</span>
+      <span class="ui-badge">
+        <i class="pi pi-list" aria-hidden="true"></i>{{ node.items.length }} éléments
+      </span>
+      <span *ngIf="!expanded" class="fv-ellipsis">(…)</span>
+    </button>
+  </div>
+  <div *ngIf="expanded" class="fv-branch">
+    <ol class="fv-list">
+      <li *ngFor="let item of node.items; let i = index">
+        <span class="fv-num">{{ i + 1 }}.</span>
+        <app-formula-node-view [node]="item" [ctx]="ctx"
+                               [expandAll]="expandAll"></app-formula-node-view>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<!-- CONSTANTE (feuille) : texte gris, SANS pastille. La légende dit désormais
+     exactement cela — elle annonçait une pastille blanche qui n'existait pas. -->
+<span *ngIf="node.node_type === 'constant'" class="fv-constant">{{ node.value }}</span>
+
+<!-- DONNÉE D'ENTRÉE (feuille) -->
+<span *ngIf="node.node_type === 'input'" class="fv-node">
+  <span class="ui-badge ui-badge--info" [title]="node.excel_simple_name">
+    <i class="pi pi-pencil" aria-hidden="true"></i>saisie
+  </span>
+  <span>{{ libelle }}</span>
+  <ng-container *ngTemplateOutlet="valeurTpl"></ng-container>
+</span>
+
+<!-- RENVOI, PREMIÈRE RENCONTRE : c'est ICI qu'on déplie, en résolvant `defs`.
+     La résolution n'a lieu que si la branche est ouverte — dépliage paresseux
+     par niveau. -->
+<div *ngIf="node.node_type === 'ref'">
+  <div class="fv-node">
+    <button type="button" class="fv-toggle"
+            [attr.aria-expanded]="expanded"
+            (click)="toggle()"
+            [title]="node.excel_simple_name">
+      <i [ngClass]="chevron()" aria-hidden="true"></i>
+      <span class="ui-badge" [ngClass]="tonDeRefType(node.ref_type)">
+        <i [ngClass]="iconeDeRefType(node.ref_type)" aria-hidden="true"></i>{{ motDeRefType(node.ref_type) }}
+      </span>
+      <span>{{ libelle }}</span>
+    </button>
+    <ng-container *ngTemplateOutlet="valeurTpl"></ng-container>
+  </div>
+  <div *ngIf="expanded" class="fv-branch">
+    <app-formula-node-view *ngIf="contenuDeLaDefinition() as contenu"
+                           [node]="contenu" [ctx]="ctx"
+                           [expandAll]="expandAll"></app-formula-node-view>
+    <p *ngIf="definitionAbsente()" class="fv-consequence fv-consequence--danger">
+      La réponse ne porte pas la définition de {{ node.excel_simple_name }} :
+      cette branche n'est pas affichable. Ce n'est pas une cellule vide.
+    </p>
+  </div>
+</div>
+
+<!-- RENCONTRE SUIVANTE : on ne répète pas le contenu, on renvoie. Dépliable à
+     la demande, mais jamais par « tout déplier » (cf. le composant). À ne pas
+     confondre avec une boucle : une répétition est légitime. -->
+<div *ngIf="node.node_type === 'repeat_ref'">
+  <div class="fv-node">
+    <button type="button" class="fv-toggle"
+            [attr.aria-expanded]="expanded"
+            (click)="toggle()"
+            [title]="node.excel_simple_name">
+      <i [ngClass]="chevron()" aria-hidden="true"></i>
+      <span class="ui-badge">
+        <i class="pi pi-arrow-up" aria-hidden="true"></i>déjà détaillée plus haut
+      </span>
+      <span>{{ libelle }}</span>
+      <span class="fv-muted">({{ motDeRefType(node.ref_type) }})</span>
+    </button>
+    <ng-container *ngTemplateOutlet="valeurTpl"></ng-container>
+  </div>
+  <div *ngIf="expanded" class="fv-branch">
+    <app-formula-node-view *ngIf="contenuDeLaDefinition() as contenu"
+                           [node]="contenu" [ctx]="ctx"
+                           [expandAll]="expandAll"></app-formula-node-view>
+    <p *ngIf="definitionAbsente()" class="fv-consequence fv-consequence--danger">
+      La réponse ne porte pas la définition de {{ node.excel_simple_name }} :
+      cette branche n'est pas affichable.
+    </p>
+  </div>
+</div>
+
+<!-- BOUCLE (feuille) : la cellule s'appelle elle-même. Jamais dépliable — ce
+     serait une récursion infinie — et jamais présentée comme une répétition. -->
+<div *ngIf="node.node_type === 'cycle_ref'">
+  <span class="fv-node">
+    <span class="ui-badge ui-badge--danger" [title]="node.excel_simple_name">
+      <i class="pi pi-refresh" aria-hidden="true"></i>boucle
+    </span>
+    <span>{{ libelle }}</span>
+  </span>
+  <p class="fv-consequence fv-consequence--danger">
+    Cette cellule s'appelle elle-même, directement ou par une chaîne de
+    références : l'arbre s'arrête ici, et le calcul ne peut pas aboutir.
+  </p>
+</div>
+
+<!-- PLAGE (feuille) : « table data_adapt (85×2) » et RIEN DE PLUS (D8). Le
+     contenu se consulte dans le catalogue, servi une seule fois à la racine.
+     L'ancienne version dépliait les 170 cellules de la plage sur chacune des
+     66 branches, soit ≈ 11 000 nœuds dans une seule réponse. -->
+<span *ngIf="node.node_type === 'range'" class="fv-node">
+  <span class="ui-badge" [title]="node.excel_simple_name">
+    <i class="pi pi-table" aria-hidden="true"></i>table
+  </span>
+  <span>{{ node.catalog }}</span>
+  <span class="fv-muted">({{ node.n_rows }}×{{ node.n_cols }})</span>
+</span>
+
+<!-- CONSOLIDATION : la cellule qui s'interpose entre une saisie et le calcul. -->
+<div *ngIf="node.node_type === 'consolidation'">
+  <div class="fv-node">
+    <button type="button" class="fv-toggle"
+            [attr.aria-expanded]="expanded"
+            (click)="toggle()"
+            [title]="node.excel_simple_name">
+      <i [ngClass]="chevron()" aria-hidden="true"></i>
+      <span class="ui-badge ui-badge--warn">
+        <i class="pi pi-sliders-h" aria-hidden="true"></i>consolidation
+      </span>
+      <span>{{ libelle }}</span>
+    </button>
+    <ng-container *ngTemplateOutlet="valeurTpl"></ng-container>
+  </div>
+
+  <!-- Règle non reconnue : on le DIT, et on n'invente aucun cas. Un échec de
+       reconnaissance est affichable ; une reconnaissance fausse ne l'est pas. -->
+  <p *ngIf="node.cas === null" class="fv-consequence">
+    Règle de consolidation non reconnue ({{ node.n_regles }} règle<ng-container
+      *ngIf="node.n_regles > 1">s</ng-container>). La formule brute est dépliable
+    ci-dessous ; aucun cas n'est déduit.
+  </p>
+
+  <div *ngIf="expanded" class="fv-branch">
+    <!-- Les cas, ordonnés, chacun avec son genre en français. -->
+    <ol *ngIf="node.cas as cas" class="fv-list">
+      <li *ngFor="let c of cas; let i = index">
+        <span class="fv-num">{{ i + 1 }}.</span>
+        <span>{{ phraseDuCas(c) }}</span>
+        <span class="fv-op" aria-hidden="true">→</span>
+        <span *ngIf="donneEstLaSaisie(c, node.input_ref)">la saisie</span>
+        <app-formula-node-view *ngIf="!donneEstLaSaisie(c, node.input_ref)"
+                               [node]="c.donne" [ctx]="ctx"
+                               [expandAll]="expandAll"></app-formula-node-view>
+        <span class="ui-badge">{{ genreDuCas(c) }}</span>
+      </li>
+    </ol>
+
+    <!-- Règle non reconnue : la formule telle qu'elle est, sans traduction. -->
+    <ng-container *ngIf="node.cas === null">
+      <app-formula-node-view *ngIf="node.formula as brute"
+                             [node]="brute" [ctx]="ctx"
+                             [expandAll]="expandAll"></app-formula-node-view>
+    </ng-container>
+  </div>
+</div>
+
+<!-- CELLULE NON RÉSOLUE (feuille) : citée par une formule, jamais résolue à
+     l'import. Dit comme tel, jamais déguisé en donnée. -->
+<div *ngIf="node.node_type === 'unresolved_ref'">
+  <span class="fv-node">
+    <span class="ui-badge ui-badge--danger">
+      <i class="pi pi-question-circle" aria-hidden="true"></i>cellule non résolue
+    </span>
+    <span>{{ libelle }}</span>
+  </span>
+  <p class="fv-consequence fv-consequence--danger">
+    Cette cellule est citée par la formule mais l'import ne l'a rattachée à
+    aucune donnée, aucune étape et aucun indicateur. Ce n'est pas une valeur
+    absente : c'est une référence sans objet.
+  </p>
+</div>
+
+<!-- TRONCATURE (feuille) : la profondeur maximale a été atteinte CÔTÉ SERVEUR.
+     Un arbre tronqué qui se présente comme complet est un mensonge. -->
+<div *ngIf="node.node_type === 'truncated'">
+  <span class="fv-node">
+    <span class="ui-badge ui-badge--warn">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>formule tronquée
+    </span>
+    <span *ngIf="libelle">{{ libelle }}</span>
+  </span>
+  <p class="fv-consequence">
+    La profondeur maximale a été atteinte : la suite de cette branche n'est pas
+    servie par le serveur. Ce qui est affiché ici est incomplet.
+  </p>
+</div>
+
+<!-- La valeur d'un nœud en mode « chemin pris ». Ne rend rien en mode
+     structure : `nature` est alors nul. Le mot remplace le nombre quand la
+     valeur est absente — un vide typographique est interdit (D6). -->
+<ng-template #valeurTpl>
+  <ng-container *ngIf="nature as nat">
+    <span class="ui-badge" [ngClass]="nat.ton" [title]="nat.phrase">
+      <i [ngClass]="nat.icone" aria-hidden="true"></i>{{ nat.mot }}
+    </span>
+    <span class="fv-muted">{{ texteValeur() }}</span>
+    <span *ngIf="etatCalcul as etat" class="ui-badge" [ngClass]="etat.ton"
+          [title]="etat.phrase">
+      <i [ngClass]="etat.icone" aria-hidden="true"></i>{{ etat.mot }}
+    </span>
+    <!-- Axe 2 : l'origine en suffixe de ligne, jamais en badge. « saisi » dit
+         où le CALCUL a pris la valeur ; l'origine dit par quelle PORTE elle a
+         été écrite — un enrichissement automatique n'est pas une saisie. -->
+    <span *ngIf="origine" class="fv-muted">· {{ origine }}</span>
+  </ng-container>
+</ng-template>
+<ng-container *ngIf="nature">
+  <p *ngFor="let avertissement of avertissementsProvenance" class="fv-consequence">
+    {{ avertissement }}
+  </p>
+</ng-container>

@@ -1,0 +1,182 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-1">Météo — DJU / DJF calculés</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    Degrés jours unifiés de chauffage (DJU) et de refroidissement (DJF) calculés pour chaque bâtiment depuis sa
+    position, à partir des températures journalières d'Open-Meteo Archive (réanalyse ERA5), sur la période
+    couverte par ses relevés d'énergie. Ils alimentent l'analyse de performance.
+  </p>
+
+  <app-group-kind-selector
+      [disableWithPot]="true"
+      (selectionReady)="onSelectionReady($event)"
+      (groupChanged)="onGroupChanged($event)"
+      (kindChanged)="onKindChanged($event)"
+      (filtersChanged)="onFiltersChanged()">
+  </app-group-kind-selector>
+
+  <div *ngIf="!groupId" class="text-amber-600 text-sm mb-4">Aucun groupe sélectionné.</div>
+  <div *ngIf="isLoading" class="text-gray-400 text-sm mb-2">Chargement…</div>
+  <div *ngIf="error" class="text-red-500 text-sm mb-2">{{ error }}</div>
+
+  <ng-container *ngIf="data as d">
+
+    <div *ngIf="!d.has_position_columns" class="mb-4 p-3 bg-amber-50 border border-amber-200 rounded text-sm text-amber-800">
+      Ce parc ne porte pas les colonnes <code>_latitude_</code> et <code>_longitude_</code> : il n'y a pas de
+      position à lire ni à écrire. Ajoutez-les aux données d'entrée du groupe (ou géocodez le parc) pour utiliser
+      ce module.
+    </div>
+
+    <!-- ── 1. Bâtiments : position et bases ───────────────────────────────── -->
+    <div class="card mb-4">
+      <div class="flex items-center justify-between gap-3 flex-wrap mb-2">
+        <h3 class="font-semibold">1. Position et bases des bâtiments</h3>
+        <span class="text-xs text-gray-500">{{ rows.length }} bâtiment(s) à compteur d'énergie · {{ applicableCount }} positionné(s)</span>
+      </div>
+      <p class="text-xs text-gray-500 mb-3">
+        Latitude et longitude s'enregistrent à la sortie du champ, comme dans le tableur des données bâtiment
+        (degrés décimaux, virgule ou point). Les bases sont les températures de référence des degrés jours :
+        DJU = max(0, base DJU − T<sub>moy</sub>), DJF = max(0, T<sub>moy</sub> − base DJF), T<sub>moy</sub> étant la
+        demi-somme du minimum et du maximum du jour (méthode Météo-France). Par défaut
+        {{ d.defaults.base_dju }} °C et {{ d.defaults.base_djf }} °C.
+      </p>
+
+      <div *ngIf="!rows.length && !isLoading" class="text-gray-400 text-sm">
+        Aucun bâtiment à compteur d'énergie dans la sélection. Importez d'abord des relevés.
+      </div>
+
+      <div *ngIf="rows.length" class="overflow-auto">
+        <table class="text-xs border-collapse w-full min-w-max">
+          <thead>
+            <tr class="bg-gray-50 text-left">
+              <th class="p-2 border-b">Bâtiment</th>
+              <th class="p-2 border-b">Latitude</th>
+              <th class="p-2 border-b">Longitude</th>
+              <th class="p-2 border-b" title="Température de référence des DJU (°C)">Base DJU</th>
+              <th class="p-2 border-b" title="Température de référence des DJF (°C)">Base DJF</th>
+              <th class="p-2 border-b">Relevés d'énergie</th>
+              <th class="p-2 border-b">DJU / DJF calculés</th>
+              <th class="p-2 border-b"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of rows; trackBy: trackByBatId" class="border-b align-top hover:bg-gray-50">
+              <td class="p-2 font-medium whitespace-nowrap">
+                {{ locationLabel(row.b) }}
+                <div *ngIf="row.error" class="text-red-600 font-normal mt-1 max-w-xs whitespace-normal">{{ row.error }}</div>
+                <div *ngIf="row.saved" class="text-green-700 font-normal mt-1 max-w-xs whitespace-normal">{{ row.saved }}</div>
+              </td>
+              <td class="p-2">
+                <input type="text" inputmode="decimal" [(ngModel)]="row.lat" (blur)="savePosition(row)"
+                       [disabled]="!d.has_position_columns || row.savingPosition || !rolesService.peutSaisir()"
+                       placeholder="ex. 47,4208"
+                       class="p-inputtext text-xs py-1 w-28"
+                       [class.border-red-400]="row.b.latitude === null && row.lat" />
+              </td>
+              <td class="p-2">
+                <input type="text" inputmode="decimal" [(ngModel)]="row.lon" (blur)="savePosition(row)"
+                       [disabled]="!d.has_position_columns || row.savingPosition || !rolesService.peutSaisir()"
+                       placeholder="ex. 0,0700"
+                       class="p-inputtext text-xs py-1 w-28"
+                       [class.border-red-400]="row.b.longitude === null && row.lon" />
+              </td>
+              <td class="p-2">
+                <div class="flex items-center gap-1">
+                  <input type="number" step="0.5" min="5" max="30" [(ngModel)]="row.baseDju" (blur)="saveBases(row)"
+                         [disabled]="row.savingBases || !rolesService.peutSaisir()"
+                         class="p-inputtext text-xs py-1 w-20" /> °C
+                </div>
+              </td>
+              <td class="p-2">
+                <div class="flex items-center gap-1">
+                  <input type="number" step="0.5" min="10" max="35" [(ngModel)]="row.baseDjf" (blur)="saveBases(row)"
+                         [disabled]="row.savingBases || !rolesService.peutSaisir()"
+                         class="p-inputtext text-xs py-1 w-20" /> °C
+                </div>
+                <div *ngIf="!row.b.config_saved" class="text-gray-400 mt-0.5">valeurs par défaut</div>
+              </td>
+              <td class="p-2 text-gray-600 whitespace-nowrap">
+                <ng-container *ngIf="row.b.coverage as c">
+                  {{ c.dt_min | slice:0:10 }} → {{ c.dt_max | slice:0:10 }}
+                  <div class="text-gray-400">{{ c.meters }} compteur(s), {{ c.readings | number }} relevés</div>
+                </ng-container>
+                <span *ngIf="!row.b.coverage" class="text-gray-400">aucun relevé</span>
+              </td>
+              <td class="p-2 whitespace-nowrap">
+                <ng-container *ngIf="row.b.meteo.dju || row.b.meteo.djf; else aucunMeteo">
+                  <div *ngIf="row.b.meteo.dju as m" class="text-violet-700">
+                    DJU : {{ m.readings | number }} jours
+                    <span *ngIf="m.dt_min && m.dt_max" class="text-gray-500">· {{ m.dt_min | slice:0:10 }} → {{ m.dt_max | slice:0:10 }}</span>
+                  </div>
+                  <div *ngIf="row.b.meteo.djf as m" class="text-violet-700">
+                    DJF : {{ m.readings | number }} jours
+                  </div>
+                  <div *ngIf="row.b.last_applied_at" class="text-gray-400">calculé le {{ row.b.last_applied_at | slice:0:16 }}</div>
+                </ng-container>
+                <ng-template #aucunMeteo><span class="text-gray-400">pas encore calculés</span></ng-template>
+                <div *ngIf="reportFor(row) as rep" class="mt-1 max-w-xs whitespace-normal"
+                     [ngClass]="rep.status === 'applied' ? 'text-green-700' : rep.status === 'skipped' ? 'text-amber-700' : 'text-red-600'">
+                  {{ rep.message }}
+                </div>
+              </td>
+              <td class="p-2">
+                <button type="button" (click)="applyOne(row)"
+                        [disabled]="!isApplicable(row) || busy || !rolesService.peutSaisir()"
+                        [attr.aria-busy]="row.applying"
+                        class="ui-btn ui-btn--secondary ui-btn--sm"
+                        [title]="isApplicable(row) ? 'Calcule et remplace les DJU/DJF de ce bâtiment' : 'Position ou relevés manquants'">
+                  Appliquer
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── 2. Appliquer ──────────────────────────────────────────────────── -->
+    <div class="card mb-4">
+      <h3 class="font-semibold mb-2">2. Calculer les DJU / DJF</h3>
+      <p class="text-xs text-gray-500 mb-3">
+        Pour chaque bâtiment positionné, les températures journalières sont lues sur la période couverte par ses
+        relevés d'énergie (au plus tard le {{ d.archive.latest_date | date:'dd/MM/yyyy' }} : l'archive paraît avec
+        {{ d.archive.delay_days }} jours de retard), les degrés jours sont calculés aux bases du bâtiment, et les
+        relevés de ses compteurs <span class="font-mono">dju</span> / <span class="font-mono">djf</span>
+        « meteo » sont <strong>remplacés</strong> sur cette période. Les DJU importés d'un fichier ne sont pas touchés.
+        Un appel réseau par bâtiment : comptez quelques secondes par bâtiment.
+      </p>
+      <div class="flex items-center gap-3 flex-wrap">
+        <button type="button" (click)="applyAll()" [disabled]="!canApplyAll"
+                [attr.aria-busy]="isApplyingAll" class="ui-btn ui-btn--primary">
+          <i *ngIf="!isApplyingAll" class="pi pi-cloud-download" aria-hidden="true"></i>
+          Appliquer les DJU / DJF à {{ applicableCount }} bâtiment(s)
+        </button>
+        <span *ngIf="!canApplyAll && applyAllBlockedReason" class="text-xs text-gray-500">{{ applyAllBlockedReason }}</span>
+      </div>
+      <div *ngIf="applyError" class="mt-2 text-red-500 text-sm">{{ applyError }}</div>
+
+      <div *ngIf="report as r" class="mt-3 text-sm space-y-2">
+        <div *ngIf="r.applied.length" class="p-3 bg-green-50 border border-green-200 rounded text-green-800">
+          <p class="font-medium">{{ r.applied.length }} bâtiment(s) mis à jour</p>
+          <ul class="list-disc ml-5 text-xs mt-1">
+            <li *ngFor="let a of r.applied">{{ locationLabel(a) }} — {{ a.message }}</li>
+          </ul>
+        </div>
+        <div *ngIf="r.skipped.length" class="p-3 bg-amber-50 border border-amber-200 rounded text-amber-800">
+          <p class="font-medium">{{ r.skipped.length }} bâtiment(s) non traité(s)</p>
+          <ul class="list-disc ml-5 text-xs mt-1">
+            <li *ngFor="let s of r.skipped">{{ locationLabel(s) }} — {{ s.message }}</li>
+          </ul>
+        </div>
+        <div *ngIf="r.errors.length" class="p-3 bg-red-50 border border-red-200 rounded text-red-700">
+          <p class="font-medium">{{ r.errors.length }} échec(s)</p>
+          <ul class="list-disc ml-5 text-xs mt-1">
+            <li *ngFor="let e of r.errors">{{ locationLabel(e) }} — {{ e.message }}</li>
+          </ul>
+        </div>
+        <p *ngIf="r.applied.length" class="text-xs text-gray-500">
+          Les DJU/DJF ont changé : relancez l'analyse de performance pour que les modèles et les gains les reprennent.
+        </p>
+      </div>
+    </div>
+  </ng-container>
+</div>

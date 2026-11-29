@@ -1,0 +1,204 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-wrapper"
+version = "0.1.0"
+description = "Passerelle MCP sous controle humain : navigateur, Excel, Word et commandes confinees pour agents IA"
+# Pas de `readme` : le README vit a la racine du depot, un cran au-dessus de ce
+# fichier, et un chemin qui remonte (`../README.md`) ne survit pas a un sdist.
+# Le paquet s'installe en editable depuis le depot ; la description ci-dessus
+# suffit a ses metadonnees.
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Groupe Batiment IDF - Cerema" }]
+keywords = ["mcp", "llm", "automation", "playwright", "openpyxl", "docx", "pdf", "ocr", "sandbox"]
+
+dependencies = [
+    "mcp>=1.9.0",
+    "openpyxl>=3.1.2",
+    "python-docx>=1.1.2",
+    "python-pptx>=1.0.2",
+    "playwright>=1.45.0",
+    # `TypeAliasType` sert a factoriser en `$defs` les descriptions partagees des
+    # unions discriminees (voir `tools/powerpoint_models.py`). Il arrive dans la
+    # bibliotheque standard avec Python 3.12 (PEP 695), mais `requires-python`
+    # descend a 3.10 : l'import doit donc venir de `typing_extensions`. Le paquet
+    # est deja tire par pydantic ; il est **declare ici parce qu'on l'importe
+    # directement**, et qu'une dependance transitive qu'on emploie en propre
+    # casse le jour ou l'intermediaire cesse d'en avoir besoin.
+    "typing-extensions>=4.6",
+    # Pillow est **deja installee** : c'est un transitif de python-pptx, donc la
+    # declarer ici ne coute **aucun octet de plus**. Ce qui change, c'est la
+    # borne. Celle que python-pptx declare est `Pillow>=3.3.2`, qui date de
+    # 2016 : un resolveur qui la satisferait au plus bas donnerait une Pillow
+    # **sans WebP moderne ni AVIF** -- precisement les formats qu'Office refuse
+    # et qu'`office_image_op` doit savoir convertir. D'ou une borne propre.
+    #
+    # `pillow-heif` n'est PAS ajoute : le HEIC reste non lisible, et c'est dit
+    # plutot que contourne. CairoSVG est ecarte -- il tire une chaine de
+    # bibliotheques natives, et la vectorisation ne fait pas partie du lot.
+    "Pillow>=11",
+]
+
+[project.optional-dependencies]
+# Environ 400 Mo installes : le module d'analyse est un extra, jamais un socle.
+# Le serveur MCP demarre sans, et les quatre autres familles fonctionnent sans.
+analysis = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "scipy>=1.11",
+    "scikit-learn>=1.3",
+    "plotly>=5.20",
+    # Lecture des attributs d'un .gpkg/.geojson, geometrie jamais construite
+    # (`read_geometry=False`, to_do_analysis_refonte.md §3.1). Il embarque sa
+    # propre GDAL : meme piege de roues que l'extra `mapping` ci-dessous. C'est
+    # pourquoi il n'est exige qu'a la lecture d'un tel fichier, pas au demarrage
+    # du module -- une GDAL cassee ne doit pas empecher d'analyser un CSV.
+    "pyogrio>=0.9",
+]
+# Plusieurs centaines de Mo installes : le module cartographique est un extra,
+# jamais un socle. Le serveur MCP demarre sans, et les six autres familles
+# fonctionnent sans.
+#
+# Piege d'installation a traiter, pas a decouvrir en production : `pyogrio` et
+# `rasterio` embarquent chacun leur propre GDAL. Melanger des roues d'origines
+# differentes -- PyPI d'un cote, conda ou paquets systeme de l'autre -- casse
+# l'import de facon illisible, surtout sous Windows. Installe les cinq depuis la
+# meme source, en une seule commande, et si l'import part de travers demande
+# `map_status` : il dit quelle GDAL est reellement chargee par chacune.
+#
+# `plotly` n'y figure plus depuis la bascule vers le chantier (2026-09-24,
+# to_do_map_refonte.md §7 lot 6) : il ne servait qu'a `map_render`, retire
+# avec les autres outils sans remplacant direct. Une figure se compose
+# desormais avec l'extra [graphics], separement.
+mapping = [
+    "geopandas>=1.0",
+    "shapely>=2.0",
+    "pyproj>=3.6",
+    "pyogrio>=0.9",
+    "rasterio>=1.3",
+    # `pyogrio.open_arrow(use_pyarrow=True)` est le seul chemin qui lise un
+    # fichier par lots sans le materialiser -- donc le seul par lequel un
+    # GeoJSON plus gros que la memoire puisse etre decoupe. Sans pyarrow, le
+    # decoupage refuse, et la famille se reduit aux fichiers qui tiennent en
+    # RAM. Il n'embarque pas de GDAL : l'avertissement ci-dessus sur le
+    # melange de roues ne le concerne pas.
+    "pyarrow>=14.0",
+]
+# Rien de neuf sur un poste de developpement : `plotly` est deja tire par
+# [analysis]. L'extra existe pour qu'une installation minimale puisse prendre
+# les figures sans prendre les 400 Mo de l'analyse, et pour que `figure_status`
+# ait une commande exacte a citer.
+#
+# Le rendu PNG, lui, ne s'installe pas par `pip` : Playwright est deja au socle,
+# mais son navigateur se pose a part, par `python -m playwright install
+# chromium`. C'est la panne la plus courante d'un poste ou tout le reste marche,
+# et `figure_status` la nomme.
+graphics = [
+    "plotly>=5.20",
+]
+# Environ 2,3 Mo de roues (reportlab ~1,9 Mo, pypdf ~0,4 Mo), et les deux sont
+# `py3-none-any` : **aucune dependance binaire, aucun compilateur, aucune
+# bibliotheque systeme**. C'est l'inverse exact du piege GDAL decrit plus haut,
+# et c'est dit ici parce que l'absence de piege est aussi un renseignement --
+# une seule commande suffit, sur Windows comme ailleurs, et il n'y a pas de
+# roues d'origines differentes a ne pas melanger.
+#
+# Licences : reportlab en BSD, pypdf en BSD-3-Clause. Le depot reste MIT.
+# Ecartees pour leur licence : PyMuPDF et borb (AGPL, avec pour la premiere une
+# licence commerciale en regard). Ecartee pour son installation : WeasyPrint,
+# qui lie Pango, GObject et GLib par `cffi` -- des bibliotheques natives
+# qu'aucune de ses dependances `pip` ne fournit sous Windows.
+#
+# Les deux ne font pas le meme travail, et la repartition est la raison du
+# choix : **reportlab ecrit** le document et genere lui-meme les flux
+# d'apparence des champs de formulaire -- sans cette generation il faudrait
+# compter sur `NeedAppearances`, que les moteurs ne traitent pas pareil et qui
+# laisse des champs vides chez le destinataire ; **pypdf relit** les octets
+# produits, ce qui est la seule facon de tenir la garde « aucune cle bannie » a
+# un niveau qui vaille.
+#
+# Les planchers sont ceux des versions **reellement relevees** sur PyPI au
+# moment de l'analyse -- reportlab 5.0.1, pypdf 6.19.0 -- et non des planchers
+# de confort. Le motif est precis : tout le choix de bibliotheque repose sur le
+# fait que reportlab **genere les flux d'apparence et ne pose jamais
+# `NeedAppearances`**, et ce comportement a ete lu sur un miroir du code dont
+# les fichiers portaient des versions de *module* (3.3.0, 4.2.0) sans
+# correspondance etablie avec la distribution. Un plancher plus bas laisserait
+# un resolveur installer une version ou **personne n'a verifie ce
+# comportement** -- et son absence ne leve aucune erreur : elle produit des
+# champs vides chez le destinataire.
+pdfdoc = [
+    "reportlab>=5.0",
+    "pypdf>=6.0",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+    "ai-wrapper[analysis]",
+    "ai-wrapper[mapping]",
+    "ai-wrapper[graphics]",
+    "ai-wrapper[pdfdoc]",
+]
+
+[project.scripts]
+aiw = "aiw.cli:main"
+aiw-server = "aiw.server:run"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# La documentation de chaque famille (`aiw://docs/<slug>`, outil `docs`) est un
+# fichier du paquet : sans cette ligne, une installation non editable la perdrait.
+[tool.setuptools.package-data]
+aiw = ["docs/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::DeprecationWarning"]
+# La suite se lance depuis un clone nu, sans installation editable prealable :
+# `src` entre dans le chemin d'import de pytest lui-meme. Sans cette ligne, la
+# suite n'est executable que par l'interpreteur ou `pip install -e` a ete lance,
+# ce qui la rend injoignable depuis la passerelle -- `command_run` n'accepte
+# qu'un nom de programme, jamais le chemin d'un `.venv`.
+#
+# Reserve a connaitre : les tests passent desormais meme si l'installation
+# editable est cassee. C'est `aiw --version` ou le demarrage du serveur MCP qui
+# revele cette panne-la, pas pytest.
+pythonpath = ["src"]
+# Ni `norecursedirs` redefini, ni `force-exclude = false` : ces deux rustines
+# existaient parce que les sources vivaient dans `.src` et `.tests`, que pytest
+# et ruff sautent par defaut a cause du point initial. Le point n'est plus porte
+# que par `.ai_wrapper/`, une seule fois, et ce fichier vit **dedans** : d'ici,
+# `src` et `tests` sont des dossiers ordinaires. Les deux reglages n'ont plus
+# d'objet, et les retirer supprime la classe de panne qu'ils compensaient.
+
+[tool.ruff]
+# 110 plutot que 100 : les declarations d'outils MCP sont des lignes
+# `Annotated[type, Field(description=...)]` que couper nuirait a la lecture.
+line-length = 110
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# `find_python.py` tourne **avant** l'installation, avec l'interpreteur d'amorce
+# que la machine offre -- parfois un Python 3.6 d'entreprise. Ses `%`-format,
+# son `-*- coding -*-` et son garde `sys.version_info < (3, 3)` sont
+# deliberes : ce sont les seules formes qui marchent sous un interprete que le
+# reste du depot n'a pas le droit de supposer. Les moderniser (UP*) le
+# casserait la ou il sert. Le regrouper ici plutot que d'emailler le fichier de
+# `# noqa` le dit une fois, au bon endroit.
+#
+# Ces alertes etaient invisibles tant que les sources vivaient dans `.scripts`,
+# que ruff sautait ; le passage sous `scripts/` les revele. C'est une dette
+# identifiee, pas un oubli -- le fond du fichier n'a pas ete touche par le
+# renommage.
+"scripts/find_python.py" = ["UP", "B904"]

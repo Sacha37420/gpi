@@ -1,0 +1,187 @@
+<!-- Sélection en haut (composant réutilisable) -->
+<app-group-kind-selector 
+    (selectionReady)="onSelectionReady($event)"
+    (groupChanged)="onGroupChanged($event)"
+    (kindChanged)="onKindChanged($event)"
+    (filtersChanged)="onFiltersChanged()">
+</app-group-kind-selector>
+
+<!-- Flexbox principal : filtres à gauche, graphique à droite -->
+<div class="filter-container">
+    <div class="filter-sidepanel">
+        <!--
+            La page n'avait AUCUN état de chargement : jusqu'à l'arrivée des
+            colonnes, elle montrait un cadre vide, sans rien dire — et rien ne
+            distinguait « en cours » de « ce groupe n'a pas de champ ».
+        -->
+        <div class="ui-state" *ngIf="isLoadingColumns" aria-live="polite">
+            <div class="ui-spinner" aria-hidden="true"></div>
+            <span>Chargement des champs du parc…</span>
+        </div>
+
+        <p class="ui-state ui-state--empty"
+           *ngIf="!isLoadingColumns && datas['inputs'].length === 0">
+            Aucun champ filtrable pour ce parc de travail.
+        </p>
+
+        <!-- Toggle enregistrements potentiels -->
+        <div class="filter-with-pot">
+            <label class="filter-with-pot-label">
+                <input type="checkbox"
+                       [(ngModel)]="filterService.with_pot"
+                       (change)="onFiltersChanged()" />
+                Inclure les enregistrements potentiels
+            </label>
+        </div>
+
+        <div *ngFor="let inp of this.datas['inputs']; let i=index">
+            <fieldset *ngIf="inp['type']!='float'" class="filter-fieldset">
+                <legend>{{inp["name"]}}</legend>
+                <div *ngIf="inp['type']=='str'" style="display:flex;align-items:center;gap:8px;">
+                          <input [type]="strSamplingState[inp['name']] ? 'button' : 'text'"
+                              [value]="strSamplingState[inp['name']] ? 'échantillonnage en cours...' : getInputValue(inp['name'])"
+                              (blur)="!strSamplingState[inp['name']] && change_str_input($event,inp['name'])"
+                              [readonly]="strSamplingState[inp['name']]"
+                              [placeholder]="strSamplingState[inp['name']] ? '' : ''" />
+                          <!-- Était stylé uniquement par un `style=` en ligne :
+                               ni fond, ni liseré, ni anneau de focus — rien
+                               n'en faisait une commande. -->
+                          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="onEschStr(i)">échantillonner</button>
+                </div>
+                <ng-container *ngIf="inp['type']!='str'">
+                    <div style="margin-bottom:8px;">
+                        <button type="button"
+                                class="ui-btn ui-btn--secondary ui-btn--sm"
+                                (click)="invertSelection(inp['name'], inp['type'])"
+                                title="Inverser la sélection">
+                            <span aria-hidden="true">⇄</span> Inverser la sélection
+                        </button>
+                    </div>
+                    <ng-container *ngIf="inp['type'].includes('\\'); else slashType">
+                        <div style="display:flex" *ngFor="let val of inp['type'].split('\\')">
+                            <input type="checkbox"
+                                         [checked]="getCheckboxState(inp['name'], val)"
+                                         (change)="change_check_input($event,val,inp['name'])" />
+                            <label>{{val}}</label>
+                        </div>
+                    </ng-container>
+                    <ng-template #slashType>
+                        <div style="display:flex" *ngFor="let val of inp['type'].split('/')">
+                            <input type="checkbox"
+                                         [checked]="getCheckboxState(inp['name'], val)"
+                                         (change)="change_check_input($event,val,inp['name'])" />
+                            <label>{{val}}</label>
+                        </div>
+                    </ng-template>
+                </ng-container>
+            </fieldset>
+        </div>
+    </div>
+    <div class="filter-main">
+        <!-- Sélection du mode d'affichage -->
+        <!--
+            Contrôle segmenté : le mode retenu est porté par `aria-pressed`, et
+            le rendu en découle (`_buttons.scss`). Le rendu visuel et l'état
+            annoncé ne peuvent donc plus diverger — là où `[class.active]`
+            n'était qu'un fond, invisible en niveaux de gris et muet pour un
+            lecteur d'écran.
+        -->
+        <div class="ui-segmented view-mode-toggle" role="group" aria-label="Mode d'affichage">
+            <button type="button"
+                    class="ui-btn ui-btn--secondary ui-btn--sm"
+                    [attr.aria-pressed]="viewMode === 'graph'"
+                    (click)="switchToGraphMode()">
+                Graphique XY
+            </button>
+            <button type="button"
+                    class="ui-btn ui-btn--secondary ui-btn--sm"
+                    [attr.aria-pressed]="viewMode === 'numfilter'"
+                    (click)="switchToNumFilterMode()">
+                Filtres numériques
+            </button>
+        </div>
+
+        <!-- Mode graphique -->
+        <ng-container *ngIf="viewMode === 'graph'">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ordonnées</th>
+                        <th>Absices</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <select class="axis-select" [(ngModel)]="y" (change)="sety($event)">
+                                <option *ngFor="let poty of ylist" [value]="poty">{{poty}}</option>
+                            </select>
+                        </td>
+                        <td>
+                            <select class="axis-select" [(ngModel)]="x" (change)="setx($event)">
+                                <option *ngFor="let potx of xlist" [value]="potx">{{potx}}</option>
+                            </select>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div id="densitychart" class="densitychart"></div>
+        </ng-container>
+
+        <!-- Mode filtres numériques -->
+        <div *ngIf="viewMode === 'numfilter'" class="num-filter-panel">
+            <p *ngIf="numericFields.length === 0" class="no-fields-msg">Aucun champ numérique disponible.</p>
+            <table *ngIf="numericFields.length > 0" class="num-filter-table">
+                <thead>
+                    <tr>
+                        <th>Champ</th>
+                        <th>Min</th>
+                        <th>Max</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let field of numericFields"
+                        [class.num-filter-row-active]="hasNumFilter(field.name)">
+                        <td class="num-filter-name">
+                            <span class="field-badge"
+                                  [class.badge-input]="field.source === 'input'"
+                                  [class.badge-calc]="field.source === 'calculated'">
+                                {{ field.source === 'input' ? 'Entrée' : 'Calculé' }}
+                            </span>
+                            {{ field.name }}
+                        </td>
+                        <td>
+                            <input type="number"
+                                   [(ngModel)]="numFilterInputs[field.name].min"
+                                   (change)="onNumFilterChange(field.name)"
+                                   placeholder="Min"
+                                   class="num-filter-input" />
+                        </td>
+                        <td>
+                            <input type="number"
+                                   [(ngModel)]="numFilterInputs[field.name].max"
+                                   (change)="onNumFilterChange(field.name)"
+                                   placeholder="Max"
+                                   class="num-filter-input" />
+                        </td>
+                        <td>
+                            <!-- Icône seule : elle n'avait qu'un `title`, que la
+                                 navigation clavier n'annonce pas de façon
+                                 fiable. Le rouge est ici à sa place — c'est
+                                 bien une suppression. -->
+                            <button *ngIf="hasNumFilter(field.name)"
+                                    type="button"
+                                    class="ui-btn ui-btn--icon ui-btn--danger"
+                                    [attr.aria-label]="'Supprimer le filtre sur ' + field.name"
+                                    (click)="clearNumFilter(field.name)">
+                                <span aria-hidden="true">✕</span>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

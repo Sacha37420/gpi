@@ -1,0 +1,339 @@
+/* =========================================================================
+   Visualiseur de formules — géométrie locale
+   =========================================================================
+
+   Ce fichier ne crée AUCUNE notion de style : il ne fait que poser la
+   géométrie propre à un arbre (liserés de guidage, indentation, numérotation
+   d'une liste de concaténation, tableau de catalogue) que le socle n'a pas à
+   connaître. Tout ce qui est couleur, espacement, rayon, graisse et taille
+   vient des jetons `--app-*` / `--p-*` : **zéro couleur littérale**, c'est ce
+   qui fait fonctionner le mode sombre sans une ligne de plus.
+
+   Il est déclaré par les trois composants de l'écran (page, nœud, catalogue)
+   parce que l'encapsulation Angular est par composant : un style posé sur la
+   page n'atteint pas le gabarit du nœud. Le CSS est donc émis trois fois, ce
+   qui coûte quelques centaines d'octets et évite tout `::ng-deep`.
+
+   Rappel : `1rem = 14px` (cerema-layout pose `html { font-size: 14px }`).
+   Les largeurs en `rem` ci-dessous sont écrites en connaissance de cette
+   racine.
+   ========================================================================= */
+
+/* ---- Disposition : la liste à gauche, l'arbre à droite ------------------ */
+
+.fv-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-4);
+    align-items: flex-start;
+}
+
+.fv-aside {
+    /* 22rem ≈ 308px : la largeur du panneau de sélection d'indicateur. */
+    flex: 0 0 22rem;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.fv-main {
+    /* `min-width: 0` laisse le défilement horizontal à l'arbre plutôt que de
+       pousser toute la page. */
+    flex: 1 1 24rem;
+    min-width: 0;
+}
+
+/* ---- Champs natifs ------------------------------------------------------
+   Le socle n'a pas (encore) de primitive de champ : les 395 `<input>` bruts
+   du dépôt attendent `p-table`/PrimeNG. En attendant, un seul rendu ici,
+   entièrement piloté par les jetons, plutôt qu'un `border-gray-300` figé. */
+
+.fv-field {
+    width: 100%;
+    min-height: 2.2857rem; /* 32px — plancher de cible tactile */
+    padding: var(--app-space-1) var(--app-space-2);
+    font-family: var(--app-font-family);
+    font-size: var(--app-text-sm);
+    color: var(--p-text-color);
+    background: var(--p-content-background);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-sm);
+}
+
+/* Dans une barre d'outils, le champ ne prend pas toute la largeur : il garde
+   une largeur lisible et laisse la place aux voisins. */
+.fv-field--inline {
+    width: auto;
+    min-width: 14rem;
+}
+
+.fv-label {
+    display: block;
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-semibold);
+    color: var(--p-text-muted-color);
+}
+
+.fv-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2);
+    min-width: 0;
+}
+
+.fv-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+    align-items: center;
+}
+
+/* ---- Liste d'indicateurs ----------------------------------------------- */
+
+.fv-picklist {
+    max-height: 28rem; /* ≈ 392px */
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-sm);
+}
+
+.fv-picklist > li + li {
+    border-top: 1px solid var(--app-neutral-border);
+}
+
+.fv-pick {
+    display: block;
+    width: 100%;
+    padding: var(--app-space-2);
+    font: inherit;
+    font-size: var(--app-text-sm);
+    color: var(--p-text-color);
+    text-align: left;
+    background: transparent;
+    /* Un liseré transparent au repos : l'état sélectionné le colore sans
+       déplacer le texte d'un pixel. */
+    border: 0;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+}
+
+.fv-pick:hover {
+    background: var(--p-content-hover-background);
+}
+
+/* L'état sélectionné cumule fond, liseré et graisse : lisible en niveaux de
+   gris, et déjà annoncé par `aria-pressed`. */
+.fv-pick[aria-pressed='true'] {
+    font-weight: var(--app-weight-semibold);
+    background: var(--p-highlight-background);
+    border-left-color: var(--p-primary-color);
+}
+
+.fv-pick__meta {
+    display: block;
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color);
+}
+
+/* ---- L'arbre ------------------------------------------------------------ */
+
+.fv-tree {
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-xs);
+    line-height: var(--app-leading-normal);
+    overflow-x: auto;
+}
+
+.fv-node {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1);
+    align-items: baseline;
+}
+
+/* Une branche dépliée : indentation + liseré de guidage. */
+.fv-branch {
+    margin-top: var(--app-space-1);
+    margin-left: var(--app-space-3);
+    padding-left: var(--app-space-2);
+    border-left: 2px solid var(--app-neutral-border);
+}
+
+/* Les deux branches d'un SI : même géométrie, qu'elles soient marquées ou non,
+   pour que le marquage n'en déplace aucune. */
+.fv-choix {
+    padding-left: var(--app-space-2);
+    border-left: 2px solid transparent;
+}
+
+.fv-branch--prise {
+    border-left-color: var(--app-success-color);
+}
+
+/* Branche que le calcul n'a pas prise : liseré en pointillés ET texte
+   dégradé ET le mot « branche non prise » dans l'en-tête. Trois porteurs, pas
+   une teinte. */
+.fv-branch--ecartee {
+    color: var(--p-text-muted-color);
+    border-left-color: var(--app-neutral-border);
+    border-left-style: dashed;
+}
+
+.fv-toggle {
+    display: inline-flex;
+    gap: var(--app-space-1);
+    align-items: baseline;
+    padding: 0 var(--app-space-1);
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: var(--app-radius-sm);
+    cursor: pointer;
+}
+
+.fv-toggle:hover {
+    background: var(--p-content-hover-background);
+}
+
+.fv-keyword {
+    font-weight: var(--app-weight-semibold);
+    color: var(--p-text-color);
+}
+
+.fv-op {
+    font-weight: var(--app-weight-semibold);
+    color: var(--p-text-muted-color);
+}
+
+.fv-constant,
+.fv-muted {
+    color: var(--p-text-muted-color);
+}
+
+.fv-ellipsis {
+    font-style: italic;
+    color: var(--p-text-muted-color);
+}
+
+/* Liste numérotée d'une concaténation aplatie. Les numéros sont écrits en
+   clair plutôt que posés par `list-style` : la préflight Tailwind retire les
+   puces, et un ordinal qui disparaît à l'impression ne sert à rien. */
+.fv-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fv-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1);
+    align-items: baseline;
+}
+
+.fv-num {
+    flex: none;
+    min-width: 2.5em;
+    font-variant-numeric: tabular-nums;
+    color: var(--p-text-muted-color);
+    text-align: right;
+}
+
+/* La conséquence d'un signe, écrite en clair sous le nœud. Jamais une
+   infobulle : une information nécessaire ne se survole pas. */
+.fv-consequence {
+    max-width: 68ch;
+    margin: 0;
+    font-family: var(--app-font-family);
+    font-size: var(--app-text-xs);
+    color: var(--app-warn-text);
+}
+
+.fv-consequence--danger {
+    color: var(--app-danger-text);
+}
+
+.fv-reason {
+    max-width: 68ch;
+    font-family: var(--app-font-family);
+    font-size: var(--app-text-xs);
+    font-style: italic;
+    color: var(--p-text-muted-color);
+}
+
+/* ---- Catalogues et texte régénéré -------------------------------------- */
+
+.fv-scroll {
+    max-height: 30rem;
+    overflow: auto;
+}
+
+.fv-table {
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-xs);
+    border-collapse: collapse;
+}
+
+.fv-table th,
+.fv-table td {
+    padding: var(--app-space-1) var(--app-space-2);
+    text-align: left;
+    vertical-align: top;
+    border: 1px solid var(--app-neutral-border);
+}
+
+.fv-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: var(--app-z-sticky);
+    font-weight: var(--app-weight-semibold);
+    background: var(--app-neutral-subtle);
+}
+
+.fv-table tbody th {
+    font-weight: var(--app-weight-normal);
+    color: var(--p-text-muted-color);
+    background: var(--app-neutral-subtle);
+}
+
+.fv-code {
+    max-width: 100%;
+    margin: 0;
+    padding: var(--app-space-2) var(--app-space-3);
+    overflow-x: auto;
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-xs);
+    color: var(--p-text-color);
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: var(--app-neutral-subtle);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-sm);
+}
+
+/* ---- Légende ----------------------------------------------------------- */
+
+.fv-legend {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--app-space-2) var(--app-space-3);
+    margin: 0;
+    font-size: var(--app-text-xs);
+}
+
+.fv-legend dt {
+    margin: 0;
+}
+
+.fv-legend dd {
+    margin: 0;
+    color: var(--p-text-muted-color);
+}

@@ -1,0 +1,208 @@
+<div class="home">
+    <header class="home__hero">
+        <span class="home__badge">POC · v{{ version }}</span>
+        <h1 class="home__title">{{ nomApplication() }}</h1>
+
+        <!--
+            Une ligne par module retenu. Avec un seul module, c'est exactement
+            la baseline d'autrefois ; avec plusieurs, il n'y a aucune phrase à
+            composer — chaque module dit la sienne, et rien n'est inventé.
+        -->
+        <p class="home__tagline" *ngFor="let module of modulesRetenus(); trackBy: parCle">
+            <i [ngClass]="module.icon" aria-hidden="true"></i>
+            {{ module.baseline }}
+        </p>
+
+        <p class="home__subtitle" *ngIf="modulesRetenus().length === 0">
+            Aucun module retenu : choisissez ci-dessous ce que votre application doit porter.
+        </p>
+
+        <!--
+            Navigation véritable : cela reste un <a>. Le niveau d'action vient
+            du socle (`ui-btn--primary`) ; `home__cta` ne garde que ce que le
+            socle ne dit pas — l'air sous les baselines et la générosité de la
+            cible, un appel à l'action de une-de-page n'ayant pas la densité
+            d'un bouton de ligne de tableau.
+        -->
+        <a class="ui-btn ui-btn--primary home__cta" [routerLink]="cibleApplication()">Accéder à l'application</a>
+    </header>
+
+    <section class="home__sections">
+        <h2 class="home__sections-title">Mes sections</h2>
+        <p class="home__sections-desc">
+            Choisissez les sections à afficher dans le menu latéral de l'application.
+            Elles donnent aussi son nom à l'application et commandent ce que cette
+            page présente. L'accueil figure toujours au menu, et la section Admin
+            n'apparaît que pour les administrateurs. Ce choix est enregistré dans ce
+            navigateur et reste modifiable depuis cette page.
+        </p>
+
+        <div class="home__sections-grid">
+            <button
+                *ngFor="let section of sectionsOptionnelles()"
+                type="button"
+                class="home__section"
+                [class.home__section--active]="estActive(section.key)"
+                [attr.aria-pressed]="estActive(section.key)"
+                (click)="basculer(section.key)"
+            >
+                <i
+                    class="home__section-state"
+                    [ngClass]="estActive(section.key) ? 'pi pi-check-circle' : 'pi pi-circle'"
+                    aria-hidden="true"
+                ></i>
+                <span class="home__section-body">
+                    <span class="home__section-label">
+                        <i [ngClass]="section.icon" aria-hidden="true"></i>
+                        {{ section.label }}
+                    </span>
+                    <span class="home__section-desc">{{ section.description }}</span>
+                </span>
+            </button>
+        </div>
+
+        <p class="home__sections-empty" *ngIf="sectionsActives().length === 0">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            Aucune section retenue : le menu latéral n'affichera que l'accueil.
+        </p>
+    </section>
+
+    <!--
+        Un bloc par module retenu, dans l'ordre du menu : ses raccourcis, puis
+        ce qu'il fait. Un module décoché n'a pas de bloc du tout — ni carte, ni
+        texte — plutôt qu'un bloc grisé : la page d'accueil montre l'application
+        telle qu'elle est montée, et non ce qu'elle pourrait être.
+    -->
+    <section class="home__module" *ngFor="let module of modulesRetenus(); trackBy: parCle">
+        <!--
+            Le titre du bloc reste dans le document même quand il ne s'affiche
+            pas (un seul module : le grand titre le nomme déjà), pour que
+            l'ossature des titres tienne pour un lecteur d'écran : h1 → h2 → h3.
+        -->
+        <header
+            class="home__module-head"
+            [class.home__module-head--invisible]="!plusieursModules()"
+        >
+            <i class="home__module-icon" [ngClass]="module.icon" aria-hidden="true"></i>
+            <h2 class="home__module-name">{{ module.nom }}</h2>
+        </header>
+
+        <div class="home__cards">
+            <a
+                *ngFor="let card of module.raccourcis; trackBy: parLien"
+                class="home__card"
+                [routerLink]="card.routerLink"
+            >
+                <i class="home__card-icon" [ngClass]="card.icon" aria-hidden="true"></i>
+                <h3 class="home__card-title">{{ card.title }}</h3>
+                <p class="home__card-desc">{{ card.description }}</p>
+            </a>
+        </div>
+
+        <ng-container [ngSwitch]="module.key">
+            <!-- ── Bâtiments : la méthode ABCD ─────────────────────────────── -->
+            <div class="home__method" *ngSwitchCase="SECTION.BATIMENTS">
+                <div class="home__method-intro">
+                    <h3 class="home__method-title">La méthode ABCD du Cerema</h3>
+                    <p>
+                        Diagnostiquez votre parc bâtimentaire, priorisez vos actions et suivez vos
+                        performances face aux aléas climatiques de demain.
+                    </p>
+                    <p>
+                        Construite par le <strong>Cerema</strong>, la méthode <strong>ABCD</strong>
+                        (<em>Adaptation des Bâtiments au Climat de Demain</em>) permet aux collectivités,
+                        à toutes les échelles, de bâtir une stratégie d'adaptation qui s'appuie sur un
+                        diagnostic complet de leur parc immobilier et priorise les actions à mener.
+                    </p>
+                    <p>
+                        Elle vient compléter les schémas directeurs énergie-carbone classiques en intégrant
+                        les enjeux d'adaptation au changement climatique, souvent absents de ces réflexions —
+                        une source de mal-adaptation et de risque accru d'inconfort pour les usagers dans les
+                        décennies à venir.
+                    </p>
+                </div>
+
+                <div class="home__hazards">
+                    <h4 class="home__hazards-title">7 aléas climatiques évalués</h4>
+                    <div class="home__hazards-grid">
+                        <div class="home__hazard" *ngFor="let hazard of hazards">
+                            <i class="home__hazard-icon" [ngClass]="hazard.icon" aria-hidden="true"></i>
+                            <span>{{ hazard.label }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="home__approach">
+                    <div class="home__approach-item">
+                        <span class="home__approach-value">5</span>
+                        <span class="home__approach-label">critères de risque évalués par aléa</span>
+                    </div>
+                    <div class="home__approach-item">
+                        <span class="home__approach-value">3</span>
+                        <span class="home__approach-label">niveaux de la TRACC : +2°C (2030), +2,7°C (2050), +4°C (2100)</span>
+                    </div>
+                    <div class="home__approach-item">
+                        <span class="home__approach-value">1</span>
+                        <span class="home__approach-label">plan d'actions priorisé et un outil de suivi</span>
+                    </div>
+                </div>
+
+                <a class="ui-link home__method-link" href="https://www.cerema.fr/fr/projets/plan-adaptation-batiments-au-climat-deregle-abcd" target="_blank" rel="noopener">
+                    En savoir plus sur cerema.fr
+                    <i class="pi pi-arrow-up-right" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <!-- ── Performances réelles ────────────────────────────────────── -->
+            <div class="home__method" *ngSwitchCase="SECTION.PERFORMANCES_REELLES">
+                <div class="home__method-intro">
+                    <h3 class="home__method-title">Ce que lit le module Performances réelles</h3>
+                    <p>
+                        Les relevés des compteurs et des capteurs d'environnement sont importés, puis
+                        <strong>contrôlés</strong> type par type — électricité, chauffage, froid,
+                        température, degrés-jours — avant toute analyse : un relevé manquant, aberrant
+                        ou en double se voit là, et non dans un résultat.
+                    </p>
+                    <p>
+                        L'analyse de performance confronte ensuite la consommation à la rigueur de
+                        l'année. Un modèle est ajusté sur des années de référence, sur les
+                        <strong>degrés-jours de chauffage</strong> (DJU), ceux de
+                        <strong>climatisation</strong> (DJF), les deux, ou aucun des deux selon ce que
+                        les relevés montrent — l'écart entre le relevé et ce théorique est ce qui se lit.
+                    </p>
+                </div>
+
+                <a class="ui-link home__method-link" routerLink="/app/real-performances/help">
+                    Lire l'aide du module
+                    <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <!-- ── Bilan thermique ─────────────────────────────────────────── -->
+            <div class="home__method" *ngSwitchCase="SECTION.BILAN_THERMIQUE">
+                <div class="home__method-intro">
+                    <h3 class="home__method-title">Ce que simule le module Bilan thermique</h3>
+                    <p>
+                        Heure par heure sur une année, le comportement thermique d'<strong>un</strong>
+                        bâtiment du parc dans son environnement réel : bâtiments voisins, arbres et
+                        relief qui lui masquent le soleil. Le parcours tient en quatre étapes —
+                        Environnement, Bâtiment, Météo, Calcul — et la page Parc rejoue la chaîne sur
+                        l'ensemble du groupe.
+                    </p>
+                    <p>
+                        Il rend des <strong>besoins</strong> de chaud et de froid, et non des
+                        consommations : l'énergie à apporter à l'air intérieur, ou à lui retirer, pour
+                        le maintenir entre les consignes — sans rendement de production ni usage
+                        annexe. S'y ajoutent les heures de surchauffe et, paroi par paroi, où la
+                        chaleur sort en hiver et entre en été.
+                    </p>
+                </div>
+
+                <a class="ui-link home__method-link" routerLink="/app/thermal-balance/help">
+                    Lire l'aide du module
+                    <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </ng-container>
+    </section>
+</div>

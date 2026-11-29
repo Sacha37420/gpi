@@ -1,0 +1,62 @@
+<div class="dpe-tertiaire-container">
+    <div class="header">
+        <h1>Données DPE Tertiaire</h1>
+        <div class="site-info" *ngIf="siteId">
+            <span><strong>Site ID:</strong> {{siteId}}</span>
+            <span><strong>Groupe ID:</strong> {{groupId}}</span>
+        </div>
+    </div>
+
+    <!-- Message de chargement. Le rotateur vient du socle (`.ui-spinner`) :
+         `.loading-message` ne garde que la carte blanche qui l'entoure. -->
+    <div *ngIf="loading" class="loading-message ui-state">
+        <div class="ui-spinner"></div>
+        <p>Chargement des données DPE en cours...</p>
+    </div>
+
+    <!-- Message d'erreur -->
+    <div *ngIf="error && !loading" class="error-message">
+        <span class="error-icon">⚠️</span>
+        <p>{{error}}</p>
+    </div>
+
+    <!-- Tableau des données DPE (transposé) -->
+    <div *ngIf="!loading && !error && dpeData.length > 0" class="dpe-table-container">
+        <div class="table-info">
+            <p><strong>{{dpeData.length}}</strong> résultat(s) trouvé(s)</p>
+        </div>
+        
+        <div class="table-wrapper">
+            <table class="dpe-table">
+                <thead>
+                    <tr>
+                        <th>Propriété</th>
+                        <th *ngFor="let item of getDisplayedDpeData(); let i = index"
+                            [class]="getColumnColorClass(i)">
+                            Résultat {{i + 1}}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let column of getAvailableColumns()" 
+                        [class.odd-row]="getAvailableColumns().indexOf(column) % 2 === 1">
+                        <td class="property-name" [attr.title]="getColumnDisplayName(column)">
+                            <strong>{{getColumnDisplayName(column)}}</strong>
+                        </td>
+                        <td *ngFor="let item of getDisplayedDpeData(); let i = index" 
+                            [attr.title]="formatValue(item[column])"
+                            [class]="getColumnColorClass(i)">
+                            {{formatValue(item[column])}}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Message si aucune donnée -->
+    <div *ngIf="!loading && !error && dpeData.length === 0" class="no-data-message">
+        <span class="info-icon">ℹ️</span>
+        <p>Aucune donnée DPE trouvée pour ce site</p>
+    </div>
+</div>

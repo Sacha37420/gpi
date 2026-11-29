@@ -1,0 +1,1 @@
+"""Endpoints des agents latéraux."""

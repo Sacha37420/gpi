@@ -1,0 +1,117 @@
+<div class="p-4 max-w-3xl text-sm">
+  <h2 class="text-xl font-bold mb-1">Admin — Réglages du Bilan thermique</h2>
+  <p class="text-gray-600 mb-4">
+    Ces réglages s'appliquent à <strong>tous les groupes et tous les utilisateurs</strong>. Ils sont lus au
+    moment d'agir : une configuration de bâtiment (raffinement de maille) et un calcul les consultent à chaque
+    fois, la page Bâtiment affiche la borne en vigueur.
+  </p>
+
+  <div *ngIf="error" class="text-red-500 text-sm mb-2 whitespace-pre-line">{{ error }}</div>
+  <div *ngIf="message" class="text-green-700 text-sm mb-2">{{ message }}</div>
+  <div *ngIf="loading" class="text-gray-400 text-xs mb-2">Chargement…</div>
+
+  <section *ngIf="settings as s" class="border border-gray-200 rounded p-3 mb-4">
+    <div class="font-semibold mb-2">Plafond de triangles d'un bâtiment</div>
+    <div class="flex flex-wrap items-end gap-3 mb-2">
+      <label class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-gray-700">
+          Plafond ({{ s.max_triangles_min }} à {{ s.max_triangles_ceiling }})
+        </span>
+        <input type="number" step="1000" [min]="s.max_triangles_min" [max]="s.max_triangles_ceiling"
+               [(ngModel)]="value" class="p-inputtext text-sm w-36" [disabled]="busy || !canWrite" />
+      </label>
+      <button type="button" class="ui-btn ui-btn--primary" (click)="save()"
+              [disabled]="busy || !dirty || !canWrite">Enregistrer</button>
+      <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="restoreDefault()"
+              [disabled]="busy || !canWrite || value === defaultValue">
+        Revenir à la valeur par défaut ({{ defaultValue }})
+      </button>
+    </div>
+    <div class="text-xs text-gray-500 mb-2">
+      <span *ngIf="s.is_overridden">
+        Réglé à {{ s.max_triangles }}<span *ngIf="s.updated_by"> par {{ s.updated_by }}</span><span
+        *ngIf="s.updated_at"> le {{ s.updated_at | date:'dd/MM/yyyy HH:mm' }}</span>.
+      </span>
+      <span *ngIf="!s.is_overridden">Aucun réglage enregistré : la valeur par défaut ({{ defaultValue }}) s'applique.</span>
+      <span *ngIf="!canWrite" class="text-orange-700"> Lecture seule : rôle ADMIN requis pour modifier.</span>
+    </div>
+    <ul class="list-disc ml-5 space-y-1 text-xs text-gray-600">
+      <li><strong>Ce que le plafond protège</strong> : le calcul tourne dans le serveur de l'application
+        (1 CPU, ~1 Gio). Mesuré sur une année : 1 630 triangles ≈ 25 s et 262 Mo ; 68 000 triangles (vitrages
+        maillés à 0,2 m) ≈ 13 min et 1,1 Go — <strong>au-delà de la mémoire du pod</strong>. Coût et mémoire
+        croissent avec le nombre de nœuds de calcul : dans ce pod, ne réglez pas au-delà d'environ 40 000
+        triangles ; 100 000 ou 200 000 demandent une plateforme dimensionnée en conséquence (plusieurs Go,
+        20 à 40 min par calcul).</li>
+      <li><strong>Abaisser ne casse rien d'existant</strong> : une enveloppe déjà configurée au-delà n'est pas
+        touchée ; son prochain calcul est refusé avec le compte de triangles, et l'utilisateur réduit sa
+        maille.</li>
+      <li><strong>{{ s.max_triangles_ceiling }} ne se dépasse pas ici</strong> : c'est le plafond de
+        l'architecture (géométrie et ombrage plafonnés au même nombre). Dans le haut de la plage, l'ombrage
+        stocké en JSON et le maillage envoyé au navigateur deviennent lourds : à vérifier avant usage.</li>
+    </ul>
+  </section>
+
+  <!-- Lot 13 (D26) : grille d'ombrage -->
+  <section *ngIf="settings as s" class="border border-gray-200 rounded p-3 mb-4">
+    <div class="font-semibold mb-2">Grille d'ombrage</div>
+    <div class="flex flex-wrap items-end gap-3 mb-2">
+      <label class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-gray-700">Pas en azimut et en élévation</span>
+        <select [(ngModel)]="gridStep" class="p-inputtext text-sm" [disabled]="busy || !canWrite">
+          <option *ngFor="let step of s.shadow_grid_steps ?? [15, 10, 5, 2.5]" [ngValue]="step">{{ step }}°</option>
+        </select>
+      </label>
+      <button type="button" class="ui-btn ui-btn--primary" (click)="saveGrid()"
+              [disabled]="busy || !gridDirty || !canWrite">Enregistrer la grille</button>
+    </div>
+    <ul class="list-disc ml-5 space-y-1 text-xs text-gray-600">
+      <li>La visibilité du soleil de chaque triangle est calculée une fois, sur une grille de positions du soleil,
+        puis lue heure par heure par interpolation entre les quatre positions voisines. Seules les positions que
+        le soleil visite à la latitude de l'étude sont calculées (environ la moitié de la grille).</li>
+      <li>Un pas fin suit mieux l'ombre d'une casquette, qui dépend de la hauteur du soleil, mais multiplie la
+        durée de l'ombrage : 15° → 5° en compte 9 fois plus, 2,5° 36 fois plus. Défaut :
+        {{ s.shadow_grid_step_default ?? 15 }}°. Le pas à retenir se mesure (lot 13 : erreur sous 2 % sur le
+        solaire transmis derrière une casquette) — à n'abaisser qu'après cette mesure.</li>
+      <li>Un changement s'applique au prochain calcul de chaque étude, qui refait son ombrage.</li>
+    </ul>
+  </section>
+
+  <!-- Lot 12 (D31) : seuils de classement en appendice -->
+  <section *ngIf="settings as s" class="border border-gray-200 rounded p-3 mb-4">
+    <div class="font-semibold mb-2">Parties classées hors du volume chauffé (appendices)</div>
+    <div class="flex flex-wrap items-end gap-3 mb-2">
+      <label class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-gray-700">
+          Élément mince e_min, m ({{ s.thin_e_min_bounds?.[0] ?? 0.3 }} à {{ s.thin_e_min_bounds?.[1] ?? 2 }})
+        </span>
+        <input type="number" step="0.1" [min]="s.thin_e_min_bounds?.[0] ?? 0.3" [max]="s.thin_e_min_bounds?.[1] ?? 2"
+               [(ngModel)]="eMin" class="p-inputtext text-sm w-28" [disabled]="busy || !canWrite" />
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-gray-700">
+          Partie basse h_min, m ({{ s.thin_h_min_bounds?.[0] ?? 1 }} à {{ s.thin_h_min_bounds?.[1] ?? 2.5 }})
+        </span>
+        <input type="number" step="0.1" [min]="s.thin_h_min_bounds?.[0] ?? 1" [max]="s.thin_h_min_bounds?.[1] ?? 2.5"
+               [(ngModel)]="hMin" class="p-inputtext text-sm w-28" [disabled]="busy || !canWrite" />
+      </label>
+      <button type="button" class="ui-btn ui-btn--primary" (click)="saveThin()"
+              [disabled]="busy || !thinDirty || !canWrite">Enregistrer les seuils</button>
+      <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="restoreThinDefaults()"
+              [disabled]="busy || !canWrite">
+        Valeurs par défaut ({{ s.thin_e_min_default ?? 1 }} m, {{ s.thin_h_min_default ?? 1.8 }} m)
+      </button>
+    </div>
+    <ul class="list-disc ml-5 space-y-1 text-xs text-gray-600">
+      <li><strong>e_min</strong> : sous cette distance entre deux faces opposées (mur de clôture, refend
+        saillant, acrotère pris dans l'emprise), aucun espace intérieur ne tient. La partie est classée
+        d'office en appendice : elle ombre et chauffe, sans échanger avec l'air intérieur.</li>
+      <li><strong>h_min</strong> : une partie posée au sol plus basse que cela (muret, annexe très basse,
+        dans un bâtiment fusionné) n'est pas habitable — classée de même.</li>
+      <li><strong>Jamais silencieux</strong> : chaque partie classée est listée et colorée à la page Bâtiment,
+        où l'utilisateur peut la rendre au volume chauffé. Classer à tort fait disparaître une déperdition :
+        si les faux positifs sont fréquents (aile étroite réelle, local technique bas), c'est le seuil qu'on
+        ajuste. Un changement s'applique à la prochaine validation de chaque bâtiment, pas aux bâtiments
+        déjà validés.</li>
+    </ul>
+  </section>
+</div>

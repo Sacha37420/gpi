@@ -1,0 +1,267 @@
+<!--
+  Le document. Un seul nœud racine `.rapport`, et une `<section>` par section
+  rendue, portant son identifiant : c'est par lui que le sommaire ancre et que
+  l'export rastérisera section par section (lot 7), au lieu de trancher une
+  image unique à l'aveugle.
+-->
+<div class="rapport">
+
+  <!-- ── Couverture ──────────────────────────────────────────────────────── -->
+  <section class="rapport-couverture" *ngIf="couverture" id="rapport-couverture">
+    <img class="rapport-couverture__image" *ngIf="couverture.image"
+         [src]="couverture.image" alt="">
+    <h1 class="rapport-couverture__titre">{{ couverture.titre }}</h1>
+    <p class="rapport-couverture__sous-titre" *ngIf="couverture.sousTitre">
+      {{ couverture.sousTitre }}
+    </p>
+    <p class="rapport-couverture__parc">
+      {{ nombre(instantane.instantane.populations.parc) }} bâtiments ·
+      instantané du {{ date(instantane.instantane.date) }}
+    </p>
+  </section>
+
+  <!-- ── Sommaire ──────────────────────────────────────────────────────────
+       Une seule liste d'entrées, `entreesDuSommaire`, partagée avec le sommaire
+       du PDF. Deux sommaires construits séparément pour le même document
+       finiraient par ne pas dire la même chose. -->
+  <section class="rapport-sommaire" *ngIf="sommaireVisible" id="rapport-sommaire">
+    <h2>Sommaire</h2>
+    <ol>
+      <li *ngFor="let entree of entreesDuSommaire"
+          [class.rapport-sommaire__fiche]="entree.niveau === 2">
+        <a [href]="'#' + entree.cle">{{ entree.titre }}</a>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ── Les sections ──────────────────────────────────────────────────────
+       Un `ng-container` et non une `<section>` directement : une section de
+       fiches rend une `<section>` de plus PAR BÂTIMENT, à côté de la sienne et
+       non dedans. C'est ce qui permet à l'export de rastériser une fiche à la
+       fois — une carte d'identité est l'unité qu'on ne veut pas voir coupée, et
+       une section qui en porterait huit ferait une image de trente mille pixels
+       de haut, au-delà de ce que les navigateurs savent produire. -->
+  <ng-container *ngFor="let rendue of sections">
+  <section class="rapport-section" [id]="rendue.cle">
+
+    <h2 class="rapport-section__titre" *ngIf="rendue.titre">{{ rendue.titre }}</h2>
+
+    <!-- Pourquoi une section n'a rien à montrer. Un blanc silencieux se lit
+         comme une panne : il vaut mieux une phrase. -->
+    <p class="ui-state ui-state--empty" *ngIf="rendue.manque">{{ rendue.manque }}</p>
+
+    <!-- ── Texte ─────────────────────────────────────────────────────────── -->
+    <div class="rapport-texte" *ngIf="rendue.section.type === 'texte'"
+         [innerHTML]="htmlSur(rendue.contenu)"></div>
+
+    <!-- ── Chapitre et blocs de module : un panneau de tableau de bord ──── -->
+    <ng-container *ngIf="(rendue.section.type === 'chapitre' || rendue.section.type === 'modules')
+                         && rendue.template && rendue.donnees && !rendue.manque">
+      <app-dashboard-panel
+        [template]="rendue.template"
+        [data]="rendue.donnees"
+        [panelId]="rendue.panelId"
+        [groupId]="groupId"
+        [filtrePrincipal]="filtrePrincipal"
+        [filtreSecondaire]="filtreSecondaire">
+      </app-dashboard-panel>
+
+      <!-- Un élément cité qui n'a aucun indicateur sous cette méthode : on
+           l'écrit, plutôt que de laisser un trou dans la grille. -->
+      <p class="rapport-note" *ngIf="rendue.elementsSansParametre.length">
+        Aucun indicateur retenu pour cette méthode sur
+        {{ rendue.elementsSansParametre.length }} élément(s) du tableau de bord.
+      </p>
+
+      <!-- Les grandeurs physiques sans seuils : pas de catégories, et pourquoi. -->
+      <p class="rapport-note" *ngFor="let sans of rendue.sansCategories">
+        <strong>{{ sans.nom }}</strong> : {{ sans.raison }}
+      </p>
+    </ng-container>
+
+    <!-- ── Synthèse ──────────────────────────────────────────────────────── -->
+    <ng-container *ngIf="rendue.section.type === 'synthese' && croisement && !rendue.manque">
+
+      <!-- Le classement répond à « lesquels » ; il vient donc d'abord. -->
+      <div class="rapport-bloc" *ngIf="montre(rendue, 'classement')">
+        <h3>Les bâtiments les plus critiques</h3>
+        <table class="rapport-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Bâtiment</th><th>Sévérité</th><th>Complétude</th>
+              <th>Famille</th><th>Ce qui l'explique</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let batiment of classement; let rang = index">
+              <td>{{ rang + 1 }}</td>
+              <td>{{ etiquette(batiment) }}</td>
+              <td>{{ decimal(batiment.severite) }}</td>
+              <td>{{ pourcent(batiment.completude) }}</td>
+              <td>{{ batiment.classe ?? '—' }}</td>
+              <td>{{ motifs(batiment) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="rapport-note" *ngIf="croisement.classement_tronque">
+          Classement plafonné : {{ nombre(croisement.effectif_analyse) }} bâtiments ont
+          été analysés, les plus sévères sont montrés.
+        </p>
+        <p class="rapport-note">
+          La sévérité est la moyenne des classes des indicateurs <em>renseignés</em>,
+          au sens des seuils de chaque méthode. Elle est rendue à côté de la
+          complétude, et non mêlée à elle : un 4,0 sur trois indicateurs sur quinze
+          n'est pas comparable à un 3,6 sur quinze sur quinze.
+        </p>
+      </div>
+
+      <!-- Les familles répondent à « pourquoi pas les mêmes raisons ». -->
+      <div class="rapport-bloc" *ngIf="montre(rendue, 'classes')">
+        <h3>Familles de profils</h3>
+        <p class="ui-state ui-state--empty" *ngIf="!profils.length">
+          {{ croisement.methode_raison || 'Aucun regroupement n\'a eu lieu.' }}
+        </p>
+        <table class="rapport-table" *ngIf="profils.length">
+          <thead>
+            <tr>
+              <th>Famille</th><th>Bâtiments</th><th>Sévérité moyenne</th>
+              <th>Complétude moyenne</th><th>Ce qui la distingue</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let profil of profils">
+              <td>{{ profil.classe }}</td>
+              <td>{{ nombre(profil.effectif) }}</td>
+              <td>{{ decimal(profil.severite_moyenne) }}</td>
+              <td>{{ pourcent(profil.completude_moyenne) }}</td>
+              <td>{{ distinctifs(profil) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="rapport-note" *ngIf="profils.length">
+          Familles numérotées par sévérité croissante. {{ croisement.methode_raison }}
+        </p>
+        <p class="rapport-note" *ngIf="profils.length">
+          Sur des notes fortement corrélées, un regroupement retrouve surtout un axe de
+          sévérité globale : son apport est de nommer des familles, pas de désigner les
+          pires — c'est le classement qui répond à « lesquels ».
+        </p>
+      </div>
+
+      <!-- Ce qui a été écarté, compté et nommé. -->
+      <div class="rapport-bloc" *ngIf="montre(rendue, 'non_analysables')">
+        <h3>Ce qui n'a pas pu être analysé</h3>
+        <p>
+          {{ nombre(croisement.ecartes.aucune_valeur) }} bâtiment(s) sans aucune valeur et
+          {{ nombre(croisement.ecartes.completude) }} trop peu renseigné(s) — seuil de
+          complétude : {{ pourcent(croisement.ecartes.seuil) }}. Les écarter est un parti :
+          un classement qui les retiendrait placerait les bâtiments les moins remplis en
+          tête des bons.
+        </p>
+        <table class="rapport-table" *ngIf="nonAnalysables.length">
+          <thead>
+            <tr><th>Bâtiment</th><th>Complétude</th><th>Indicateurs renseignés</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let ecarte of nonAnalysables">
+              <td>{{ etiquette(ecarte) }}</td>
+              <td>{{ pourcent(ecarte.completude) }}</td>
+              <td>{{ nombre(ecarte.renseignes) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div *ngIf="indicateursEcartes.length">
+          <h4>Indicateurs retirés du croisement</h4>
+          <ul>
+            <li *ngFor="let ecarte of indicateursEcartes">
+              <strong>{{ ecarte.nom }}</strong> : {{ ecarte.raison }}
+            </li>
+          </ul>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ── Fiches des bâtiments critiques ────────────────────────────────── -->
+    <ng-container *ngIf="rendue.section.type === 'fiches' && croisement && !rendue.manque">
+
+      <!-- Le tableau d'abord : il dit POURQUOI ces bâtiments-là, ce qu'une
+           carte d'identité ne dit pas — elle décrit un bâtiment, elle ne le
+           situe pas dans le classement. -->
+      <table class="rapport-table">
+        <thead>
+          <tr>
+            <th>Bâtiment</th><th>Sévérité</th><th>Complétude</th>
+            <th>Ce qui l'explique</th><th>Valeurs substituées</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let batiment of rendue.batiments">
+            <td>{{ etiquette(batiment) }}</td>
+            <td>{{ decimal(batiment.severite) }}</td>
+            <td>{{ pourcent(batiment.completude) }}</td>
+            <td>{{ motifs(batiment) }}</td>
+            <td>
+              <span *ngIf="!batiment.substitues.length">aucune</span>
+              <span *ngIf="batiment.substitues.length">
+                {{ batiment.substitues.length }} indicateur(s) remplacé(s) par la médiane
+                du parc pour le regroupement — jamais pour justifier ce classement
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Les cartes elles-mêmes suivent, chacune dans sa propre `<section>`.
+           Le plan désigne des bâtiments mais aucun gabarit n'a pu être
+           obtenu : le tableau ci-dessus reste, les cartes non. -->
+      <p class="rapport-note" *ngIf="!fiches.gabarit && rendue.batiments.length">
+        Aucun gabarit de carte d'identité n'a pu être employé : les bâtiments sont
+        nommés ci-dessus, mais leurs fiches ne sont pas reproduites.
+      </p>
+    </ng-container>
+
+  </section>
+
+  <!-- ── Une section par fiche ─────────────────────────────────────────────
+       `rendue.batiments` est vide pour toute section qui n'est pas une section
+       de fiches : cette boucle ne produit alors rien.
+
+       `cardIndex` distinct par carte : `IdentityCardComponent` dérive ses
+       conteneurs de graphique de cet index et de l'id de l'élément. Huit fiches
+       partagent le même gabarit, donc les mêmes ids d'éléments : sans index
+       distinct, le radar du premier bâtiment se retrouverait dans les huit —
+       sans erreur, avec des chiffres plausibles.
+
+       Aucun `@defer` ici, et c'est voulu : les vues 3D en portent un, à
+       l'intérieur de la carte, déclenché par `when <le maillage est là>`. Un
+       déclencheur de visibilité posé ici ne s'armerait jamais sur une carte hors
+       champ, et l'export rendrait un vide. -->
+  <ng-container *ngIf="fiches.gabarit as gabarit">
+    <section class="rapport-section rapport-section--fiche"
+             *ngFor="let batiment of rendue.batiments; let rang = index"
+             [id]="cleDeFiche(rendue, rang)">
+      <h3 class="rapport-fiche__titre">{{ etiquette(batiment) }}</h3>
+
+      <app-identity-card *ngIf="ficheDe(batiment) as fiche"
+        [template]="gabarit"
+        [building]="fiche.building"
+        [availableParams]="fiches.params"
+        [groupId]="groupId"
+        [kindId]="fiches.kindId"
+        [batIdPot]="fiche.potentialId"
+        [cardIndex]="cardIndex(rendue, rang)">
+      </app-identity-card>
+
+      <p class="ui-state ui-state--empty" *ngIf="!ficheDe(batiment)">
+        Les données de ce bâtiment n'ont pas été lues : il figure au classement,
+        mais sa fiche n'a pas été demandée.
+      </p>
+    </section>
+  </ng-container>
+
+  </ng-container>
+
+  <!-- ── Pied ────────────────────────────────────────────────────────────── -->
+  <footer class="rapport-pied" *ngIf="pied">{{ pied }}</footer>
+
+</div>

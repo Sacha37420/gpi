@@ -1,0 +1,44 @@
+{
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "aiw"
+  ],
+  "permissions": {
+    "defaultMode": "default",
+    "deny": [
+      "Bash",
+      "PowerShell",
+      "BashOutput",
+      "KillShell",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "allow": [
+      "mcp__aiw"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|BashOutput|KillShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"python\" \"${CLAUDE_PROJECT_DIR}/.claude/hooks/ai_wrapper_block_shell.py\"",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Glob|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"python\" \"${CLAUDE_PROJECT_DIR}/.claude/hooks/ai_wrapper_confine_files.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

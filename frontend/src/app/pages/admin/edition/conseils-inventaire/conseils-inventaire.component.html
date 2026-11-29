@@ -1,0 +1,426 @@
+<div class="ui-page ui-page--wide">
+
+  <header class="ui-page__header">
+    <div class="ui-page__heading">
+      <h1 class="ui-page__title">Fiches de conseil</h1>
+      <p class="ui-page__subtitle">
+        Inventaire des fiches d'une méthode de calcul : leur condition
+        d'affichage, le verdict de cette condition, et les rubriques du
+        catalogue.
+      </p>
+    </div>
+
+    <div class="ui-page__actions">
+      <span *ngIf="kindId === -1" class="conseils__raison">
+        Choisir une méthode de calcul pour charger l'inventaire.
+      </span>
+      <button type="button" class="ui-btn ui-btn--primary"
+              [disabled]="groupId === -1 || kindId === -1 || isLoadingConseils"
+              [attr.aria-busy]="isLoadingConseils"
+              (click)="chargerInventaire()">
+        Recharger l'inventaire
+      </button>
+    </div>
+
+    <div class="ui-page__meta">
+      <app-group-kind-selector
+          [showBatCount]="false"
+          [showPotMode]="false"
+          [showFilters]="false"
+          [showAdvancedFilters]="false"
+          [showExport]="false"
+          (selectionReady)="onSelectionPrete($event)"
+          (groupChanged)="onGroupChanged($event)"
+          (kindChanged)="onKindChanged($event)">
+      </app-group-kind-selector>
+    </div>
+  </header>
+
+  <!-- Bandeaux persistants : l'erreur, puis chaque avertissement du serveur -->
+  <div *ngIf="conseilsError" class="ui-notice ui-notice--danger" role="alert">
+    <i class="pi pi-times-circle" aria-hidden="true"></i>
+    <span>{{ conseilsError }}</span>
+  </div>
+
+  <div *ngIf="colonne && !colonne.verdicts_enregistres" class="ui-notice ui-notice--warn">
+    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+    <span>
+      Les verdicts affichés ont été <strong>calculés à la demande</strong> :
+      les règles de cette méthode n'ont jamais été analysées à l'import. Ils
+      seront enregistrés au prochain import du classeur, et c'est alors la
+      version enregistrée qui fera foi.
+    </span>
+  </div>
+
+  <div *ngFor="let avertissement of (conseils?.avertissements || [])"
+       class="ui-notice ui-notice--warn">
+    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+    <span>{{ avertissement }}</span>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- Le bâtiment, et son jumeau potentiel                               -->
+  <!-- ================================================================== -->
+  <section class="ui-section">
+    <div class="ui-section__header">
+      <h2 class="ui-section__title">Bâtiment</h2>
+      <p class="ui-section__subtitle">
+        Facultatif. Sans bâtiment, l'inventaire est celui de la méthode.
+      </p>
+    </div>
+
+    <div class="ui-toolbar">
+      <div class="ui-toolbar__group">
+        <label class="conseils__label" for="conseils-bat">Bâtiment</label>
+        <select id="conseils-bat" class="conseils__select"
+                [disabled]="groupId === -1 || isLoadingBatiments"
+                (change)="onBatSelect($event)">
+          <option value="" [selected]="batId === ''">aucun — vue de la méthode</option>
+          <option *ngFor="let identifiant of batiments"
+                  [value]="identifiant" [selected]="batId === identifiant">
+            {{ identifiant }}
+          </option>
+        </select>
+      </div>
+
+      <div class="ui-toolbar__group">
+        <label class="conseils__label" for="conseils-bat-pot">Jumeau potentiel</label>
+        <select id="conseils-bat-pot" class="conseils__select"
+                [disabled]="groupId === -1 || isLoadingBatiments"
+                (change)="onJumeauSelect($event)">
+          <option value="" [selected]="batIdPot === ''">aucun — comparaison impossible</option>
+          <option *ngFor="let identifiant of batiments"
+                  [value]="identifiant" [selected]="batIdPot === identifiant">
+            {{ identifiant }}
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <div *ngIf="isLoadingBatiments" class="ui-state" aria-live="polite">
+      <div class="ui-spinner" aria-hidden="true"></div>
+      <span>Chargement de la liste des bâtiments…</span>
+    </div>
+
+    <div *ngIf="batimentsError" class="ui-notice ui-notice--danger" role="alert">
+      <i class="pi pi-times-circle" aria-hidden="true"></i>
+      <span>{{ batimentsError }}</span>
+    </div>
+
+    <div *ngIf="batimentsTronques" class="ui-notice ui-notice--info">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <span>
+        La liste est bornée aux premiers bâtiments du parc : au-delà, elle
+        n'est pas proposée ici.
+      </span>
+    </div>
+
+    <div *ngIf="!aUnBatiment" class="ui-notice ui-notice--info">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <span>
+        <strong>Vue de la méthode.</strong> Aucun bâtiment n'est choisi : la
+        colonne « Retenue » reste sans objet, et aucune fiche n'est présentée
+        comme active. Ce que montre l'écran est l'inventaire des fiches et de
+        leurs conditions, pas le résultat d'un calcul.
+      </span>
+    </div>
+
+    <div *ngIf="aUnBatiment && !aUnJumeau" class="ui-notice ui-notice--warn">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>
+        <strong>Pas de jumeau potentiel.</strong> La comparaison « applicable a
+        priori » est donc <strong>impossible</strong> : elle vaut « on ne sait
+        pas » pour toutes les fiches, et non « applicable ». C'est le défaut
+        que cet écran corrige — sans jumeau, l'affichage précédent ne grisait
+        rien et présentait toutes les recommandations comme actives.
+      </span>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <!-- L'inventaire                                                       -->
+  <!-- ================================================================== -->
+  <section class="ui-section">
+    <div class="ui-section__header">
+      <h2 class="ui-section__title">{{ enTete || 'Inventaire des fiches' }}</h2>
+      <div *ngIf="colonne" class="conseils__comptes">
+        <span class="ui-badge">{{ colonne.n_regles }} règles</span>
+        <span class="ui-badge ui-badge--warn" *ngIf="colonne.n_toujours_vraies > 0">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          {{ colonne.n_toujours_vraies }} toujours vraies
+        </span>
+        <span class="ui-badge ui-badge--warn" *ngIf="colonne.n_jamais_vraies > 0">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          {{ colonne.n_jamais_vraies }} jamais vraies
+        </span>
+        <span class="ui-badge" *ngIf="colonne.n_sans_regle > 0">
+          {{ colonne.n_sans_regle }} sans règle
+        </span>
+        <span class="ui-badge" *ngIf="colonne.n_hors_catalogue > 0">
+          {{ colonne.n_hors_catalogue }} hors catalogue
+        </span>
+      </div>
+    </div>
+
+    <!-- Plusieurs colonnes de conseil dans la même méthode -->
+    <div *ngIf="conseils && conseils.colonnes_de_conseil.length > 1"
+         class="ui-segmented" role="group" aria-label="Colonne de conseil">
+      <button *ngFor="let candidate of conseils.colonnes_de_conseil"
+              type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+              [attr.aria-pressed]="colonne === candidate"
+              (click)="choisirColonne(candidate)">
+        {{ candidate.name }}
+      </button>
+    </div>
+
+    <div *ngIf="isLoadingConseils" class="ui-state" aria-live="polite">
+      <div class="ui-spinner" aria-hidden="true"></div>
+      <span>Chargement de l'inventaire des conseils…</span>
+    </div>
+
+    <p *ngIf="!isLoadingConseils && !conseilsError && (groupId === -1 || kindId === -1)"
+       class="ui-state ui-state--empty">
+      Choisir un parc et une méthode de calcul.
+    </p>
+
+    <p *ngIf="!isLoadingConseils && !conseilsError && conseils && !colonne"
+       class="ui-state ui-state--empty">
+      Cette méthode de calcul ne porte aucune colonne de conseil.
+    </p>
+
+    <ng-container *ngIf="!isLoadingConseils && colonne">
+
+      <!-- Filtres : chacun porte son compte dans son libellé -->
+      <div class="ui-toolbar">
+        <div class="ui-segmented" role="group" aria-label="Filtrer les fiches">
+          <button *ngFor="let f of filtres" type="button"
+                  class="ui-btn ui-btn--secondary ui-btn--sm"
+                  [attr.aria-pressed]="filtre === f.code"
+                  (click)="choisirFiltre(f.code)">
+            <i *ngIf="f.icone" class="pi" [ngClass]="f.icone" aria-hidden="true"></i>
+            {{ f.libelle }} {{ comptes[f.code] }}
+          </button>
+        </div>
+
+        <div class="ui-toolbar__group">
+          <label class="conseils__label" for="conseils-groupement">Grouper par</label>
+          <select id="conseils-groupement" class="conseils__select"
+                  (change)="onGroupementChange($event)">
+            <option value="0" [selected]="groupeParCol === 0">aucun groupement</option>
+            <option *ngFor="let rubrique of rubriquesGroupables"
+                    [value]="rubrique.col" [selected]="groupeParCol === rubrique.col">
+              {{ rubrique.libelle }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <p *ngIf="rubriquesGroupables.length === 0" class="conseils__raison">
+        Aucune rubrique du catalogue ne porte de valeur : il n'y a rien sur quoi
+        grouper.
+      </p>
+
+      <p *ngIf="!aDesLignes" class="ui-state ui-state--empty">
+        Aucune fiche ne répond à ce filtre.
+      </p>
+
+      <div *ngIf="aDesLignes" class="conseils-table__cadre" tabindex="0" role="region"
+           aria-label="Table de l'inventaire des fiches de conseil">
+        <table class="conseils-table">
+          <caption class="ui-sr-only">
+            Une ligne par fiche : numéro, intitulé, votes, retenue pour le
+            bâtiment choisi, et verdict de la condition d'affichage.
+          </caption>
+          <thead>
+            <tr>
+              <th *ngFor="let c of colonnesTriables" scope="col"
+                  [attr.aria-sort]="ariaSort(c.code)">
+                <button type="button" class="ui-btn ui-btn--tertiary ui-btn--sm"
+                        (click)="trier(c.code)">
+                  {{ c.libelle }}
+                  <i class="pi" [ngClass]="iconeTri(c.code)" aria-hidden="true"></i>
+                </button>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody *ngFor="let groupe of groupes">
+            <tr *ngIf="groupe.libelle !== null" class="conseils-table__groupe">
+              <th scope="colgroup" colspan="5">
+                {{ libelleGroupement }} : {{ groupe.libelle }}
+                <span class="ui-badge">{{ groupe.lignes.length }} fiche(s)</span>
+              </th>
+            </tr>
+
+            <ng-container *ngFor="let ligne of groupe.lignes">
+              <tr [class.conseils-table__ligne--alerte]="ligne.verdict === 'toujours_vraie' || ligne.verdict === 'jamais_vraie'">
+
+                <td class="conseils-table__numero">{{ ligne.fiche.numero }}</td>
+
+                <td>
+                  <button type="button"
+                          class="ui-btn ui-btn--tertiary ui-btn--sm ui-btn--wrap"
+                          [attr.aria-expanded]="estDepliee(ligne.fiche.numero)"
+                          [attr.aria-controls]="estDepliee(ligne.fiche.numero) ? ('conseil-detail-' + ligne.fiche.numero) : null"
+                          (click)="basculerDetail(ligne.fiche.numero)">
+                    <i class="pi"
+                       [ngClass]="estDepliee(ligne.fiche.numero) ? 'pi-chevron-down' : 'pi-chevron-right'"
+                       aria-hidden="true"></i>
+                    <span *ngIf="ligne.titre">{{ ligne.titre }}</span>
+                    <span *ngIf="!ligne.titre">
+                      fiche {{ ligne.fiche.numero }} — aucun intitulé lisible
+                    </span>
+                  </button>
+                  <p class="conseils-table__meta">
+                    <span class="ui-badge">
+                      {{ ligne.fiche.rubriques_remplies }} / {{ ligne.fiche.rubriques_total }} remplies
+                    </span>
+                    <span *ngIf="ligne.rubriqueDuTitre" class="conseils-table__provenance">
+                      rubrique « {{ ligne.rubriqueDuTitre }} »
+                    </span>
+                    <span *ngIf="!ligne.fiche.au_catalogue" class="ui-badge ui-badge--warn">
+                      <i class="pi pi-question-circle" aria-hidden="true"></i>
+                      hors catalogue
+                    </span>
+                    <span *ngIf="!ligne.fiche.a_une_regle" class="ui-badge">
+                      <i class="pi pi-minus-circle" aria-hidden="true"></i>
+                      sans règle
+                    </span>
+                  </p>
+                </td>
+
+                <td class="conseils-table__votes">
+                  <span *ngIf="ligne.fiche.votes_total > 0">
+                    {{ ligne.fiche.votes_pour }} / {{ ligne.fiche.votes_total }}
+                  </span>
+                  <span *ngIf="ligne.fiche.votes_total === 0">aucun vote</span>
+                </td>
+
+                <td>
+                  <span [ngClass]="tonRetenue(ligne.fiche)">
+                    <i class="pi" [ngClass]="iconeRetenue(ligne.fiche)" aria-hidden="true"></i>
+                    {{ libelleRetenue(ligne.fiche) }}
+                  </span>
+                  <p class="conseils-table__meta">
+                    <span [ngClass]="tonApplicable(ligne.fiche)">
+                      <i class="pi" [ngClass]="iconeApplicable(ligne.fiche)" aria-hidden="true"></i>
+                      {{ motApplicable(ligne.fiche) }}
+                    </span>
+                    <span class="conseils-table__provenance">
+                      {{ phraseApplicable(ligne.fiche) }}
+                    </span>
+                  </p>
+                </td>
+
+                <td>
+                  <span [ngClass]="tonVerdict(ligne)">
+                    <i class="pi" [ngClass]="iconeVerdict(ligne)" aria-hidden="true"></i>
+                    {{ motVerdict(ligne) }}
+                  </span>
+                  <p *ngIf="ligne.fiche.condition && !verdictDemontre(ligne)"
+                     class="conseils-table__meta">
+                    <span class="conseils-table__provenance">verdict non démontré</span>
+                  </p>
+                </td>
+              </tr>
+
+              <!-- Dépliée : la fiche rendue depuis ses rubriques, et SES votes -->
+              <tr *ngIf="estDepliee(ligne.fiche.numero)" class="conseils-table__detail">
+                <td colspan="5" [attr.id]="'conseil-detail-' + ligne.fiche.numero">
+                  <div class="conseils-detail">
+
+                    <div class="conseils-detail__colonne">
+                      <app-fiche-rubriques [fiche]="ligne.fiche"></app-fiche-rubriques>
+                    </div>
+
+                    <div class="conseils-detail__colonne">
+                      <h3 class="conseils-detail__titre">Condition d'affichage</h3>
+
+                      <p *ngIf="ligne.verdict === 'toujours_vraie' || ligne.verdict === 'jamais_vraie'"
+                         class="ui-notice ui-notice--warn">
+                        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                        <span>{{ phraseVerdict(ligne) }}</span>
+                      </p>
+
+                      <p *ngIf="ligne.verdict === 'indecidable'" class="ui-notice ui-notice--info">
+                        <i class="pi pi-question-circle" aria-hidden="true"></i>
+                        <span>{{ phraseVerdict(ligne) }}</span>
+                      </p>
+
+                      <p *ngIf="ligne.verdict === 'variable' || ligne.verdict === null"
+                         class="conseils-detail__phrase">
+                        {{ phraseVerdict(ligne) }}
+                      </p>
+
+                      <p *ngIf="phraseSeuil(ligne.fiche)" class="conseils-detail__phrase">
+                        {{ phraseSeuil(ligne.fiche) }}
+                      </p>
+
+                      <p *ngIf="ligne.fiche.cellule" class="conseils-detail__phrase">
+                        Règle écrite en
+                        <span class="conseils-detail__cellule">{{ ligne.fiche.cellule }}</span>
+                        dans le classeur.
+                      </p>
+
+                      <p *ngIf="champsConsolides(ligne.fiche)" class="ui-notice ui-notice--info">
+                        <i class="pi pi-info-circle" aria-hidden="true"></i>
+                        <span>
+                          La condition lit la valeur <strong>consolidée</strong> de :
+                          {{ champsConsolides(ligne.fiche) }}. La saisie brute du
+                          bâtiment n'est pas celle que le calcul compare.
+                        </span>
+                      </p>
+
+                      <h4 class="conseils-detail__titre">Votes de cette fiche</h4>
+                      <p *ngIf="votes(ligne.fiche).length === 0" class="ui-state ui-state--empty">
+                        Aucun vote lisible pour cette fiche.
+                      </p>
+                      <ul *ngIf="votes(ligne.fiche).length > 0" class="conseils-votes">
+                        <li *ngFor="let vote of votes(ligne.fiche)">
+                          <span class="conseils-votes__ligne">
+                            <span class="conseils-votes__champ">{{ vote.champ_nom || vote.champ_ref }}</span>
+                            <span class="conseils-votes__operateur">{{ operateurLisible(vote.operateur) }}</span>
+                            <span class="conseils-votes__valeur">« {{ vote.valeur }} »</span>
+                            <span class="ui-badge">vrai : {{ vote.poids_vrai }}</span>
+                            <span class="ui-badge">faux : {{ vote.poids_faux }}</span>
+                            <span *ngIf="vote.cellule" class="conseils-detail__cellule">{{ vote.cellule }}</span>
+                          </span>
+                          <p *ngIf="vote.hors_domaine" class="ui-notice ui-notice--warn">
+                            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                            <span>
+                              La valeur testée n'est pas dans le domaine déclaré du
+                              champ : ce vote ne peut jamais être vrai, et rien ne
+                              le disait.
+                            </span>
+                          </p>
+                          <p *ngIf="vote.reecrite" class="ui-notice ui-notice--warn">
+                            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                            <span>
+                              La méthode traduit « {{ vote.reecrite.de }} » en
+                              « {{ vote.reecrite.vers }} » avant le calcul : ce vote
+                              porte sur une valeur que le calcul ne voit jamais.
+                            </span>
+                          </p>
+                        </li>
+                      </ul>
+                    </div>
+
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+
+      <p *ngIf="colonne.catalogue" class="conseils__raison">
+        Catalogue lu dans la feuille
+        <span class="conseils-detail__cellule">{{ colonne.catalogue.sheet }}</span>
+        ({{ colonne.catalogue.n_rows }} lignes sur {{ colonne.catalogue.n_cols }} colonnes).
+        Les libellés de rubrique sont ceux de la ligne 1 de cette feuille.
+      </p>
+
+    </ng-container>
+  </section>
+
+</div>

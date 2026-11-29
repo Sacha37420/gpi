@@ -1,0 +1,756 @@
+// =============================================================================
+// Formulaire public d'un site — géométrie propre à la page
+// =============================================================================
+//
+// Ce fichier faisait 868 lignes, 107 couleurs en dur et 30 `!important`. Il
+// réimplémentait pour lui seul un fragment de Bootstrap — `.card`,
+// `.card-header`, `.card-body`, `.row`, `.col-md-3`, `.badge`, `.alert`,
+// `.d-flex`, `.align-items-center`, `.spinner-border`, `.me-2` — alors que
+// Bootstrap n'est pas une dépendance de l'application : hors de ce fichier,
+// toutes ces classes étaient inertes.
+//
+// Les 30 `!important` sont tombés à 0, sans rien forcer : ils ne servaient
+// qu'à battre des règles du MÊME fichier, lesquelles ne visaient que des
+// éléments portant déjà la classe explicite. Supprimer les règles rendait les
+// `!important` inutiles. Détail au niveau de `.field-real-input`.
+//
+// L'`override` de `font-family: 'Segoe UI'` a disparu : la police de
+// l'application est Lato, et cette page était l'une des huit à la remplacer.
+// =============================================================================
+
+// Conteneur principal du formulaire public
+.site-form-container {
+  // Colonne avec `gap` : remplace les utilitaires `mt-3` / `mt-4` semés dans le
+  // gabarit, qui venaient de Tailwind et dépendaient donc de l'ordre des
+  // calques de cascade pour s'appliquer.
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+
+  background-color: #f5f5f5;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  box-sizing: border-box;
+  min-height: calc(100vh - 40px);
+  overflow: auto;
+
+  h2 {
+    color: #555;
+    margin-bottom: 15px;
+    font-size: 1.4em;
+    font-weight: 500;
+  }
+}
+
+// ── Informations de la clé ───────────────────────────────────────────────────
+// Était `.card` + `.card-header` (dégradé violet) + `.card-body` + `.row` +
+// quatre `.col-md-3`, tous réimplémentés ici. C'est `.ui-section` et une
+// grille CSS. Le dégradé violet `135deg, #667eea, #764ba2` disparaît donc de
+// ce fichier — il reste présent dans cinq autres du dépôt, hors de ce lot.
+.sfp-key-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--app-space-4);
+}
+
+.sfp-key-field {
+  strong {
+    display: block;
+    margin-bottom: var(--app-space-1);
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color);
+  }
+}
+
+// Statut d'expiration : jetons `-text` et non `-color`, car un ton plein ne
+// contraste pas assez sur fond clair aux petites tailles (WCAG AA).
+.sfp-text-danger {
+  color: var(--app-danger-text);
+  font-weight: var(--app-weight-semibold);
+}
+
+.sfp-text-warn {
+  color: var(--app-warn-text);
+  font-weight: var(--app-weight-semibold);
+}
+
+// Remplace `.badge.bg-danger` / `.badge.bg-warning`, dont les `!important` ne
+// battaient rien : aucune autre règle de l'application ne définit `bg-danger`
+// ni `bg-warning`.
+.sfp-badge {
+  display: inline-block;
+  margin-left: var(--app-space-2);
+  padding: 2px 8px;
+  font-size: var(--app-text-xs);
+  font-weight: var(--app-weight-semibold);
+  border-radius: var(--app-radius-sm);
+}
+
+.sfp-badge--danger {
+  color: var(--app-danger-contrast);
+  background: var(--app-danger-color);
+}
+
+.sfp-badge--warn {
+  color: var(--app-warn-contrast);
+  background: var(--app-warn-color);
+}
+
+// `.ui-notice` est une rangée (icône + texte) ; ce bandeau-ci empile un titre,
+// un paragraphe et une précision.
+.sfp-notice-stack {
+  flex-direction: column;
+}
+
+// ── Choix de la méthode de calcul ────────────────────────────────────────────
+// Le gabarit portait `class="form-select"`, une classe Bootstrap qu'aucune
+// règle de l'application ne définit : ce menu était un <select> natif nu.
+.sfp-kind-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  max-width: 28rem;
+}
+
+.sfp-kind-select {
+  width: 100%;
+  padding: var(--app-space-2);
+  font-size: var(--app-text-sm);
+  color: var(--p-text-color);
+  background: var(--p-content-background);
+  border: 1px solid var(--app-neutral-border);
+  border-radius: var(--app-radius-sm);
+  cursor: pointer;
+
+  &:focus-visible {
+    border-color: var(--app-focus-color);
+  }
+
+  &:disabled {
+    background: var(--app-neutral-subtle);
+    cursor: not-allowed;
+  }
+}
+
+// Section du formulaire
+.form-section {
+  h2 {
+    color: #333;
+    border-bottom: 3px solid #667eea;
+    padding-bottom: 10px;
+    margin-bottom: 25px;
+  }
+}
+
+// Remplace `.text-muted`, réimplémenté ici alors que Bootstrap est absent.
+.sfp-muted {
+  font-size: 0.95em;
+  margin-bottom: 20px;
+  color: var(--p-text-muted-color);
+}
+
+// L'option vide d'une liste déroulante. Elle portait `style="color:gray"` —
+// une couleur littérale, et la seule distinction entre « il y a une suggestion »
+// et « il n'y en a pas ». Le libellé le dit maintenant en mots.
+.sfp-option-vide {
+  color: var(--p-text-muted-color);
+}
+
+// Pourquoi un champ est grisé. La case réservée était grisée sans un mot : un
+// agent de terrain ne pouvait pas savoir s'il lui manquait un droit, si la
+// valeur était protégée, ou si l'écran était cassé.
+.field-verrou {
+  display: flex;
+  gap: var(--app-space-1);
+  align-items: baseline;
+  margin: var(--app-space-1) 0 0;
+  font-size: var(--app-text-xs);
+  color: var(--app-info-text);
+}
+
+// Actions d'export : le bouton porte `ui-btn ui-btn--primary`, la barre porte
+// `ui-actions ui-actions--start`. Ne reste que le comportement sur petit écran,
+// plus bas dans la media query.
+// `.btn-export` a été supprimée : un vert plein monté à la main (#28a745), avec
+// une ombre teintée, pour une action qui n'est pas un succès mais un export.
+
+// Groupes de champs
+.form-group-section {
+  margin-bottom: 30px;
+
+  h3 {
+    color: #667eea;
+    margin-bottom: 15px;
+    font-size: 1.3em;
+  }
+}
+
+// Grille du formulaire
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+// Champs du formulaire
+.form-field {
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+
+  .field-header {
+    margin-bottom: 10px;
+
+    label,
+    .field-name {
+      font-size: 1.1em;
+      color: #333;
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+
+    .field-help {
+      background: #e8f4fd;
+      padding: 8px 12px;
+      border-left: 4px solid #2196F3;
+      border-radius: 4px;
+      font-size: 0.75em;
+      color: #1976D2;
+      line-height: 1.4;
+
+      // Réduire encore la taille si contient un .encadre, comme le formulaire
+      // authentifié : l'encadré prend le dessus sur son contexte.
+      &:has(.encadre) {
+        font-size: 0.65em;
+      }
+
+      // Pas de font-size ici : « 1em » vaudrait la taille héritée (donc rien),
+      // tout en étant assez spécifique pour écraser la compensation appliquée
+      // plus bas à l'encadré des sous-listes.
+      ::ng-deep .encadre {
+        border: 1px solid #ddd;
+        padding: 6px 10px;
+        background-color: #f9f9f9;
+        border-radius: 4px;
+        margin-top: 5px;
+        font-style: italic;
+        color: #666;
+      }
+    }
+  }
+
+  // Le bloc `.field-input { input, select { … } }` a été SUPPRIMÉ, et avec lui
+  // la raison d'être de 28 `!important`.
+  //
+  // Il posait un style générique sur tout input/select descendant — spécificité
+  // (0,2,2) — alors que `.field-real-input` / `.field-potential-input`, qui
+  // portent le style réellement voulu, ne pèsent que (0,1,0). D'où les
+  // `!important` plus bas : ils ne battaient rien d'autre que ce bloc-ci.
+  //
+  // Or ce bloc ne pouvait atteindre QUE des éléments portant déjà l'une des
+  // deux classes : dans le gabarit, chaque input et chaque select en porte une.
+  // Il était donc entièrement redondant. Même chose pour
+  // `.cotation-item input`, et pour `.potential-input` — cette dernière classe
+  // n'apparaissant nulle part dans le gabarit.
+
+  // Champs photo
+  .photo-display {
+    margin-top: 10px;
+
+    .photo-preview {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 4px;
+      object-fit: contain;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      display: block;
+    }
+
+    // `.text-muted` a été retirée : elle ne visait rien — ce balisage n'existe
+    // plus dans le gabarit depuis la reprise des zones de dépôt de photo.
+  }
+
+  // Champs cotation
+  &.cotation-field {
+    // Géométrie seule : le fond, le liseré, le survol et l'anneau de focus
+    // viennent de `ui-btn ui-btn--secondary ui-btn--block`.
+    // Le dégradé `135deg, #f5f7fa, #c3cfe2` est parti : il portait une
+    // commande, et une commande relève de la hiérarchie d'action, pas de la
+    // décoration.
+    .cotation-header {
+      justify-content: flex-start;
+      // `.ui-btn` interdit le retour à la ligne ; un nom de cotation est long.
+      white-space: normal;
+      text-align: left;
+    }
+
+    .cotation-chevron {
+      font-size: 1.2em;
+      line-height: 1;
+    }
+
+    .cotation-fields {
+      margin-top: 15px;
+      padding: 10px;
+      background: #fafafa;
+      border-radius: 4px;
+
+      .cotation-item {
+        margin-bottom: 10px;
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+
+        label {
+          display: block;
+          font-size: 0.9em;
+          color: #666;
+          margin-bottom: 5px;
+        }
+
+        // Le bloc `input { … }` a été supprimé : voir le commentaire de
+        // `.field-input` plus haut. Sa spécificité (0,4,1) était la plus forte
+        // des trois, et c'est elle que la moitié des `!important` combattait.
+      }
+    }
+  }
+}
+
+// Classes globales pour les inputs réels (actuelle) et potentiels
+//
+// Les 15 `!important` de ce bloc et les 13 du suivant ont été supprimés : ils
+// ne battaient que `.field-input input, select` et `.cotation-item input`, deux
+// règles du même fichier qui n'atteignaient jamais rien d'autre que ces
+// mêmes éléments. Les règles sont parties, les `!important` n'ont plus d'objet.
+//
+// Les couleurs restent en dur (#667eea pour l'actuel, #f59e0b pour le
+// potentiel) : ce sont des couleurs de CHAMP, pas d'action, et le socle n'a pas
+// encore de jeu de jetons pour la saisie. C'est la passe suivante.
+.field-real-input {
+  font-size: 1em;
+  width: 100%;
+  padding: 10px;
+  border: 2px solid #667eea;
+  border-radius: 6px;
+  background-color: white;
+  color: #333;
+  cursor: text;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    border-color: #5568d3;
+  }
+
+  // `:focus-visible` et non `:focus` : l'anneau ne se déclenche plus au clic
+  // souris, et c'est `_a11y.scss` qui le dessine. On ne garde ici que le
+  // changement de liseré et de fond — second signal, utile aussi à la souris.
+  &:focus-visible {
+    border-color: #5568d3;
+    background-color: #fafbff;
+  }
+
+  &:disabled {
+    background-color: #f5f5f5;
+    color: #9ca3af;
+    cursor: not-allowed;
+    opacity: 0.7;
+    border-color: #e5e7eb;
+  }
+
+  &::placeholder {
+    color: #9ca3af;
+    font-style: italic;
+  }
+}
+
+select.field-real-input {
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.field-potential-input {
+  font-size: 1em;
+  width: 100%;
+  padding: 10px;
+  border: 2px solid #f59e0b;
+  border-radius: 6px;
+  background-color: #fffbeb;
+  color: #333;
+  cursor: text;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    border-color: #d97706;
+  }
+
+  &:focus-visible {
+    border-color: #d97706;
+    background-color: #fef3c7;
+  }
+
+  &:disabled {
+    background-color: #f5f5f5;
+    color: #9ca3af;
+    cursor: not-allowed;
+    opacity: 0.7;
+    border-color: #e5e7eb;
+  }
+
+  &::placeholder {
+    color: #d97706;
+    font-style: italic;
+  }
+}
+
+select.field-potential-input {
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+// `.badge` / `.badge.bg-danger` / `.badge.bg-warning` ont été supprimées :
+// voir `.sfp-badge` en haut de ce fichier. Leurs deux `!important` ne battaient
+// rien — aucune autre règle de l'application ne définit `bg-danger` ni
+// `bg-warning`.
+//
+// `.alert` et ses variantes, ainsi que `.d-flex`, `.align-items-center`,
+// `.spinner-border`, `.me-2` et l'animation `spinner-border`, ont été
+// supprimées : les bandeaux portent `ui-notice--info|--warn|--danger`, et le
+// rotateur est `.ui-spinner`. `spinner-border` rendait un <div> de 0×0 — un
+// indicateur de chargement littéralement invisible.
+
+// Responsivité
+@media (max-width: 1200px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .calculated-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .site-form-container {
+    padding: 15px;
+
+    h1 {
+      font-size: 1.8em;
+    }
+  }
+
+  .form-field {
+    padding: 12px;
+  }
+
+  .export-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .calculated-field {
+    padding: 12px;
+  }
+}
+
+// Section des champs calculés (fixe en bas)
+.calculated-section {
+  position: sticky;
+  bottom: 0;
+  margin-top: 40px;
+  padding: 20px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15);
+  // Jeton d'empilement : « barre d'action de page, encart flottant ». Même
+  // valeur qu'avant, mais nommée — l'audit avait relevé douze `z-index` choisis
+  // fichier par fichier, dont plusieurs « 100 » qui s'ignoraient.
+  z-index: var(--app-z-raised);
+  
+  .calculated-header {
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 3px solid #667eea;
+    
+    h2 {
+      color: #333;
+      font-size: 1.5em;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+  }
+  
+  .calculated-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 15px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 10px;
+    
+    /* Scrollbar personnalisée */
+    &::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    &::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 4px;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+      background: #667eea;
+      border-radius: 4px;
+      
+      &:hover {
+        background: #5568d3;
+      }
+    }
+  }
+  
+  .calculated-field {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    border-left: 4px solid #667eea;
+    transition: all 0.2s ease;
+    
+    &:hover {
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+      transform: translateY(-2px);
+    }
+    
+    .field-header {
+      margin-bottom: 12px;
+      
+      label {
+        font-size: 1em;
+        color: #333;
+        font-weight: 600;
+        display: block;
+        margin-bottom: 5px;
+      }
+      
+      .field-help {
+        background: #e8f4fd;
+        padding: 6px 10px;
+        border-left: 3px solid #2196F3;
+        border-radius: 4px;
+        font-size: 0.7em;
+        color: #1976D2;
+        line-height: 1.3;
+        margin-bottom: 5px;
+      }
+      
+      .field-group-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        background: #667eea;
+        color: white;
+        border-radius: 12px;
+        font-size: 0.65em;
+        font-weight: 500;
+        margin-top: 5px;
+      }
+    }
+    
+    .calculated-values {
+      display: flex;
+      gap: 10px;
+      
+      .value-display {
+        flex: 1;
+        padding: 10px;
+        border-radius: 6px;
+        background: #f8f9fa;
+        
+        .value-label {
+          display: block;
+          font-size: 0.75em;
+          font-weight: 600;
+          margin-bottom: 5px;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+        
+        .value-content {
+          font-size: 1.1em;
+          font-weight: 500;
+          color: #333;
+          padding: 5px;
+          background: white;
+          border-radius: 4px;
+          text-align: center;
+          min-height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        
+        &.value-real {
+          border: 2px solid #667eea;
+          
+          .value-label {
+            color: #667eea;
+          }
+        }
+        
+        &.value-potential {
+          border: 2px solid #c17d42;
+          background: #fff9f4;
+
+          .value-label {
+            color: #c17d42;
+          }
+
+          .value-content {
+            background: #fefcfa;
+          }
+        }
+      }
+    }
+  }
+}
+
+// Zone de dépôt des photos — reprise à l'identique du formulaire authentifié
+// (site_form.component.scss) : le même champ doit se présenter de la même façon
+// qu'on y accède par un compte ou par une clé.
+.photo-input-wrapper {
+  position: relative;
+
+  input[type="file"] {
+    display: none; // Cacher l'input file natif
+  }
+
+  .photo-upload-zone {
+    border: 2px dashed #667eea;
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      border-color: #764ba2;
+      background: linear-gradient(135deg, #e8eef5 0%, #b8c9e8 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+    }
+
+    &.has-photo {
+      border-color: #4CAF50;
+      border-style: solid;
+      padding: 10px;
+      min-height: auto;
+
+      &:hover {
+        border-color: #45a049;
+      }
+    }
+
+    .upload-icon {
+      font-size: 3em;
+      margin-bottom: 10px;
+      color: #667eea;
+    }
+
+    .upload-text {
+      color: #555;
+      font-size: 0.95em;
+      margin-bottom: 5px;
+
+      strong {
+        color: #667eea;
+      }
+    }
+
+    .upload-hint {
+      color: #888;
+      font-size: 0.85em;
+    }
+
+    .photo-preview {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 4px;
+      object-fit: contain;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    // Les deux boutons portent `ui-btn ui-btn--secondary|--danger ui-btn--sm` :
+    // `.btn-change` (violet plein) et `.btn-remove` (rouge plein #f44336, un
+    // cinquième rouge « danger ») ont été supprimées. La suppression garde le
+    // rouge, mais celui du socle, et en contour : dans une zone de dépôt, un
+    // rouge plein criait plus fort que l'action principale de la page.
+    .photo-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+  }
+}
+
+// Une aide « à encadré » est un fil d'Ariane : son texte hors encadré ne sert
+// qu'à situer la question dans l'arbre des cotations du kind. Tout ce qui suit
+// réduit l'emprise de ce contexte au profit de l'encadré, qui porte la question.
+// Les aides sans aucun encadré ne sont pas touchées : là, tout le texte porte
+// de l'information.
+// ::ng-deep est nécessaire — ce balisage vient d'un [innerHTML] et ne porte donc
+// pas l'attribut de scoping du composant.
+::ng-deep .field-help:has(.encadre) {
+  // Une sous-liste qui ne mène à aucun encadré est une branche morte : elle
+  // énumère les autres cotations. Les listes de premier niveau sont épargnées.
+  // Une liste de suffixes factorisés (cf. help-prefix.ts) ne fait pas exception :
+  // sans encadré, elle n'est qu'une branche morte de plus.
+  ul ul:not(:has(.encadre)) {
+    display: none;
+  }
+
+  // Le contexte des sous-listes passe en petit…
+  ul ul {
+    font-size: 0.8em;
+  }
+
+  // …une seule fois : pas de réduction cumulée sur les niveaux plus profonds.
+  ul ul ul {
+    font-size: 1em;
+  }
+
+  // …et l'encadré garde sa taille : 1/0.8 annule exactement la réduction.
+  ul ul .encadre {
+    font-size: 1.25em;
+  }
+
+  // Les li qui ne portent pas l'encadré — avant comme après lui — situent la
+  // question sans avoir à être lus en entier : deux lignes, puis on défile.
+  // Celui qui porte une liste de suffixes n'a pas besoin d'exception : si cette
+  // liste mène à l'encadré, :has(.encadre) l'exempte déjà ; sinon elle est
+  // masquée, et il ne reste que son libellé à borner.
+  ul ul li:not(:has(.encadre)) {
+    line-height: 1.4;
+    max-height: 2.8em; // deux lignes à cette hauteur de ligne
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}

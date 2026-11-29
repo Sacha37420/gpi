@@ -1,0 +1,220 @@
+/* Inventaire des fiches de conseil.
+   Zero couleur litterale : tout vient des jetons de src/styles/_tokens.scss.
+   La racine est a 14px (1rem = 14px) : aucune valeur en rem n'est ecrite ici
+   en supposant 16px. */
+
+/* ---------------------------------------------------------------------------
+   Commandes
+   --------------------------------------------------------------------------- */
+
+.conseils__label {
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-medium);
+    color: var(--p-text-muted-color, inherit);
+}
+
+.conseils__select {
+    min-height: 2.2857rem; /* 32px, plancher de cible tactile */
+    max-width: 24rem;
+    padding: 0 var(--app-space-2);
+    font-family: inherit;
+    font-size: var(--app-text-sm);
+    color: var(--p-text-color, inherit);
+    background: var(--p-content-background, transparent);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-sm);
+}
+
+.conseils__select:disabled {
+    color: var(--p-text-muted-color, inherit);
+    background: var(--app-neutral-subtle);
+    border-style: dashed;
+    cursor: not-allowed;
+}
+
+/* Raison d'un bouton desactive, ou precision sous une commande. */
+.conseils__raison {
+    margin: 0;
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color, inherit);
+}
+
+.conseils__comptes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+    align-items: center;
+}
+
+/* ---------------------------------------------------------------------------
+   Table
+   ---------------------------------------------------------------------------
+   66 a 85 lignes : pas de virtualisation. Un cadre de hauteur bornee qui
+   defile, et un en-tete collant pour que les colonnes restent nommees. */
+
+.conseils-table__cadre {
+    max-height: 40rem;
+    overflow: auto;
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-md);
+}
+
+.conseils-table {
+    width: 100%;
+    font-size: var(--app-text-sm);
+    border-collapse: collapse;
+}
+
+.conseils-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: var(--app-z-sticky);
+    padding: var(--app-space-2);
+    text-align: left;
+    vertical-align: bottom;
+    background: var(--app-neutral-subtle);
+    border-bottom: 1px solid var(--app-neutral-border);
+    box-shadow: var(--app-elevation-1);
+}
+
+.conseils-table tbody td,
+.conseils-table tbody th {
+    padding: var(--app-space-2);
+    text-align: left;
+    vertical-align: top;
+    border-top: 1px solid var(--app-neutral-border);
+}
+
+.conseils-table__groupe th {
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--app-neutral-subtle);
+}
+
+.conseils-table__numero {
+    width: 4rem;
+    font-family: var(--app-font-family-mono);
+    font-weight: var(--app-weight-semibold);
+    white-space: nowrap;
+}
+
+.conseils-table__votes {
+    width: 7rem;
+    font-family: var(--app-font-family-mono);
+    white-space: nowrap;
+}
+
+/* Une ligne dont la condition est constante. Le fond ne porte pas le sens :
+   la ligne porte aussi un mot, une icone et une phrase depliable. */
+.conseils-table__ligne--alerte {
+    background: var(--app-warn-subtle);
+}
+
+.conseils-table__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1) var(--app-space-2);
+    align-items: center;
+    margin: var(--app-space-1) 0 0;
+}
+
+.conseils-table__provenance {
+    font-size: var(--app-text-xs);
+    font-style: italic;
+    color: var(--p-text-muted-color, inherit);
+}
+
+.conseils-table__detail > td {
+    background: var(--app-neutral-subtle);
+}
+
+/* ---------------------------------------------------------------------------
+   Le detail d'une ligne : la fiche d'un cote, sa condition de l'autre
+   --------------------------------------------------------------------------- */
+
+.conseils-detail {
+    display: grid;
+    gap: var(--app-space-4);
+    grid-template-columns: minmax(18rem, 1fr) minmax(18rem, 1fr);
+    align-items: start;
+}
+
+@media screen and (max-width: 991px) {
+    .conseils-detail {
+        grid-template-columns: 1fr;
+    }
+}
+
+.conseils-detail__colonne {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2);
+    min-width: 0;
+}
+
+.conseils-detail__titre {
+    margin: 0;
+    font-size: var(--app-text-sm);
+    font-weight: var(--app-weight-semibold);
+    color: var(--p-text-color, inherit);
+}
+
+.conseils-detail__phrase {
+    margin: 0;
+    font-size: var(--app-text-sm);
+    line-height: var(--app-leading-normal);
+}
+
+.conseils-detail__cellule {
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color, inherit);
+}
+
+/* ---------------------------------------------------------------------------
+   Les votes : une liste, jamais un arbre
+   --------------------------------------------------------------------------- */
+
+.conseils-votes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.conseils-votes > li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+    padding-bottom: var(--app-space-2);
+    border-bottom: 1px solid var(--app-neutral-border);
+}
+
+.conseils-votes > li:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.conseils-votes__ligne {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1) var(--app-space-2);
+    align-items: center;
+}
+
+.conseils-votes__champ {
+    font-weight: var(--app-weight-semibold);
+}
+
+.conseils-votes__operateur {
+    font-style: italic;
+    color: var(--p-text-muted-color, inherit);
+}
+
+.conseils-votes__valeur {
+    font-family: var(--app-font-family-mono);
+}

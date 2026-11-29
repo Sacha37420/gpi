@@ -1,0 +1,301 @@
+.table-container {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+}
+
+.table-header-wrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.styled-table {
+  border-collapse: collapse;
+  width: 100%;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.styled-table th, .styled-table td {
+  border: 1px solid #e9ecef;
+  padding: 12px;
+  min-width: 120px;
+  background: #fff;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.styled-table th {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  max-height: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.sticky-col-1 {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: #fff;
+  box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+}
+
+.sticky-col-2 {
+  position: sticky;
+  left: 120px;
+  z-index: 3;
+  background: #fff;
+  box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+}
+
+.sticky-col-3 {
+  position: sticky;
+  left: 240px;
+  z-index: 3;
+  background: #fff;
+  box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+}
+
+.styled-table tr:nth-child(even) {
+  background: #f8f9fa;
+}
+
+// Le survol ne repeint plus les cellules qui portent un état : il effaçait le
+// fond « calcul en échec » ou « cause possible » au passage de la souris, ce
+// qui obligeait les deux règles d'état à poser `!important` pour survivre.
+// Elles n'en ont plus besoin (cf. plus bas).
+.styled-table tr:hover td:not(.cell-error):not(.cell-suspect) {
+  background: var(--app-info-subtle);
+  transition: background 0.2s ease;
+}
+
+.table_wrapper {
+  overflow: auto;
+  max-height: 80vh;
+  border-radius: 8px;
+}
+
+// Était `#cell` : l'identifiant était posé sur jusqu'à cinq éléments par
+// cellule, donc des milliers de fois sur la même page. Un identifiant dupliqué
+// est du HTML invalide et casse toute référence par `for` ou `aria-labelledby`.
+.cell {
+  max-height: 50px;
+  overflow-y: auto;
+}
+
+select.placeholder {
+  color: var(--app-neutral-text);
+}
+
+input, select {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--app-neutral-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--p-content-background);
+  font-size: inherit;
+}
+
+// Une case désactivée ne se distingue pas par la seule teinte : elle porte
+// toujours, dans le gabarit, la pastille qui dit POURQUOI elle est verrouillée
+// — calculée, réservée, lecture seule, rôle manquant, enregistrement en cours.
+input:disabled, select:disabled {
+  background: var(--app-neutral-subtle);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+// `outline: none` retiré : il supprimait l'anneau de focus sur TOUS les champs
+// du tableau, c'est-à-dire sur l'écran de saisie le plus dense de
+// l'application. Le socle pose l'anneau une fois pour toute l'application
+// (`_a11y.scss`) ; il ne reste ici que le liseré d'accentuation.
+input:focus, select:focus {
+  border-color: var(--app-info-border);
+}
+
+// .delete-button, .download-button et le sélecteur `select[style]` ont disparu :
+// la hiérarchie d'action et le plancher de cible tactile viennent désormais du
+// socle (_buttons.scss, _a11y.scss). `select[style]` ne tenait d'ailleurs qu'au
+// fait que ces deux listes portaient un attribut `style` ; le plancher est
+// maintenant posé explicitement par `.ui-touch-target`.
+//
+// La règle `input, select` ci-dessus s'applique à toute la page, pagination
+// comprise : les deux listes de la barre d'en-tête n'ont pas besoin de largeur
+// pleine, qui les étirerait sur toute la barre.
+.table-header-wrapper select {
+  width: auto;
+}
+
+// ─── Erreurs du dernier calcul (GET /v1/calculationerrors) ───────────────────
+//
+// Les six hex Bootstrap (#f8d7da, #dc3545, #721c24, #fff3cd, #ffc107, #856404)
+// passent aux jetons, et les deux `!important` disparaissent : ils ne servaient
+// qu'à survivre au repeint du survol, qui exclut maintenant ces deux classes.
+//
+// La couleur n'est plus le seul signal : chaque cellule concernée porte en
+// outre la pastille « calcul en échec » ou « cause possible », écrite dans la
+// case et conservée à l'impression.
+
+td.cell-error {
+    background-color: var(--app-danger-subtle);
+    box-shadow: inset 3px 0 0 var(--app-danger-color);
+
+    input, select {
+        background-color: transparent;
+        color: var(--app-danger-text);
+    }
+}
+
+td.cell-suspect {
+    background-color: var(--app-warn-subtle);
+    box-shadow: inset 3px 0 0 var(--app-warn-color);
+
+    input, select {
+        background-color: transparent;
+        color: var(--app-warn-text);
+    }
+}
+
+// ─── Les marqueurs d'une cellule ─────────────────────────────────────────────
+//
+// Tout ce qui porte du sens est un MOT accompagné d'une icône. La couleur ne
+// vient qu'en quatrième, et rien n'est confié à une infobulle : la note
+// complète se déplie par un `<details>`, atteignable au clavier.
+
+.cell-marques {
+    display: flex;
+    gap: var(--app-space-1);
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: var(--app-space-1);
+}
+
+// `.ui-badge` du socle, en version dense : une cellule de tableau n'a pas la
+// place d'un badge de page. Seule la géométrie change, jamais les tons.
+.cell-marque {
+    max-width: 100%;
+    padding: 0 var(--app-space-1);
+    font-size: var(--app-text-xs);
+    line-height: 1.4;
+}
+
+// La suggestion, et le mot qui dit d'où elle vient : « indicateur », « défaut »,
+// « repli », « projection ». Le placeholder gris du champ ne disait pas lequel,
+// et sa nuance de gris disparaissait à l'impression.
+.cell-suggestion {
+    display: inline-flex;
+    gap: var(--app-space-1);
+    align-items: baseline;
+    flex-wrap: wrap;
+    font-size: var(--app-text-xs);
+    color: var(--app-neutral-text);
+}
+
+.cell-suggestion__mot {
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-weight: var(--app-weight-semibold);
+}
+
+.cell-suggestion__valeur {
+    font-family: var(--app-font-family-mono);
+}
+
+// Le dépliant : natif, donc atteignable au clavier et annoncé comme tel. Son
+// résumé ne porte que la pastille, qui reste visible fermée.
+.cell-origine {
+    max-width: 100%;
+
+    > summary {
+        cursor: pointer;
+        list-style-position: inside;
+    }
+
+    // L'anneau de focus du socle s'applique au `<summary>` ; rien à ajouter.
+    &[open] {
+        display: block;
+        width: 100%;
+        text-align: left;
+    }
+}
+
+.cell-verrou-phrase {
+    margin: var(--app-space-1) 0 0;
+    font-size: var(--app-text-xs);
+    text-align: left;
+}
+
+// Le mot qui remplace le nombre dans une case vide en lecture seule. En
+// italique, pour qu'on ne le confonde pas avec une valeur textuelle.
+.cell-absence {
+    font-style: italic;
+    color: var(--app-neutral-text);
+}
+
+// ─── Impression ──────────────────────────────────────────────────────────────
+//
+// C'est ici que la distinction se perdait : à l'impression, un placeholder
+// gris, une case grisée et une case vide se ressemblent. Les mots restent, et
+// les liserés prennent le relais des fonds — que la plupart des navigateurs
+// n'impriment pas.
+@media print {
+    .table_wrapper {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .cell {
+        max-height: none;
+        overflow: visible;
+    }
+
+    // Le dépliant perd son chevron, qui ne veut rien dire sur le papier. Son
+    // CONTENU, en revanche, n'est pas forcé : aucun réglage CSS fiable
+    // n'ouvre un `<details>` fermé pour l'impression. Ce qui est garanti sur
+    // le papier est donc le marqueur — le mot et l'icône du résumé —, et c'est
+    // précisément ce que le niveau de gris du placeholder ne garantissait pas.
+    // Un dépliant laissé ouvert à l'écran s'imprime ouvert.
+    .cell-origine > summary {
+        list-style: none;
+    }
+
+    .cell-marque {
+        border-width: 1px;
+        border-style: solid;
+    }
+
+    .cell-suggestion {
+        border-left: 2px solid var(--app-neutral-border);
+        padding-left: var(--app-space-1);
+    }
+
+    td.cell-error {
+        border-left: 3px solid var(--app-danger-color);
+    }
+
+    td.cell-suspect {
+        border-left: 3px dashed var(--app-warn-color);
+    }
+}

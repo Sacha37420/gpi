@@ -1,0 +1,52 @@
+/* `.card` est la seule primitive partagée héritée, et la plus consommée :
+   ~111 emplois dans 19 fichiers. Sa géométrie est conservée À L'IDENTIQUE
+   (remplissage 1.5rem, marge 1rem, rayon 14px) pour ne rien déplacer sur ces
+   111 emplacements — seule l'ombre est corrigée.
+
+   Le défaut corrigé : l'ombre était `rgba(0, 0, 0, …)`, invisible sur une
+   surface sombre. Comme `.card` ne portait AUCUN liseré, une carte perdait en
+   mode sombre sa seule séparation visuelle avec le fond de page. Le jeton
+   `--app-surface-outline` est transparent en clair et devient un liseré
+   visible sous `.app-dark` (voir src/styles/_tokens.scss §2).
+
+   Pour tout nouveau code, préférer `.ui-section` (src/styles/_page.scss) :
+   même rôle, mais avec en-tête, teintes sémantiques et variante sans
+   ornement. `.card` reste là le temps de la convergence. */
+.card {
+    background: var(--surface-card);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--app-surface-outline);
+    border-radius: 14px;
+    box-shadow: var(--app-elevation-1);
+
+    &:last-child {
+        margin-bottom: 0;
+    }
+}
+
+/* Place les toasts sous la barre supérieure : 5rem de barre + 2rem de
+   gouttière de contenu.
+
+   Défaut corrigé : la valeur était figée à 7rem alors que la barre passe à
+   9rem sous 992px (`_responsive.scss`). Sur mobile, chaque toast s'affichait
+   donc DERRIÈRE la barre supérieure. C'est la preuve que ces mesures doivent
+   être des jetons et non des nombres recopiés : elles avaient déjà divergé.
+   Voir src/styles/_tokens.scss §9. */
+.p-toast {
+    &.p-toast-top-right,
+    &.p-toast-top-left,
+    &.p-toast-top-center {
+        top: calc(var(--app-topbar-height) + var(--app-content-padding));
+    }
+}
+
+@media screen and (max-width: 991px) {
+    .p-toast {
+        &.p-toast-top-right,
+        &.p-toast-top-left,
+        &.p-toast-top-center {
+            top: calc(var(--app-topbar-height-mobile) + var(--app-space-4));
+        }
+    }
+}

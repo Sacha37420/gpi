@@ -1,0 +1,470 @@
+.home {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4.5rem;
+    padding: 4rem 1.5rem 6rem;
+    /* `--surface-0` n'est déclaré nulle part : le repli `#ffffff` était donc
+       toujours la valeur appliquée, et ce dégradé restait blanc en mode
+       sombre. Le nom actuel est `--p-surface-0`. */
+    background: linear-gradient(180deg, var(--surface-ground, #f4f6fb) 0%, var(--p-surface-0, #ffffff) 38%);
+
+    // ── Hero ─────────────────────────────────────────────────────────────
+    &__hero {
+        text-align: center;
+        max-width: 640px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    &__badge {
+        display: inline-block;
+        padding: 0.3rem 0.9rem;
+        border-radius: 999px;
+        background: var(--surface-card, #fff);
+        border: 1px solid var(--surface-border, #dfe3eb);
+        color: var(--text-color-secondary, #5b6472);
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        margin-bottom: 0.75rem;
+    }
+
+    &__title {
+        // Le titre est le nom composé des modules retenus : il va de « ABCD »
+        // à « ABCD · Performances réelles · Bilan thermique ». D'où une taille
+        // qui cède avant la largeur de l'écran, et un retour à la ligne équilibré
+        // plutôt qu'un mot seul sur la dernière ligne.
+        font-size: clamp(2.1rem, 7vw, 4rem);
+        line-height: 1.08;
+        text-wrap: balance;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        margin: 0;
+        /* `--primary-600` n'existe pas : la seconde borne du dégradé était
+           figée sur `#1d4ed8`. Le titre de l'application ne suivait donc
+           jamais `APP_LAYOUT_CONFIG.primary` — en basculant la couleur
+           primaire sur `emerald`, le titre s'affichait émeraude → bleu. */
+        background: linear-gradient(135deg, var(--p-primary-color, #2563eb), var(--p-primary-600, #1d4ed8));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    // Une par module retenu : l'espacement est laissé au `gap` du bandeau, sans
+    // quoi deux ou trois lignes s'espaceraient deux fois.
+    &__tagline {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--text-color, #1f2937);
+        margin: 0;
+
+        i {
+            font-size: 1rem;
+            color: var(--primary-color, #2563eb);
+        }
+    }
+
+    &__subtitle {
+        font-size: 1.02rem;
+        line-height: 1.6;
+        color: var(--text-color-secondary, #5b6472);
+        // L'air sous le sous-titre est désormais porté par le bouton lui-même.
+        margin: 0.5rem 0 0;
+    }
+
+    // Le bouton porte désormais `ui-btn ui-btn--primary` : le fond, la couleur
+    // de texte, la graisse, le liseré, l'élévation, l'état désactivé et
+    // l'anneau de focus viennent du socle, et suivent donc le thème — y
+    // compris un changement de couleur primaire ou le mode sombre.
+    //
+    // Ce qui reste ici est de la GÉOMÉTRIE, plus l'unique effet que le socle
+    // ne porte pas : le soulèvement au survol. Il faut alors réécrire la
+    // liste complète des transitions, car ce bloc est plus spécifique que
+    // `.ui-btn` et la remplacerait sinon en entier.
+    //
+    // Ce qui est perdu, et assumé : l'ombre teintée en primaire
+    // (`color-mix(... 35%, transparent)`) cède la place aux deux crans
+    // d'élévation du socle. C'est précisément ce que `--app-elevation-*`
+    // existe pour faire — l'audit avait relevé ~30 recettes de `box-shadow`
+    // pour trois intentions.
+    &__cta {
+        // L'air sous les baselines était porté par la marge basse du
+        // sous-titre, qui ne s'affiche plus que sans aucun module retenu.
+        margin-top: 1.25rem;
+        // 44px, et non les 40px du socle : c'est l'action de une-de-page.
+        min-height: 3.1429rem;
+        padding: 0 var(--app-space-6);
+
+        transition:
+            background-color var(--transition-duration, 0.2s),
+            border-color var(--transition-duration, 0.2s),
+            color var(--transition-duration, 0.2s),
+            box-shadow 0.15s ease,
+            transform 0.15s ease;
+
+        &:hover {
+            transform: translateY(-1px);
+        }
+    }
+
+    // ── Choix des sections du menu latéral ───────────────────────────────
+    &__sections {
+        width: 100%;
+        max-width: 960px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.9rem;
+    }
+
+    &__sections-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-color-secondary, #5b6472);
+        margin: 0;
+    }
+
+    &__sections-desc {
+        max-width: 620px;
+        text-align: center;
+        font-size: 0.9rem;
+        line-height: 1.55;
+        color: var(--text-color-secondary, #5b6472);
+        margin: 0;
+    }
+
+    &__sections-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 0.9rem;
+        width: 100%;
+    }
+
+    // Volontairement HORS du vocabulaire `ui-btn` — et ce n'est pas un oubli.
+    //
+    // Ce n'est pas une action : c'est une OPTION cochable, rendue en carte.
+    // `_buttons.scss` fait lui-même la distinction (« un segment sélectionné
+    // n'est pas l'action principale, il décrit un état »), et le socle n'a pas
+    // de primitive de carte-option. Poser `.ui-btn` ici apporterait
+    // `white-space: nowrap`, `justify-content: center`, une graisse 600 et un
+    // `[aria-pressed='true']` plein en primaire : les trois lignes de la carte
+    // se réduiraient à une, et le libellé comme la description — stylés plus
+    // bas, donc plus spécifiques — resteraient sombres sur fond primaire.
+    //
+    // L'état retenu reste donc exprimé ici, mais il l'est TOUJOURS par deux
+    // signaux cumulés (liseré + fond + icône), jamais par la couleur seule.
+    &__section {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 1rem 1.15rem;
+        border-radius: 0.8rem;
+        background: var(--surface-card, #fff);
+        border: 1px solid var(--surface-border, #dfe3eb);
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+
+        &:hover {
+            border-color: color-mix(in srgb, var(--primary-color, #2563eb) 35%, var(--surface-border, #dfe3eb));
+        }
+
+        // L'anneau de focus local a été retiré : il faisait doublon avec celui
+        // de `_a11y.scss`, qui est désormais universel. Mêmes 2px, même
+        // décalage de 2px, même teinte (`--app-focus-color` vaut
+        // `--p-primary-color`, dont `--primary-color` n'est qu'un alias) — et
+        // en plus `border-radius: inherit`, si bien que l'anneau suit
+        // maintenant l'arrondi de 0.8rem de la carte au lieu d'être carré.
+        // Strictement meilleur, donc : rien à conserver ici.
+
+        // Une section retenue se distingue par la bordure et le fond autant que
+        // par son icône : la couleur seule ne se voit pas en niveaux de gris.
+        &--active {
+            border-color: var(--primary-color, #2563eb);
+            background: color-mix(in srgb, var(--primary-color, #2563eb) 6%, var(--surface-card, #fff));
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+    }
+
+    &__section-state {
+        font-size: 1.1rem;
+        line-height: 1.35;
+        color: var(--text-color-secondary, #5b6472);
+
+        .home__section--active & {
+            color: var(--primary-color, #2563eb);
+        }
+    }
+
+    &__section-body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    &__section-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: var(--text-color, #1f2937);
+
+        i {
+            font-size: 0.95rem;
+            color: var(--primary-color, #2563eb);
+        }
+    }
+
+    &__section-desc {
+        font-size: 0.85rem;
+        line-height: 1.45;
+        color: var(--text-color-secondary, #5b6472);
+    }
+
+    &__sections-empty {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+        background: var(--surface-ground, #f4f6fb);
+        border: 1px solid var(--surface-border, #dfe3eb);
+        font-size: 0.85rem;
+        color: var(--text-color-secondary, #5b6472);
+
+        i {
+            /* `--orange-500` n'existe pas ; ce rôle est un avertissement. */
+            color: var(--app-warn-text, #f97316);
+        }
+    }
+
+    // ── Bloc d'un module retenu ──────────────────────────────────────────
+    &__module {
+        width: 100%;
+        max-width: 960px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2.25rem;
+    }
+
+    &__module-head {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+
+        // Un seul module retenu : le grand titre du bandeau le nomme déjà, et
+        // le répéter ici ne dirait rien de plus. Le titre reste néanmoins dans
+        // le document — l'ossature h1 → h2 → h3 doit tenir pour un lecteur
+        // d'écran — mais sort de l'affichage, par la recette usuelle : ni
+        // `display: none` ni `visibility: hidden`, qui l'en retireraient aussi.
+        &--invisible {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+
+    &__module-icon {
+        font-size: 1.1rem;
+        color: var(--primary-color, #2563eb);
+    }
+
+    &__module-name {
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        color: var(--text-color, #1f2937);
+        margin: 0;
+    }
+
+    // ── Cartes des raccourcis d'un module ────────────────────────────────
+    &__cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.25rem;
+        width: 100%;
+        max-width: 960px;
+    }
+
+    &__card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        padding: 1.75rem 1.5rem;
+        border-radius: 0.9rem;
+        background: var(--surface-card, #fff);
+        border: 1px solid var(--surface-border, #dfe3eb);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        text-decoration: none;
+        color: inherit;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+
+        &:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.09);
+            border-color: color-mix(in srgb, var(--primary-color, #2563eb) 35%, var(--surface-border, #dfe3eb));
+        }
+    }
+
+    &__card-icon {
+        font-size: 1.6rem;
+        color: var(--primary-color, #2563eb);
+    }
+
+    &__card-title {
+        font-size: 1.12rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    &__card-desc {
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: var(--text-color-secondary, #5b6472);
+        margin: 0;
+    }
+
+    // ── Bloc de présentation d'un module ─────────────────────────────────
+    // La méthode ABCD pour « Bâtiments » — avec ses aléas et ses chiffres —,
+    // ce que fait le module et un renvoi vers son aide pour les deux autres.
+    &__method {
+        width: 100%;
+        max-width: 880px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2.5rem;
+        padding: 3rem 2.5rem;
+        border-radius: 1.2rem;
+        background: var(--surface-card, #fff);
+        border: 1px solid var(--surface-border, #dfe3eb);
+    }
+
+    &__method-intro {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+
+        p {
+            margin: 0;
+            line-height: 1.65;
+            color: var(--text-color-secondary, #5b6472);
+        }
+    }
+
+    &__method-title {
+        font-size: 1.6rem;
+        font-weight: 800;
+        margin: 0 0 0.5rem;
+        color: var(--text-color, #1f2937);
+    }
+
+    &__hazards {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.1rem;
+    }
+
+    &__hazards-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-color-secondary, #5b6472);
+        margin: 0;
+    }
+
+    &__hazards-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.65rem;
+    }
+
+    &__hazard {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+        background: var(--surface-ground, #f4f6fb);
+        border: 1px solid var(--surface-border, #dfe3eb);
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: var(--text-color, #1f2937);
+    }
+
+    &__hazard-icon {
+        font-size: 0.95rem;
+        color: var(--primary-color, #2563eb);
+    }
+
+    &__approach {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1.5rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--surface-border, #dfe3eb);
+    }
+
+    &__approach-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 0.35rem;
+    }
+
+    &__approach-value {
+        font-size: 2.1rem;
+        font-weight: 800;
+        color: var(--primary-color, #2563eb);
+        line-height: 1;
+    }
+
+    &__approach-label {
+        font-size: 0.85rem;
+        color: var(--text-color-secondary, #5b6472);
+        line-height: 1.4;
+    }
+
+    // `ui-link` dans le gabarit : la teinte, le soulignement et son
+    // épaississement au survol viennent du socle. Le soulignement est
+    // désormais présent au repos et non plus seulement au survol — un lien
+    // qui ne se signale qu'au passage de la souris ne se signale pas.
+    // Ne reste ici que la géométrie : la mise en ligne avec sa flèche.
+    &__method-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+
+        i {
+            font-size: 0.75rem;
+        }
+    }
+}

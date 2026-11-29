@@ -1,0 +1,108 @@
+.at-page {
+  padding: 1.5rem 2rem;
+  max-width: 1200px;
+}
+
+.at-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+
+  h1 { margin: 0 0 .25rem; font-size: 1.4rem; }
+  .muted { color: var(--text-color-secondary, #6b7280); font-size: .875rem; margin: 0; }
+}
+
+/* Les boutons relèvent du socle (`_buttons.scss`). Le `.btn` local n'avait ni
+   liseré ni anneau de focus, et s'appuyait sur `--primary-color`, un nom
+   PrimeNG d'avant la v18 qui n'est déclaré nulle part : le repli en dur était
+   donc toujours la valeur appliquée. */
+
+.at-empty {
+  color: var(--text-color-secondary, #6b7280);
+  font-style: italic;
+  padding: 2rem 0;
+}
+
+.at-table-wrap { overflow-x: auto; }
+
+.at-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .875rem;
+
+  th {
+    text-align: left;
+    padding: .6rem .8rem;
+    /* `--surface-100`/`--surface-300` sont des noms PrimeNG d'avant la v18 :
+       ils ne sont déclarés nulle part dans ce dépôt, donc le repli en dur
+       était TOUJOURS la valeur appliquée. Cette feuille avait l'air pilotée
+       par le thème sans l'être, et l'en-tête de tableau restait gris clair en
+       mode sombre. Les noms actuels sont préfixés `--p-`. */
+    background: var(--p-surface-100, #f3f4f6);
+    border-bottom: 2px solid var(--p-surface-300, #d1d5db);
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  td {
+    padding: .55rem .8rem;
+    border-bottom: 1px solid var(--p-surface-200, #e5e7eb);
+    vertical-align: middle;
+  }
+
+  tr.row-failure td { background: #fff5f5; }
+  tr.row-success td { background: #f0fdf4; }
+  tr.row-progress td { background: #eff6ff; }
+}
+
+.at-desc { max-width: 320px; word-break: break-word; }
+
+.at-badge {
+  display: inline-block;
+  padding: .2rem .6rem;
+  border-radius: 9999px;
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--pending  { background: #e5e7eb; color: #374151; }
+  &--progress { background: #dbeafe; color: #1d4ed8; }
+  &--success  { background: #dcfce7; color: #15803d; }
+  &--failure  { background: #fee2e2; color: #b91c1c; }
+}
+
+.at-progress-cell {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 130px;
+}
+
+.at-progress-bar {
+  flex: 1;
+  height: 8px;
+  background: var(--surface-200, #e5e7eb);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.at-progress-fill {
+  height: 100%;
+  background: var(--primary-color, #3b82f6);
+  border-radius: 4px;
+  transition: width .4s ease;
+}
+
+.at-progress-label { font-size: .75rem; color: var(--text-color-secondary, #6b7280); white-space: nowrap; }
+
+.at-date { white-space: nowrap; font-size: .8rem; color: var(--text-color-secondary, #6b7280); }
+
+.at-error { color: #b91c1c; font-size: .8rem; max-width: 260px; word-break: break-word; }
+
+.at-autoupdate {
+  margin-top: 1rem;
+  font-size: .8rem;
+  color: var(--text-color-secondary, #6b7280);
+  font-style: italic;
+}

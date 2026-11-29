@@ -1,0 +1,59 @@
+<div class="fv-stack">
+
+  <div class="fv-row">
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+            [attr.aria-expanded]="ouvert"
+            (click)="toggle()">
+      <i [ngClass]="chevron()" aria-hidden="true"></i>
+      <i class="pi pi-table" aria-hidden="true"></i>
+      {{ nom }}
+    </button>
+    <span class="ui-badge">
+      {{ catalog.n_rows }} lignes × {{ catalog.n_cols }} colonnes
+    </span>
+    <span *ngIf="catalog.truncated" class="ui-badge ui-badge--warn">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>table tronquée
+    </span>
+    <span *ngIf="catalog.contient_formules" class="ui-badge ui-badge--warn">
+      <i class="pi pi-code" aria-hidden="true"></i>contient des formules
+    </span>
+  </div>
+
+  <p *ngIf="catalog.truncated" class="fv-consequence">
+    Le serveur n'a servi que les lignes {{ catalog.row_min }} à {{ catalog.row_max }}
+    de cette table : le reste n'est pas affichable ici. Ce qui suit est incomplet.
+  </p>
+
+  <p *ngIf="catalog.contient_formules" class="fv-consequence">
+    Certaines cellules de cette table sont des formules et non des valeurs : ce qui
+    est montré est le texte de la cellule, pas son résultat.
+  </p>
+
+  <p *ngIf="citations()" class="fv-reason">
+    Citée par la formule en : {{ citations() }}
+  </p>
+
+  <div *ngIf="ouvert" class="fv-scroll">
+    <table class="fv-table">
+      <caption class="fv-reason">
+        Feuille {{ catalog.sheet }} — la ligne 1 porte les en-têtes de rubrique.
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Ligne</th>
+          <th *ngFor="let entete of catalog.headers; let i = index" scope="col">
+            {{ entete || 'sans en-tête' }}
+            <span class="fv-muted">({{ lettre(i) }})</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let ligne of catalog.rows">
+          <th scope="row">{{ ligne.row }}</th>
+          <td *ngFor="let cellule of ligne.cells">{{ cellule }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>

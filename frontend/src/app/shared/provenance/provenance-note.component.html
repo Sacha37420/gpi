@@ -1,0 +1,75 @@
+<!--
+    D'où vient cette valeur, et qu'a vu le calcul.
+
+    Trois boîtes au plus, et chacune ne paraît que si elle a quelque chose à
+    dire : l'origine, la nature, et les avertissements. Toutes les trois
+    passent par les primitives du socle (`.ui-notice`, `.ui-badge`) et par les
+    jetons `--app-*` : aucune couleur n'est écrite ici.
+-->
+<div class="prov" *ngIf="!vide">
+
+    <!-- 1. L'origine. `libelle_source` est la ligne la plus utile de
+         l'ensemble : c'est elle qui révèle un mauvais rattachement — une
+         valeur juste, prise dans le mauvais champ de la source. -->
+    <div class="ui-notice ui-notice--info" *ngIf="aNote">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <div class="prov__corps">
+            <p class="prov__ligne">{{ note }}</p>
+
+            <p class="prov__citation" *ngIf="citation">« {{ citation }} »</p>
+
+            <!-- La couleur seule ne suffit jamais : le rang chiffré accompagne
+                 toujours la pastille. C'est une règle, pas une préférence. -->
+            <p class="prov__fiabilite" *ngIf="fiabilite as f">
+                <span class="prov__pastille" [ngClass]="classeFiabilite" aria-hidden="true"></span>
+                Fiabilité d'appariement : {{ f.libelle }} —
+                <strong>{{ rangFiabilite }}</strong>
+            </p>
+        </div>
+    </div>
+
+    <!-- 2. La nature : qui fournit le nombre que le calcul a vu. -->
+    <div class="ui-notice ui-notice--info" *ngIf="aNature">
+        <i class="pi pi-sitemap" aria-hidden="true"></i>
+        <div class="prov__corps">
+            <p *ngIf="phraseNature">{{ phraseNature }}</p>
+            <p *ngIf="phraseAbsence">{{ phraseAbsence }}</p>
+            <p *ngIf="repliNomme">
+                Repli de la méthode : <strong>{{ repliNomme }}</strong>
+            </p>
+            <p *ngIf="repliEcarte">
+                Un repli existait et n'a pas servi : la saisie a repris la main.
+            </p>
+        </div>
+    </div>
+
+    <!-- 3. La réécriture. Elle a sa propre boîte, et en ton d'avertissement :
+         c'est le seul cas où ce qui est affiché n'est pas ce qui a été
+         calculé. La saisie n'est pas barrée — elle a servi, traduite — et les
+         deux valeurs sont reliées par une flèche. -->
+    <div class="ui-notice ui-notice--warn" *ngIf="estReecrit">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="prov__corps">
+            <p>
+                <span class="ui-badge ui-badge--warn">
+                    <i class="pi pi-arrow-right" aria-hidden="true"></i>réécrit
+                </span>
+                Le calcul n'a pas vu la valeur affichée<span *ngIf="champ"> pour « {{ champ }} »</span>.
+            </p>
+            <p class="prov__reecriture">
+                <span class="prov__de">{{ reecritureDe }}</span>
+                <span class="prov__fleche" aria-hidden="true">&#8594;</span>
+                <span class="ui-sr-only">réécrit en</span>
+                <span class="prov__vers">{{ reecritureVers }}</span>
+            </p>
+            <p>{{ reecriturePhrase }}</p>
+        </div>
+    </div>
+
+    <!-- 4. Les avertissements, en toutes lettres. L'origine inconnue en est
+         un : elle ne doit jamais s'afficher comme une saisie attestée. -->
+    <div class="ui-notice ui-notice--warn" *ngFor="let avertissement of avertissements">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <span>{{ avertissement }}</span>
+    </div>
+</div>

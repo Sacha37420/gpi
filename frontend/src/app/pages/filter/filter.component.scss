@@ -1,0 +1,252 @@
+
+// Nouveau conteneur principal en flex
+.filter-container {
+	display: flex;
+	flex-direction: row;
+	gap: 32px;
+	width: 100%;
+	box-sizing: border-box;
+	padding: 32px 16px 16px 16px;
+	flex-wrap: wrap;
+	align-items: flex-start;
+}
+
+// Les styles .filter-header sont maintenant gérés par GroupKindSelectorComponent
+
+.filter-sidepanel {
+	flex: 1 1 0;
+	min-width: 220px;
+	max-width: none;
+	overflow-y: auto;
+	padding-right: 20px;
+	background: #fff;
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+	border: 1px solid #e0e0e0;
+	padding: 24px 20px 20px 20px;
+	margin-top: 0;
+	/* Hauteur max = hauteur de la page - header */
+	max-height: calc(100vh - 120px);
+	overflow-y: auto;
+	z-index: 1;
+}
+
+.filter-with-pot {
+	margin-bottom: 14px;
+	padding: 8px 12px;
+	background: #f8f4ff;
+	border: 1px solid #d1b3ff;
+	border-radius: 6px;
+}
+
+.filter-with-pot-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 0.9em;
+	font-weight: 600;
+	color: #4a1b7a;
+	cursor: pointer;
+
+	input[type="checkbox"] {
+		width: 16px;
+		height: 16px;
+		cursor: pointer;
+	}
+}
+
+.filter-main {
+		flex: 1 1 0;
+		max-width: none;
+		margin-left: 0;
+		margin-right: 0;
+		min-width: 500px;
+	.axis-select {
+		max-width: 220px;
+		width: 100%;
+		box-sizing: border-box;
+		background: #fff;
+		border: 1px solid #ccc;
+		border-radius: 4px;
+		padding: 6px 10px;
+		font-size: 1rem;
+		margin-bottom: 4px;
+	}
+	flex: 2 1 0;
+	min-width: 320px;
+	padding-left: 20px;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	background: #fff;
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+	border: 1px solid #e0e0e0;
+	padding: 24px 20px 20px 20px;
+	margin-top: 16px;
+	z-index: 1;
+}
+
+.densitychart {
+	width: 100%;
+	min-width: 500px;
+	min-height: 400px;
+	margin-top: 24px;
+	position: relative;
+}
+
+.filter-fieldset {
+	max-height: 150px;
+	overflow-y: auto;
+}
+
+// `.invert-selection-btn` a été supprimée : le bouton porte désormais
+// `ui-btn ui-btn--secondary ui-btn--sm`. Mêmes intentions (contour franc, fond
+// de surface, survol marqué), mais pilotées par les jetons — et avec, en plus,
+// un état désactivé et un anneau de focus, que ce bloc n'avait ni l'un ni
+// l'autre.
+
+// Responsive: passe en colonne si la largeur < 900px
+@media (max-width: 900px) {
+	.filter-header {
+		order: 1;
+		width: 100%;
+		margin-bottom: 16px;
+		padding: 24px 12px 20px 12px;
+		position: relative;
+		z-index: 2;
+		box-sizing: border-box;
+	}
+	// Les cinq `!important` qui étaient ici ne servaient qu'à battre les règles
+	// de base du MÊME fichier (`.filter-sidepanel` ligne 16, `.filter-main`
+	// ligne 58). À spécificité égale, c'est l'ordre source qui tranche — et ce
+	// bloc vient après : ils étaient inutiles. La preuve était d'ailleurs sous
+	// les yeux, deux lignes plus bas : `.filter-main { min-width: 0 }` écrasait
+	// déjà `min-width: 500px` sans `!important`.
+	.filter-sidepanel {
+		order: 2;
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
+		margin-top: 0;
+		margin-bottom: 16px;
+		padding: 24px 12px 20px 12px;
+		max-height: calc(100vh - 120px);
+		overflow-x: hidden;
+		overflow-y: auto;
+		box-sizing: border-box;
+		flex: none;
+	}
+	.filter-main {
+		order: 3;
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
+		margin-top: 0;
+		padding: 24px 12px 20px 12px;
+		flex: none;
+	}
+	.densitychart {
+		min-width: 0;
+		min-height: 300px;
+		margin-top: 16px;
+	}
+}
+
+// Toggle graphique / filtres numériques
+// Le groupe porte `ui-segmented` et ses deux boutons `ui-btn ui-btn--secondary
+// ui-btn--sm` : l'état retenu vient de `[aria-pressed]`. Ne reste ici que l'air
+// sous le groupe — le socle ne pose aucune marge extérieure.
+.view-mode-toggle {
+	margin-bottom: 20px;
+}
+
+// Panel filtres numériques
+.num-filter-panel {
+	margin-top: 8px;
+	overflow-x: auto;
+}
+
+.num-filter-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.95em;
+
+	th {
+		text-align: left;
+		padding: 8px 12px;
+		background: #f8f9fa;
+		border-bottom: 2px solid #dee2e6;
+		font-weight: 600;
+		color: #495057;
+	}
+
+	td {
+		padding: 6px 12px;
+		border-bottom: 1px solid #f0f0f0;
+		vertical-align: middle;
+	}
+
+	tr.num-filter-row-active {
+		background: #fff8e1;
+	}
+
+	tr:last-child td {
+		border-bottom: none;
+	}
+}
+
+.num-filter-name {
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.field-badge {
+	display: inline-block;
+	padding: 2px 7px;
+	border-radius: 10px;
+	font-size: 0.78em;
+	font-weight: 600;
+	white-space: nowrap;
+	margin-right: 6px;
+
+	&.badge-input {
+		background: #e3f2fd;
+		color: #1565c0;
+	}
+
+	&.badge-calc {
+		background: #f3e5f5;
+		color: #6a1b9a;
+	}
+}
+
+.num-filter-input {
+	width: 110px;
+	padding: 5px 8px;
+	border: 1px solid #ced4da;
+	border-radius: 4px;
+	font-size: 0.9em;
+	box-sizing: border-box;
+
+	// Était `:focus { outline: none; box-shadow: 0 0 0 2px rgba(0,123,255,.15) }` :
+	// l'anneau était supprimé au profit d'une ombre bleue à 15 % d'opacité,
+	// quasi invisible — et il se déclenchait aussi au clic souris.
+	// `:focus-visible` ne concerne que le clavier, et l'anneau est désormais
+	// celui de `_a11y.scss` : on ne garde ici que le changement de liseré, qui
+	// donne un second signal.
+	&:focus-visible {
+		border-color: var(--app-focus-color);
+	}
+}
+
+// `.clear-filter-btn` a été supprimée : le bouton porte
+// `ui-btn ui-btn--icon ui-btn--danger` — seul niveau rouge du socle, et seul
+// endroit où le rouge est légitime, puisqu'il s'agit bien d'une suppression.
+// Il passe au passage de 3×8px à 32×32px, le plancher de cible tactile.
+
+.no-fields-msg {
+	color: #6c757d;
+	font-style: italic;
+	margin-top: 16px;
+}

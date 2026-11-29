@@ -1,0 +1,391 @@
+<!-- Sélection du parc de travail et méthode d'évaluation -->
+<div class="group-kind-selector">
+    <!--
+        Était un <h1> à 1.5rem. Ce composant est embarqué par 12 pages : son
+        titre y était donc le PREMIER de l'écran, et plus gros que le nom de la
+        page lui-même. Sur ces douze pages, la première chose qu'annonçait un
+        lecteur d'écran était « Sélection », et non le nom de la page.
+        C'est maintenant un <h2> à l'échelle des titres de section (`_page.scss`).
+    -->
+    <h2 class="ui-section__title gks-title">Sélection</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Parc de travail</th>
+                <th>Méthodes d'évaluation</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <select [(ngModel)]="selectedGroupId" (change)="onGroupChange($event)"
+                            [disabled]="controlsDisabled || groups.length === 0"
+                            aria-label="Parc de travail">
+                        <option *ngFor="let gr of groups" [value]="gr.id">{{gr.name}}</option>
+                    </select>
+                </td>
+                <td>
+                    <select [(ngModel)]="selectedKindId" (change)="onKindChange($event)"
+                            [disabled]="controlsDisabled || groups.length === 0"
+                            aria-label="Méthode d'évaluation">
+                        <option value="-1">Toutes les méthodes de calcul</option>
+                        <option *ngFor="let kind of kinds" [value]="kind.id">{{kind.name}}</option>
+                    </select>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div *ngIf="noAccessibleGroup" class="ui-notice ui-notice--warn gks-notice">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        Vous n'êtes membre d'aucun parc. Un administrateur peut vous y ajouter depuis
+        « Gestion des groupes ».
+    </div>
+    <div *ngIf="groupsLoadFailed" class="ui-notice ui-notice--danger gks-notice">
+        <i class="pi pi-times-circle" aria-hidden="true"></i>
+        La liste des parcs n'a pas pu être chargée. Rechargez la page pour réessayer.
+    </div>
+
+    <!-- Nombre de bâtiments -->
+    <div class="gks-bat-count" *ngIf="showBatCount && (batCount !== null || isLoadingCount)">
+        <span class="gks-bat-count-icon">🏢</span>
+        <span *ngIf="isLoadingCount" class="gks-bat-count-loading">Chargement...</span>
+        <span *ngIf="!isLoadingCount">
+            <strong>{{ batCount !== null && batCount >= 100000 ? '≥ 100 000' : batCount }}</strong>
+            bâtiment{{ batCount !== 1 ? 's' : '' }} correspondant{{ batCount !== 1 ? 's' : '' }}
+        </span>
+    </div>
+
+    <!-- Mode enregistrements potentiels -->
+    <div class="gks-pot-mode" *ngIf="showPotMode" [class.gks-pot-mode--disabled]="disableWithPot">
+        <label class="gks-pot-radio" [class.gks-pot-radio--active]="!filterService.with_pot && !filterService.pot_only">
+            <input type="radio" name="potMode" [value]="'none'"
+                   [checked]="!filterService.with_pot && !filterService.pot_only"
+                   (change)="onPotModeChange('none')"
+                   [disabled]="disableWithPot" />
+            Bâtiments uniquement
+        </label>
+        <label class="gks-pot-radio" [class.gks-pot-radio--active]="filterService.with_pot">
+            <input type="radio" name="potMode" [value]="'with'"
+                   [checked]="filterService.with_pot"
+                   (change)="onPotModeChange('with')"
+                   [disabled]="disableWithPot" />
+            Bâtiments + potentiels
+        </label>
+        <label class="gks-pot-radio" [class.gks-pot-radio--active]="filterService.pot_only">
+            <input type="radio" name="potMode" [value]="'only'"
+                   [checked]="filterService.pot_only"
+                   (change)="onPotModeChange('only')"
+                   [disabled]="disableWithPot" />
+            Potentiels uniquement
+        </label>
+    </div>
+
+    <!-- Filtres rapides -->
+    <div class="gks-accordion" *ngIf="showFilters && quickFields.length > 0">
+        <!--
+            Commande d'un replié : niveau secondaire du socle, plus
+            `aria-expanded` / `aria-controls` — le chevron ▾/▸ ne disait l'état
+            qu'à l'œil. Les trois replis de ce composant portaient chacun une
+            teinte différente (gris, violet, vert) : ils sont désormais
+            identiques, et se distinguent par leur libellé.
+        -->
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--block gks-accordion-toggle"
+                [attr.aria-expanded]="quickFilterOpen"
+                aria-controls="gks-accordion-quick"
+                (click)="quickFilterOpen = !quickFilterOpen">
+            <span class="gks-accordion-icon" aria-hidden="true">{{ quickFilterOpen ? '▾' : '▸' }}</span>
+            Filtres
+            <span class="gks-active-badge" *ngIf="quickFilterCount > 0">
+                {{ quickFilterCount }}
+            </span>
+        </button>
+        <div id="gks-accordion-quick" class="gks-accordion-body gks-accordion-body--quick" *ngIf="quickFilterOpen">
+            <div class="gks-filter-grid">
+                <ng-container *ngFor="let inp of quickFields">
+                    <div class="gks-filter-item">
+                        <ng-container *ngIf="inp.type === 'str'">
+                            <label class="gks-filter-label">{{ inp.name }}</label>
+                            <input type="text"
+                                   class="gks-filter-input"
+                                   [value]="getInputValue(inp.name)"
+                                   (blur)="changeStrInput($event, inp.name)"
+                                   (keyup.enter)="changeStrInput($event, inp.name)"
+                                   placeholder="Rechercher..." />
+                        </ng-container>
+                        <ng-container *ngIf="inp.type !== 'str'">
+                            <fieldset class="gks-fieldset">
+                                <legend>{{ inp.name }}</legend>
+                                <div class="gks-invert-row">
+                                    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                                            (click)="invertSelection(inp.name, inp.type)"
+                                            title="Inverser la sélection"><span aria-hidden="true">⇄</span> Inverser</button>
+                                </div>
+                                <ng-container *ngIf="inp.type.includes('\\'); else slashTypeQ">
+                                    <div class="gks-checkbox-row" *ngFor="let val of inp.type.split('\\')">
+                                        <input type="checkbox"
+                                               [checked]="getCheckboxState(inp.name, val)"
+                                               (change)="changeCheckInput($event, val, inp.name)" />
+                                        <label>{{ val }}</label>
+                                    </div>
+                                </ng-container>
+                                <ng-template #slashTypeQ>
+                                    <div class="gks-checkbox-row" *ngFor="let val of inp.type.split('/')">
+                                        <input type="checkbox"
+                                               [checked]="getCheckboxState(inp.name, val)"
+                                               (change)="changeCheckInput($event, val, inp.name)" />
+                                        <label>{{ val }}</label>
+                                    </div>
+                                </ng-template>
+                            </fieldset>
+                        </ng-container>
+                    </div>
+                </ng-container>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres avancés -->
+    <div class="gks-accordion" *ngIf="showAdvancedFilters && (advancedFields.length > 0 || numericFieldsList.length > 0)">
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--block gks-accordion-toggle"
+                [attr.aria-expanded]="advancedFilterOpen"
+                aria-controls="gks-accordion-advanced"
+                (click)="advancedFilterOpen = !advancedFilterOpen">
+            <span class="gks-accordion-icon" aria-hidden="true">{{ advancedFilterOpen ? '▾' : '▸' }}</span>
+            Filtres avancés
+            <span class="gks-active-badge" *ngIf="advancedFilterCount > 0">
+                {{ advancedFilterCount }}
+            </span>
+        </button>
+        <div id="gks-accordion-advanced" class="gks-accordion-body" *ngIf="advancedFilterOpen">
+            <div class="gks-filter-grid">
+                <ng-container *ngFor="let inp of advancedFields">
+                    <div class="gks-filter-item">
+                        <ng-container *ngIf="inp.type === 'str'">
+                            <label class="gks-filter-label">{{ inp.name }}</label>
+                            <input type="text"
+                                   class="gks-filter-input"
+                                   [value]="getInputValue(inp.name)"
+                                   (blur)="changeStrInput($event, inp.name)"
+                                   (keyup.enter)="changeStrInput($event, inp.name)"
+                                   placeholder="Rechercher..." />
+                        </ng-container>
+                        <ng-container *ngIf="inp.type !== 'str'">
+                            <fieldset class="gks-fieldset gks-fieldset--scrollable">
+                                <legend>{{ inp.name }}</legend>
+                                <div class="gks-invert-row">
+                                    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                                            (click)="invertSelection(inp.name, inp.type)"
+                                            title="Inverser la sélection"><span aria-hidden="true">⇄</span> Inverser</button>
+                                </div>
+                                <ng-container *ngIf="inp.type.includes('\\'); else slashTypeA">
+                                    <div class="gks-checkbox-row" *ngFor="let val of inp.type.split('\\')">
+                                        <input type="checkbox"
+                                               [checked]="getCheckboxState(inp.name, val)"
+                                               (change)="changeCheckInput($event, val, inp.name)" />
+                                        <label>{{ val }}</label>
+                                    </div>
+                                </ng-container>
+                                <ng-template #slashTypeA>
+                                    <div class="gks-checkbox-row" *ngFor="let val of inp.type.split('/')">
+                                        <input type="checkbox"
+                                               [checked]="getCheckboxState(inp.name, val)"
+                                               (change)="changeCheckInput($event, val, inp.name)" />
+                                        <label>{{ val }}</label>
+                                    </div>
+                                </ng-template>
+                            </fieldset>
+                        </ng-container>
+                    </div>
+                </ng-container>
+            </div>
+
+            <!-- Filtres numériques -->
+            <ng-container *ngIf="numericFieldsList.length > 0">
+                <div class="gks-num-filter-separator">Filtres numériques</div>
+                <table class="gks-num-filter-table">
+                    <thead>
+                        <tr>
+                            <th>Champ</th>
+                            <th>Min</th>
+                            <th>Max</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let field of numericFieldsList"
+                            [class.gks-num-row-active]="hasNumFilter(field.name)">
+                            <td class="gks-num-name">
+                                <span class="gks-field-badge"
+                                      [class.badge-input]="field.source === 'input'"
+                                      [class.badge-calc]="field.source === 'calculated'">
+                                    {{ field.source === 'input' ? 'Entrée' : 'Calculé' }}
+                                </span>
+                                {{ field.name }}
+                            </td>
+                            <td>
+                                <input type="number"
+                                       [(ngModel)]="numFilterInputs[field.name].min"
+                                       (change)="onNumFilterChange(field.name)"
+                                       placeholder="Min"
+                                       class="gks-num-input" />
+                            </td>
+                            <td>
+                                <input type="number"
+                                       [(ngModel)]="numFilterInputs[field.name].max"
+                                       (change)="onNumFilterChange(field.name)"
+                                       placeholder="Max"
+                                       class="gks-num-input" />
+                            </td>
+                            <td>
+                                <!-- Icône seule : elle n'avait qu'un `title`, et
+                                     mesurait 2×7px de remplissage — loin du
+                                     plancher de 32px de cible tactile. -->
+                                <button *ngIf="hasNumFilter(field.name)"
+                                        type="button"
+                                        class="ui-btn ui-btn--icon ui-btn--danger"
+                                        [attr.aria-label]="'Supprimer le filtre sur ' + field.name"
+                                        (click)="clearNumFilter(field.name)"><span aria-hidden="true">✕</span></button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </ng-container>
+        </div>
+    </div>
+
+    <!-- Exporter -->
+    <div class="gks-accordion" *ngIf="showExport">
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--block gks-accordion-toggle"
+                [attr.aria-expanded]="exportOpen"
+                aria-controls="gks-accordion-export"
+                (click)="exportOpen = !exportOpen">
+            <span class="gks-accordion-icon" aria-hidden="true">{{ exportOpen ? '▾' : '▸' }}</span>
+            Exporter
+        </button>
+        <div id="gks-accordion-export" class="gks-accordion-body" *ngIf="exportOpen">
+            <div class="gks-export-row">
+                <button type="button" class="ui-btn ui-btn--secondary gks-export-btn"
+                        [disabled]="isExportingCSV || isExportingXLSX || isExportingGeoJSON"
+                        (click)="exportCSV()">
+                    <span class="gks-export-icon" aria-hidden="true">📄</span>
+                    {{ isExportingCSV ? exportProgress.text : 'Exporter en CSV' }}
+                </button>
+                <button type="button" class="ui-btn ui-btn--secondary gks-export-btn"
+                        [disabled]="isExportingCSV || isExportingXLSX || isExportingGeoJSON"
+                        (click)="exportXLSX()">
+                    <span class="gks-export-icon" aria-hidden="true">📊</span>
+                    {{ isExportingXLSX ? exportProgress.text : 'Exporter en XLSX' }}
+                </button>
+                <button type="button" class="ui-btn ui-btn--secondary gks-export-btn"
+                        [disabled]="isExportingCSV || isExportingXLSX || isExportingGeoJSON"
+                        (click)="exportGeoJSON()">
+                    <span class="gks-export-icon" aria-hidden="true">🗺️</span>
+                    {{ isExportingGeoJSON ? exportProgress.text : 'Exporter en GeoJSON' }}
+                </button>
+            </div>
+            <div class="gks-export-progress" *ngIf="isExportingCSV || isExportingXLSX || isExportingGeoJSON">
+                <div class="gks-export-progress-bar" [style.width.%]="exportProgress.value"></div>
+            </div>
+
+            <!-- Export Excel avancé : modèle de calcul structuré -->
+            <div class="gks-export-separator"></div>
+            <div class="gks-export-row">
+                <button type="button" class="ui-btn ui-btn--secondary gks-export-btn"
+                        [disabled]="isExportingAdvancedExcel || selectedKindId === -1 || selectedGroupId === -1"
+                        [title]="selectedKindId === -1 ? 'Sélectionnez une méthode de calcul pour activer cet export' : 'Télécharger le modèle Excel structuré pour la méthode sélectionnée'"
+                        (click)="exportAdvancedExcel()">
+                    <span class="gks-export-icon" aria-hidden="true">📥</span>
+                    {{ isExportingAdvancedExcel ? 'Export en cours...' : 'Export Excel avancé' }}
+                </button>
+            </div>
+
+            <!-- Génération des clés d'API -->
+            <div class="gks-export-separator" *ngIf="rolesService.peutGerer()"></div>
+            <!-- Génération de clés d'accès publiques : rôle GESTIONNAIRE
+                 (l'endpoint batgenerateaccesskeys l'exige désormais). -->
+            <div class="gks-export-row" *ngIf="rolesService.peutGerer()">
+                <button type="button" class="ui-btn ui-btn--secondary gks-export-btn"
+                        [disabled]="isGeneratingApiKeys || selectedGroupId === -1"
+                        [title]="selectedGroupId === -1 ? 'Sélectionnez un parc de travail' : 'Génère une clé d\'accès par bâtiment et télécharge un CSV avec les liens'"
+                        (click)="generateApiKeys('csv')">
+                    <span class="gks-export-icon" aria-hidden="true">🔑</span>
+                    {{ isGeneratingApiKeys && apiKeysFormat === 'csv' ? 'Génération en cours...' : 'Générer les clés d\'accès (CSV)' }}
+                </button>
+                <button type="button" class="ui-btn ui-btn--secondary gks-export-btn"
+                        [disabled]="isGeneratingApiKeys || selectedGroupId === -1"
+                        [title]="selectedGroupId === -1 ? 'Sélectionnez un parc de travail' : 'Génère une clé d\'accès par bâtiment et télécharge un classeur Excel avec les liens'"
+                        (click)="generateApiKeys('xlsx')">
+                    <span class="gks-export-icon" aria-hidden="true">🔑</span>
+                    {{ isGeneratingApiKeys && apiKeysFormat === 'xlsx' ? 'Génération en cours...' : 'Générer les clés d\'accès (Excel)' }}
+                </button>
+            </div>
+            <div class="gks-export-hint gks-export-hint--success" *ngIf="apiKeysSuccess">
+                Clés générées et téléchargées avec succès.
+            </div>
+            <div class="gks-export-hint gks-export-hint--error" *ngIf="apiKeysError">
+                {{ apiKeysError }}
+            </div>
+
+            <!-- Export formulaire offline (affiché uniquement si le parent l'active) -->
+            <ng-container *ngIf="showOfflineExport">
+                <div class="gks-export-separator"></div>
+                <div class="gks-export-row">
+                    <button type="button" class="ui-btn ui-btn--secondary gks-export-btn"
+                            title="IDs choisis parmi les bâtiments existants du groupe"
+                            (click)="offlineExportClick.emit()">
+                        <span class="gks-export-icon" aria-hidden="true">📄</span>
+                        Formulaire offline (bâtiment existant)
+                    </button>
+                    <button type="button" class="ui-btn ui-btn--secondary gks-export-btn"
+                            title="IDs libres — pour saisir un nouveau bâtiment"
+                            (click)="offlineExportFreeClick.emit()">
+                        <span class="gks-export-icon" aria-hidden="true">📝</span>
+                        Formulaire offline (nouveau bâtiment)
+                    </button>
+                </div>
+            </ng-container>
+            <div class="gks-export-hint" *ngIf="selectedKindId === -1">
+                Sélectionnez une méthode de calcul pour activer l'export Excel avancé.
+            </div>
+            <div class="gks-export-hint gks-export-hint--success" *ngIf="advancedExcelSuccess">
+                Fichier téléchargé avec succès.
+            </div>
+            <div class="gks-export-hint gks-export-hint--error" *ngIf="advancedExcelError">
+                {{ advancedExcelError }}
+            </div>
+
+            <!-- Export de toutes les fiches bâtiment (HTML/PDF), une par une : récupère et
+                 rend chaque fiche à la volée, sans dépendre d'une analyse lancée au préalable. -->
+            <ng-container *ngIf="showFichesExport">
+                <div class="gks-export-separator"></div>
+                <div class="gks-export-row">
+                    <button type="button" class="ui-btn ui-btn--secondary gks-export-btn"
+                            [disabled]="isExportingFiches || !fichesExportEnabled"
+                            [title]="!fichesExportEnabled
+                                ? 'Indisponible pour le moment : sélectionnez un parc de travail et une méthode de calcul comportant des notes, ou patientez si une analyse est en cours'
+                                : 'Récupère et télécharge une fiche HTML par bâtiment correspondant aux filtres, une par une'"
+                            (click)="exportFichesHtmlClick.emit()">
+                        <span class="gks-export-icon" aria-hidden="true">💾</span>
+                        {{ isExportingFiches ? fichesExportProgress.text : 'Exporter toutes les fiches (HTML)' }}
+                    </button>
+                    <button type="button" class="ui-btn ui-btn--secondary gks-export-btn"
+                            [disabled]="isExportingFiches || !fichesExportEnabled"
+                            [title]="!fichesExportEnabled
+                                ? 'Indisponible pour le moment : sélectionnez un parc de travail et une méthode de calcul comportant des notes, ou patientez si une analyse est en cours'
+                                : 'Récupère et télécharge une fiche PDF par bâtiment correspondant aux filtres, une par une'"
+                            (click)="exportFichesPdfClick.emit()">
+                        <span class="gks-export-icon" aria-hidden="true">📄</span>
+                        {{ isExportingFiches ? fichesExportProgress.text : 'Exporter toutes les fiches (PDF)' }}
+                    </button>
+                </div>
+                <div class="gks-export-progress" *ngIf="isExportingFiches">
+                    <div class="gks-export-progress-bar" [style.width.%]="fichesExportProgress.value"></div>
+                </div>
+                <div class="gks-export-hint" *ngIf="!isExportingFiches && !fichesExportEnabled">
+                    Indisponible pour le moment : sélectionnez un parc de travail et une méthode de calcul comportant des notes, ou patientez si une analyse est en cours.
+                </div>
+            </ng-container>
+        </div>
+    </div>
+</div>

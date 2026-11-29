@@ -1,0 +1,731 @@
+// ══════════════════════════════════════════════════════════════
+// Import de bâtiments
+// ══════════════════════════════════════════════════════════════
+
+.import-page {
+  max-width: 1200px;
+  padding-bottom: 3rem;
+}
+
+// ── En-tête ────────────────────────────────────────────────────
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #212529;
+  }
+}
+
+// ── Indicateur d'étapes ────────────────────────────────────────
+.step-indicator {
+  display: flex;
+  align-items: center;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 90px;
+
+  &__num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    background: #e9ecef;
+    color: #6c757d;
+    border: 2px solid #dee2e6;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  &__label {
+    font-size: 0.72rem;
+    color: #6c757d;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+
+  &--active {
+    .step__num  { background: #007bff; color: #fff; border-color: #007bff; }
+    .step__label { color: #007bff; font-weight: 700; }
+  }
+
+  &--done {
+    .step__num  { background: #28a745; color: #fff; border-color: #28a745; }
+    .step__label { color: #28a745; }
+  }
+}
+
+.step__line {
+  width: 48px;
+  height: 2px;
+  background: #dee2e6;
+  margin-bottom: 20px;
+  flex-shrink: 0;
+  transition: background 0.2s;
+
+  &--done { background: #28a745; }
+}
+
+// ── Alertes ────────────────────────────────────────────────────
+.alert {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+
+  &--error   { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+  &--success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+
+  // Le bouton de fermeture est un `.ui-btn--icon` du socle ; il reprend
+  // simplement la couleur du bandeau qui le porte.
+  .ui-btn--icon { color: inherit; }
+}
+
+.mt-sm { margin-top: 0.75rem; }
+
+// ── Retours de l'assistant ─────────────────────────────────────
+.retour-agent {
+  align-items: center;
+  margin-bottom: var(--app-space-4);
+}
+
+.retour-agent__texte {
+  flex: 1;
+  min-width: 0;
+}
+
+// Dans une ligne du tableau de correspondance : qui a changé la ligne, et pourquoi.
+.raison-agent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-1) var(--app-space-2);
+  align-items: center;
+  margin-top: var(--app-space-1);
+  font-size: var(--app-text-xs);
+  color: var(--p-text-color);
+}
+
+// ── Carte ──────────────────────────────────────────────────────
+.card {
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+
+  &__head {
+    padding: 0.875rem 1.25rem;
+    font-weight: 600;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+
+    &--blue   { background: #007bff; color: #fff; }
+    &--green  { background: #28a745; color: #fff; }
+    &--orange { background: #d97706; color: #fff; }
+    &--teal   { background: #17a2b8; color: #fff; }
+    &--grey   { background: #6c757d; color: #fff; }
+    &--purple { background: #512da8; color: #fff; }
+
+    &-sub {
+      font-size: 0.82rem;
+      font-weight: 400;
+      opacity: 0.9;
+      flex: 1;
+      margin-left: 0.5rem;
+    }
+  }
+
+  &__body {
+    padding: 1.25rem;
+    background: #fff;
+  }
+
+  &__intro {
+    margin: 0 0 1rem;
+    color: #6c757d;
+    font-size: 0.875rem;
+  }
+
+  &--mapping { border-color: #6c757d; }
+  &--export  { border-color: #dee2e6; }
+}
+
+// ── Tableau de configuration ───────────────────────────────────
+.config-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th, td {
+    padding: 0.75rem 0.875rem;
+    text-align: left;
+    border: 1px solid #dee2e6;
+    vertical-align: top;
+  }
+
+  th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+    font-size: 0.875rem;
+  }
+
+  .submit-cell {
+    text-align: center;
+    border-top: 2px solid #dee2e6;
+    padding: 1rem;
+    background: #fafafa;
+  }
+}
+
+// ── Helpers inline ─────────────────────────────────────────────
+.inline-hint {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: #6c757d;
+  font-style: italic;
+}
+
+.inline-error {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  color: #dc3545;
+  background: #f8d7da;
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #f5c6cb;
+}
+
+.inline-warn {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: #856404;
+  background: #fff3cd;
+  padding: 0.4rem 0.6rem;
+  border-radius: 4px;
+  border: 1px solid #ffc107;
+
+  details {
+    margin-top: 0.4rem;
+    summary { cursor: pointer; font-weight: 600; }
+    ul { padding-left: 1.2rem; margin: 0.3rem 0 0; }
+    li { font-family: monospace; font-size: 0.8rem; }
+  }
+}
+
+.anim-pulse {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+// ── Résumé fichier validé ──────────────────────────────────────
+.file-summary {
+  margin-top: 0.5rem;
+
+  &__name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #212529;
+  }
+  &__size {
+    font-weight: 400;
+    color: #6c757d;
+    margin-left: 0.25rem;
+    font-size: 0.85rem;
+  }
+  &__stats {
+    font-size: 0.8rem;
+    color: #28a745;
+    margin-top: 0.15rem;
+  }
+  &__cols {
+    font-size: 0.8rem;
+    color: #6c757d;
+    margin-top: 0.15rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 320px;
+  }
+}
+
+// ── Sélecteur de feuille ───────────────────────────────────────
+.sheet-row {
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  label { color: #495057; white-space: nowrap; }
+}
+
+// ── Inputs & selects ───────────────────────────────────────────
+%input-base {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.875rem;
+  color: #212529;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  // Pas de `:focus { outline: none }` ici : l'anneau de focus est posé une
+  // fois pour toutes par `_a11y.scss`, sur `:focus-visible`.
+  &:disabled { background: #f8f9fa; color: #6c757d; cursor: not-allowed; }
+}
+
+.select-sm   { @extend %input-base; min-width: 160px; cursor: pointer; }
+.select-full { @extend %input-base; width: 100%; cursor: pointer; }
+.input-sm    { @extend %input-base; width: 90px; }
+
+input[type="file"] { font-size: 0.875rem; }
+
+// ── Boutons ────────────────────────────────────────────────────
+// Ce fichier portait un jeu BEM complet (`btn--primary` #007bff,
+// `btn--success` #28a745, `btn--danger` #dc3545, `btn--ghost`,
+// `btn--outline-white`, `btn--cancel-sm`) — soit un bleu, un vert et un rouge
+// propres à cette page, et un `transform: none !important` sur `:disabled`
+// qui annulait le `translateY` de son propre `:hover`. Tout relève désormais
+// du socle (`_buttons.scss`).
+
+// ── Bannière vérification ──────────────────────────────────────
+.checking-banner {
+  padding: 0.875rem 1.25rem;
+  background: #e7f3ff;
+  border: 1px solid #b3d7ff;
+  border-radius: 6px;
+  color: #0056b3;
+  font-weight: 500;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+// ── Confirmation ───────────────────────────────────────────────
+.confirm-details {
+  background: #f8f9fa;
+  border-left: 4px solid #dee2e6;
+  border-radius: 0 4px 4px 0;
+  padding: 0.875rem 1rem;
+  margin: 1rem 0;
+}
+
+.confirm-detail {
+  padding: 0.2rem 0;
+  font-size: 0.95rem;
+  color: #212529;
+}
+
+// La disposition et l'ordre viennent de `.ui-actions` (socle) : secondaire à
+// gauche, action principale à droite, groupe aligné à droite. Ne reste ici que
+// l'écart au bloc précédent — `justify-content: center` était posé ici et
+// l'emportait sur le socle.
+.confirm-actions {
+  margin-top: 1.25rem;
+}
+
+.hint-warn {
+  padding: 0.625rem 0.875rem;
+  background: #fff3cd;
+  border: 1px solid #ffeeba;
+  border-radius: 5px;
+  color: #856404;
+  font-size: 0.9rem;
+}
+
+// ── Sessions d'import en attente ───────────────────────────────
+.sessions-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+
+  th, td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #dee2e6;
+    text-align: left;
+  }
+
+  th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+  }
+
+  &__id {
+    font-family: monospace;
+    font-size: 0.8rem;
+    word-break: break-all;
+  }
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &--ok   { background: #d4edda; color: #155724; }
+  &--warn { background: #fff3cd; color: #856404; }
+  &--err  { background: #f8d7da; color: #721c24; }
+}
+
+// ── Progression ───────────────────────────────────────────────
+.progress-row {
+  margin-bottom: 1rem;
+
+  &__label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: #495057;
+    margin-bottom: 0.35rem;
+  }
+}
+
+.progress-bar {
+  width: 100%;
+  height: 22px;
+  background: #e9ecef;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid #dee2e6;
+
+  &__fill {
+    height: 100%;
+    background: linear-gradient(90deg, #28a745, #20c997);
+    border-radius: 11px;
+    transition: width 0.3s ease;
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        45deg,
+        transparent 0,
+        transparent 10px,
+        rgba(255,255,255,.12) 10px,
+        rgba(255,255,255,.12) 20px
+      );
+      animation: stripe-move 0.8s linear infinite;
+    }
+  }
+}
+
+@keyframes stripe-move {
+  from { background-position: 0 0; }
+  to   { background-position: 28px 0; }
+}
+
+.session-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.75rem 0 0.5rem;
+  font-size: 0.875rem;
+}
+
+.session-msg {
+  color: #6c757d;
+  font-style: italic;
+  font-size: 0.8rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #e9ecef;
+  color: #495057;
+
+  &--session  { background: #cce7ff; color: #004085; }
+  &--prepare  { background: #fff3cd; color: #856404; }
+  &--process  { background: #d4edda; color: #155724; }
+  &--cleanup  { background: #d1ecf1; color: #0c5460; }
+}
+
+.speed-row {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.85rem;
+  color: #495057;
+  background: #f8f9fa;
+  border-left: 3px solid #007bff;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0 4px 4px 0;
+  margin: 0.75rem 0;
+  flex-wrap: wrap;
+}
+
+.stats-live {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+
+  &__item {
+    padding: 0.25rem 0.65rem;
+    border-radius: 4px;
+    font-size: 0.82rem;
+    font-weight: 600;
+
+    &--ok   { background: #d4edda; color: #155724; }
+    &--warn { background: #fff3cd; color: #856404; }
+    &--err  { background: #f8d7da; color: #721c24; }
+  }
+}
+
+// ── KPIs résultats ─────────────────────────────────────────────
+.kpis {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 80px;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+
+  &__val {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #212529;
+
+    &--ok      { color: #28a745; }
+    &--err     { color: #dc3545; }
+    &--created { color: #155724; }
+    &--updated { color: #004085; }
+  }
+
+  &__lbl {
+    font-size: 0.72rem;
+    color: #6c757d;
+    margin-top: 0.3rem;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+}
+
+.result-msg {
+  font-size: 0.875rem;
+  color: #6c757d;
+  font-style: italic;
+  margin: 0.5rem 0 1rem;
+}
+
+// ── Liste d'erreurs ────────────────────────────────────────────
+.error-list {
+  background: #fff8e6;
+  border: 1px solid #ffc107;
+  border-radius: 6px;
+  padding: 0.875rem 1rem;
+  margin-bottom: 1rem;
+
+  h4 {
+    margin: 0 0 0.5rem;
+    font-size: 0.9rem;
+    color: #856404;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: 0.85rem;
+    color: #495057;
+    li { margin: 0.2rem 0; }
+  }
+}
+
+// ── Colonnes détectées ─────────────────────────────────────────
+.columns-details {
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 0.875rem;
+
+  summary {
+    padding: 0.6rem 0.875rem;
+    background: #f8f9fa;
+    cursor: pointer;
+    font-weight: 600;
+    color: #495057;
+    &:hover { background: #e9ecef; }
+  }
+
+  .columns-list {
+    padding: 0.75rem;
+    line-height: 1.9;
+
+    .column-tag {
+      display: inline-block;
+      background: #6c757d;
+      color: #fff;
+      padding: 0.15rem 0.45rem;
+      border-radius: 3px;
+      font-size: 0.78rem;
+      margin: 0.15rem 0.2rem 0.15rem 0;
+    }
+  }
+}
+
+// ── Séparateur ─────────────────────────────────────────────────
+.divider {
+  border: none;
+  border-top: 2px dashed #dee2e6;
+  margin: 2rem 0;
+}
+
+// ══════════════════════════════════════════════════════════════
+// MAPPING COLONNES (styles intacts)
+// ══════════════════════════════════════════════════════════════
+
+.mapping-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1.5rem;
+
+  th, td {
+    padding: 0.6rem 0.8rem;
+    border: 1px solid #dee2e6;
+    text-align: left;
+  }
+  th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+  }
+  tr:hover td { background: #f1f3f5; }
+
+  tr.row-mapped-exact td { background: #d4edda; }
+  tr.row-mapped-exact:hover td { background: #c3e6cb; }
+  tr.row-mapped-diff td { background: #ffe8cc; }
+  tr.row-mapped-diff:hover td { background: #ffd9a8; }
+
+  .excel-col-name {
+    font-family: monospace;
+    font-size: 0.9rem;
+    color: #212529;
+    white-space: nowrap;
+  }
+
+  .input-select {
+    width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 0.9rem;
+    &:focus { outline: none; border-color: #80bdff; box-shadow: 0 0 0 0.15rem rgba(0,123,255,.25); }
+  }
+
+  .col-type { width: 80px; text-align: center; }
+
+  .type-badge {
+    display: inline-block;
+    padding: 0.2rem 0.5rem;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    &.type-set    { background: #fff3cd; color: #856404; border: 1px solid #ffc107; }
+    &.type-scalar { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+  }
+}
+
+.value-mapping-section {
+  h4 { margin: 0 0 1rem; font-size: 1rem; color: #495057; }
+}
+
+.value-mapping-block {
+  margin-bottom: 0.75rem;
+
+  details {
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .value-mapping-summary {
+    padding: 0.6rem 1rem;
+    background: #f8f9fa;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    list-style: none;
+    &::-webkit-details-marker { display: none; }
+    &::before { content: '▶'; font-size: 0.7rem; color: #6c757d; transition: transform 0.2s; }
+
+    strong { color: #212529; }
+    em     { color: #6c757d; font-style: normal; }
+    .value-count { margin-left: auto; color: #6c757d; font-size: 0.8rem; }
+  }
+  details[open] .value-mapping-summary::before { transform: rotate(90deg); }
+
+  .value-mapping-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th, td {
+      padding: 0.45rem 0.75rem;
+      border: 1px solid #dee2e6;
+      font-size: 0.88rem;
+    }
+    th { background: #f8f9fa; font-weight: 600; color: #495057; }
+    .excel-val { font-family: monospace; color: #343a40; }
+
+    tr.row-mapped-exact td { background: #d4edda; }
+    tr.row-mapped-exact:hover td { background: #c3e6cb; }
+    tr.row-mapped-diff td { background: #ffe8cc; }
+    tr.row-mapped-diff:hover td { background: #ffd9a8; }
+
+    .value-select {
+      width: 100%;
+      padding: 0.3rem 0.4rem;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      background: #fff;
+      font-size: 0.85rem;
+      &:focus { outline: none; border-color: #80bdff; }
+    }
+  }
+}

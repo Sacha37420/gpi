@@ -1,0 +1,320 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-4">Bilan thermique — Calcul et résultats</h2>
+
+  <app-tb-study-selector></app-tb-study-selector>
+
+  <ng-container *ngIf="studyId !== null">
+    <div *ngIf="error" class="text-red-500 text-sm mb-2 whitespace-pre-line">{{ error }}</div>
+    <div *ngIf="message" class="text-green-700 text-sm mb-2">{{ message }}</div>
+    <div *ngIf="loading && !result && !missing.length" class="text-gray-400 text-xs mb-2">Chargement des résultats…</div>
+
+    <!-- ── Lancement ───────────────────────────────────────────────────── -->
+    <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+      <div class="font-semibold mb-2">Calcul</div>
+
+      <div *ngIf="missing.length" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-2">
+        <div class="font-semibold mb-1">Ce qui manque pour lancer le calcul</div>
+        <ul class="list-disc ml-5 space-y-1">
+          <li *ngFor="let m of missing" class="whitespace-pre-line">
+            {{ m.message }}
+            <a *ngIf="canWrite" [routerLink]="stepRoutes[m.step].path" class="ui-link ml-1">→ {{ stepRoutes[m.step].label }}</a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4">
+        <button *ngIf="canWrite" type="button" class="ui-btn ui-btn--primary" (click)="run()"
+                [disabled]="!ready || jobActive || busy || loading">
+          {{ result ? 'Recalculer' : 'Lancer le calcul' }}
+        </button>
+        <span *ngIf="!canWrite" class="text-xs text-gray-500">
+          Lecture seule : seul un administrateur lance le calcul.
+        </span>
+        <span *ngIf="canWrite && ready" class="text-xs text-gray-500">
+          Ombrage {{ shadingStale ? 'à calculer (bâtiment ou environnement modifié)' : 'à jour, repris tel quel' }},
+          puis deux passes sur la série : chauffage et refroidissement (besoins), puis chauffage seul
+          (température d'été en évolution libre). Une seule tâche lourde à la fois sur la plateforme.
+        </span>
+      </div>
+
+      <!-- Avancement -->
+      <div *ngIf="job as j" class="mt-3">
+        <ng-container *ngIf="j.status === 'PENDING' || j.status === 'RUNNING'">
+          <div class="flex items-center gap-3">
+            <div class="h-2 bg-gray-200 rounded w-64 overflow-hidden">
+              <div class="h-2 bg-blue-500" [style.width.%]="j.progress"></div>
+            </div>
+            <span class="text-xs text-gray-600">{{ j.progress }} % — {{ j.message || 'en attente' }}</span>
+          </div>
+        </ng-container>
+        <div *ngIf="j.status === 'ERROR'" class="p-2 rounded bg-red-50 text-red-700 text-xs">
+          <div class="font-semibold">Calcul en échec ({{ j.updated_at | date:'dd/MM/yyyy HH:mm' }})</div>
+          <div class="whitespace-pre-line">{{ j.message }}</div>
+          <div *ngIf="result" class="mt-1">Le résultat précédent est conservé.</div>
+        </div>
+      </div>
+    </section>
+
+    <div *ngIf="!result && !loading" class="text-gray-500 text-sm mb-4">Aucun calcul n'a encore abouti pour cette étude.</div>
+
+    <ng-container *ngIf="result as r">
+
+      <!-- ── En-tête du résultat ─────────────────────────────────────────── -->
+      <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <div class="flex flex-wrap items-baseline gap-x-4 mb-2">
+          <div class="font-semibold">Résultat</div>
+          <span class="text-xs text-gray-500">calculé le {{ r.computed_at | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+
+        <div *ngIf="r.stale" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-2">
+          <div class="font-semibold">Résultat périmé : il ne décrit plus l'étude telle qu'elle est.</div>
+          <div *ngFor="let reason of r.stale_reasons">{{ reason }}</div>
+          <div *ngIf="canWrite" class="mt-1">Relancez le calcul pour le mettre à jour.</div>
+        </div>
+
+        <p class="text-xs text-gray-600 mb-2">
+          Ce sont des <strong>besoins</strong>, pas des consommations : l'énergie qu'un thermostat idéal
+          devrait apporter à l'air ou lui retirer pour le maintenir entre les consignes, sans rendement
+          de système, sans régulation ni intermittence.
+        </p>
+
+        <div *ngFor="let w of r.warnings" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-2">{{ w }}</div>
+
+        <div *ngIf="r.params.adiabatic_area_m2 > 0" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-2">
+          {{ r.params.adiabatic_area_m2 | number:'1.0-1' }} m² de murs mitoyens ({{ r.params.adiabatic_triangles }}
+          triangles) sont traités comme adiabatiques : aucun échange, aucun soleil. Ils sont repérés à l'emprise,
+          sur toute la hauteur du mur, sans comparer la hauteur du voisin : la partie qui dépasse un voisin plus
+          bas est comptée mitoyenne à tort — besoins de chaud sous-estimés, apports solaires manqués.
+          Défaut connu du module : voir l'<a routerLink="/app/thermal-balance/help" fragment="limites" class="ui-link">aide</a>.
+        </div>
+
+        <div *ngIf="(r.params.appendage_area_m2 ?? 0) > 0" class="p-2 rounded bg-purple-50 text-purple-900 text-xs mb-2">
+          {{ r.params.appendage_area_m2 | number:'1.0-1' }} m² d'appendices ({{ r.params.appendage_triangles }}
+          triangles) sont hors du volume chauffé : ils ombrent et chauffent, sans échange avec l'air intérieur —
+          leurs déperditions ne sont pas comptées, et aucun pont thermique n'est modélisé à leur fixation (un
+          balcon béton sans rupteur est sous-estimé). Voir l'<a routerLink="/app/thermal-balance/help"
+          fragment="appendices" class="ui-link">aide</a>.
+        </div>
+
+        <div *ngIf="r.params.roof_alpha as ra" class="p-2 rounded bg-gray-50 text-gray-700 text-xs mb-2">
+          Absorptance de la toiture mesurée sur l'orthophoto : {{ ra.measured_alpha | number:'1.2-2' }}
+          (albédo {{ ra.albedo | number:'1.2-2' }}) — <strong>non appliquée</strong>. Le calcul emploie celle du
+          modèle choisi<span *ngIf="ra.model_name"> « {{ ra.model_name }} »</span><span *ngIf="ra.model_alpha !== null">
+          ({{ ra.model_alpha | number:'1.2-2' }})</span>.
+        </div>
+      </section>
+
+      <!-- ── Indicateurs ─────────────────────────────────────────────────── -->
+      <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <div class="flex flex-wrap gap-x-10 gap-y-3">
+          <div>
+            <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Besoins de chaud</div>
+            <div class="text-lg font-semibold">{{ r.indicators.heating_kwh | number:'1.0-0' }} kWh</div>
+            <div *ngIf="r.indicators.heating_kwh_m2 !== null">{{ r.indicators.heating_kwh_m2 | number:'1.1-1' }} kWh/m²</div>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Besoins de froid</div>
+            <div class="text-lg font-semibold">{{ r.indicators.cooling_kwh | number:'1.0-0' }} kWh</div>
+            <div *ngIf="r.indicators.cooling_kwh_m2 !== null">{{ r.indicators.cooling_kwh_m2 | number:'1.1-1' }} kWh/m²</div>
+          </div>
+          <div *ngFor="let d of degreeHours">
+            <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Au-dessus de {{ d.threshold }} °C</div>
+            <div class="text-lg font-semibold">{{ d.total | number:'1.0-0' }} °C·h</div>
+            <div class="text-xs text-gray-500">
+              <span *ngFor="let s of d.bySeason; let last = last">{{ s.label }} {{ s.value | number:'1.0-0' }}{{ last ? '' : ' · ' }}</span>
+            </div>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Air intérieur, sans froid</div>
+            <div class="text-lg font-semibold">{{ r.indicators.t_air_max_b_c | number:'1.1-1' }} °C</div>
+            <div class="text-xs text-gray-500">maximum atteint</div>
+          </div>
+        </div>
+        <div class="text-xs text-gray-500 mt-2">
+          <span *ngIf="r.indicators.reference_area_m2 !== null">
+            Par m² de surface de référence : {{ r.indicators.reference_area_m2 | number:'1.0-1' }} m²
+            <strong *ngIf="r.indicators.reference_area_estimated">estimée</strong>
+            <span *ngIf="r.indicators.reference_area_estimated">(emprise au sol × niveaux estimés en étages de 2,8 m ;
+              saisissez-la à l'étape Bâtiment pour la fixer)</span><span *ngIf="!r.indicators.reference_area_estimated">saisie</span>.
+          </span>
+          <span *ngIf="r.indicators.reference_area_m2 === null">Aucune surface de référence : pas de ratio par m².</span>
+          Besoins : air maintenu entre {{ r.params.heating_setpoint_c }} et {{ r.params.cooling_setpoint_c }} °C.
+          Degrés-heures : intégrale dans le temps de l'excès de température de l'air au-dessus du seuil
+          (trapèzes), calculée sans refroidissement — avec lui, l'air ne dépasserait jamais la consigne de froid.
+        </div>
+      </section>
+
+      <!-- ── Bilan par poste ─────────────────────────────────────────────── -->
+      <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <div class="font-semibold mb-2">Bilan de l'air sur la période (chauffage et refroidissement)</div>
+        <table class="text-xs">
+          <thead>
+            <tr class="text-gray-500">
+              <th class="text-left pr-6">Poste</th>
+              <th class="text-right">kWh</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of r.balance.rows">
+              <td class="pr-6">{{ row.label }}</td>
+              <td class="text-right font-mono">{{ row.kwh | number:'1.0-0' }}</td>
+            </tr>
+            <tr *ngIf="r.balance.storage_kwh !== null" class="text-gray-500">
+              <td class="pr-6">Stockage dans l'air (fin − début)</td>
+              <td class="text-right font-mono">{{ r.balance.storage_kwh | number:'1.0-1' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="text-xs text-gray-500 mt-1">Positif : apport à l'air ; négatif : perte.</div>
+        <div class="text-xs mt-2" [class.text-green-700]="r.balance.closed" [class.text-red-600]="!r.balance.closed">
+          Indicateur de qualité — erreur de bouclage : {{ r.balance.closure_error_kwh | number:'1.0-3' }} kWh
+          <span *ngIf="r.balance.closure_relative !== null">({{ r.balance.closure_relative * 100 | number:'1.0-4' }} % de la somme des postes)</span>.
+          {{ r.balance.closed
+            ? 'Le bilan boucle : la somme des postes égale la variation d\'énergie de l\'air.'
+            : 'Le bilan ne boucle pas au-delà de ' + (r.balance.tolerance * 100) + ' % : défaut du calcul, à signaler.' }}
+        </div>
+        <!-- Lot 16 : solaire transmis par façade, pour constater l'effet d'une protection. -->
+        <div *ngIf="solarByFacade.length" class="mt-3">
+          <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Solaire transmis par façade (chauffage et refroidissement)</div>
+          <table class="text-xs">
+            <tr *ngFor="let row of solarByFacade">
+              <td class="pr-6">{{ row.label }}</td>
+              <td class="text-right font-mono">{{ row.kwh | number:'1.0-0' }} kWh</td>
+            </tr>
+          </table>
+          <div class="text-xs text-gray-500 mt-1">
+            Ce que les vitrages de chaque façade ont transmis à l'air sur la période, ombrage et protections compris.
+            Comparez deux calculs, avec et sans protection, pour en mesurer l'effet.
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Vue 3D ──────────────────────────────────────────────────────── -->
+      <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <div class="flex flex-wrap items-center gap-3 mb-2">
+          <div class="font-semibold">Flux par paroi</div>
+          <!-- Contrôle segmenté : l'état sélectionné passe par `aria-pressed`, d'où le
+               rendu plein du socle — une teinte seule était invisible en niveaux de gris. -->
+          <div class="ui-segmented">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    [attr.aria-pressed]="season === 'winter'"
+                    (click)="setSeason('winter')">Flux sortant en hiver</button>
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    [attr.aria-pressed]="season === 'summer'"
+                    (click)="setSeason('summer')">Flux entrant en été</button>
+          </div>
+        </div>
+        <div class="text-xs text-gray-500 mb-2">
+          Énergie qui traverse chaque triangle de l'enveloppe (parois, vitrages et cadres), cumulée sur les heures
+          de la saison, rapportée à son aire. Calcul avec chauffage et refroidissement. Un glisser fait tourner
+          la vue, la molette zoome ; un clic sur une paroi en donne la valeur.
+        </div>
+        <div *ngIf="envNote" class="text-xs text-orange-700 mb-2">{{ envNote }}</div>
+        <div *ngIf="r.stale" class="text-xs text-orange-700 mb-2">
+          La vue montre le bâtiment tel qu'il était au moment du calcul.
+        </div>
+
+        <div *ngIf="r.flux.mesh; else noMesh" class="flex flex-wrap gap-4">
+          <div class="flex-1 min-w-[18rem] border border-gray-200 rounded overflow-hidden" style="height: 30rem">
+            <app-mesh-viewer
+              [vertices]="vertices"
+              [triangles]="triangles"
+              [colorForTriangle]="colorFor"
+              [pickable]="true"
+              (triangleClick)="onTriangleClick($event)"
+            />
+          </div>
+          <div class="w-72">
+            <app-tb-legend *ngIf="fluxSeason as fs"
+              [scale]="fs.scale" [season]="season" [unit]="r.flux.unit" [hours]="fs.hours"
+              [seasonBounds]="seasonBounds" [adiabaticCount]="r.flux.adiabatic.length"
+              [appendageCount]="r.flux.appendage?.length ?? 0"></app-tb-legend>
+
+            <div *ngIf="r.flux.aggregated as ag" class="mt-2 p-2 rounded bg-gray-50 text-gray-700 text-xs">
+              Carte allégée : {{ ag.triangles | number:'1.0-0' }} triangles calculés, montrés sur
+              {{ ag.shown | number:'1.0-0' }} — chaque triangle porte la moyenne de son groupe (façade, vitrage,
+              pan de toiture), pondérée par l'aire. Le détail à l'intérieur d'une façade n'est pas montré.
+            </div>
+            <div *ngIf="picked as p" class="mt-3 p-2 border border-gray-200 rounded text-xs">
+              <div class="font-semibold mb-1">{{ p.group ?? 'Paroi' }} — triangle {{ p.index }}</div>
+              <div>Aire : {{ p.area_m2 | number:'1.0-2' }} m²</div>
+              <ng-container *ngIf="!p.adiabatic && !p.appendage; else pickedMitoyen">
+                <div>Sortant en hiver : {{ p.winter | number:'1.0-2' }} kWh/m²</div>
+                <div>Entrant en été : {{ p.summer | number:'1.0-2' }} kWh/m²</div>
+              </ng-container>
+              <ng-template #pickedMitoyen>
+                <div *ngIf="p.adiabatic">Mur mitoyen : adiabatique, aucun flux calculé (ce n'est pas un flux nul mesuré).</div>
+                <div *ngIf="p.appendage">Appendice : hors du volume chauffé, aucun échange avec l'air intérieur (D24).</div>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+        <ng-template #noMesh>
+          <div class="text-xs text-gray-500">Ce résultat ne porte pas de maillage : relancez le calcul pour obtenir la vue.</div>
+        </ng-template>
+        <app-tb-sources class="mt-2" [keys]="sourceKeys"></app-tb-sources>
+      </section>
+
+      <!-- ── Paramètres ──────────────────────────────────────────────────── -->
+      <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <details class="text-xs text-gray-600">
+          <summary class="cursor-pointer text-gray-500">Paramètres qui ont produit ce résultat</summary>
+          <ul class="list-disc ml-5 mt-1 space-y-1">
+            <li>Consignes : chaud {{ r.params.heating_setpoint_c }} °C, froid {{ r.params.cooling_setpoint_c }} °C ;
+              départ à la consigne de chaud.</li>
+            <li *ngIf="r.params.weather as w">
+              Météo : {{ w.source_label ?? w.source }}<span *ngIf="w.nominal_year"> (année type)</span>,
+              du {{ r.params.series.first | date:(w.nominal_year ? 'dd/MM' : 'dd/MM/yyyy') }}
+              au {{ r.params.series.last | date:(w.nominal_year ? 'dd/MM' : 'dd/MM/yyyy') }},
+              {{ r.params.series.hours }} heures<span *ngIf="r.params.series.filled_hours">,
+              dont {{ r.params.series.filled_hours }} comblée(s) par interpolation</span> ;
+              <span *ngFor="let s of r.params.series.season_hours | keyvalue; let last = last">{{ seasonLabel(s.key) }} {{ s.value }} h{{ last ? '' : ', ' }}</span>.
+            </li>
+            <li>Bâtiment : {{ r.params.n_triangles }} triangles, {{ r.params.n_nodes }} nœuds de calcul
+              (plafond du module : {{ r.params.max_triangles }} triangles) ; maille des parois {{ r.params.dx_max_m * 100 }} cm.</li>
+            <li>Ventilation {{ r.params.interior.debit_vent_m3h | number:'1.0-0' }} m³/h, récupération
+              {{ r.params.interior.eta_recup_vent * 100 | number:'1.0-0' }} % ; apports internes
+              {{ r.params.interior.apports_internes_w | number:'1.0-0' }} W ; capacité de l'air
+              {{ r.params.interior.c_air_int / 1e6 | number:'1.1-1' }} MJ/K.</li>
+            <li>Ombrage : {{ r.params.shading ? (r.params.shading_reused ? 'repris (à jour)' : 'calculé pour ce calcul') : 'aucun' }} ;
+              échange extérieur h<sub>e</sub> = {{ r.params.h_e_w_m2k }} W/(m²·K), constant ; échange intérieur selon
+              l'orientation (ISO 6946).</li>
+            <li *ngIf="r.params.ground as g">
+              Sol : {{ g.soil_label }} (λ = {{ g.lam_w_mk }} W/(m·K)), colonne 1D en régime périodique
+              ({{ g.loops }} tour(s){{ g.converged ? '' : ', NON convergée' }}), moyenne {{ g.t_mean_c }} °C,
+              δ = {{ g.delta_m }} m.
+              <span *ngIf="g.coupling === 'terre_plein' && g.slab as s">
+                Terre-plein ISO 13370 : B′ = {{ s['b_prime_m'] }} m, résistance de terre
+                {{ s['r_ground_m2k_w'] }} m²·K/W, couplage à z<sub>eff</sub> = {{ s['z_eff_m'] }} m.
+              </span>
+              <span *ngIf="g.coupling === 'vide_sanitaire' && g.crawl as c">
+                Vide sanitaire : ventilation {{ c['g_vent_w_k'] }} W/K, murets {{ c['g_wall_w_k'] }} W/K,
+                sol {{ c['g_soil_w_k'] }} W/K, h<sub>eq</sub> = {{ c['h_eq_w_m2k'] }} W/(m²·K).
+              </span>
+              <span *ngIf="g.buried_depth_m > 0">
+                Enterré à {{ g.buried_depth_m }} m : {{ g.buried_triangles }} triangle(s) de mur
+                ({{ g.buried_area_m2 | number:'1.0-1' }} m²) couplés au sol à leur profondeur.
+              </span>
+            </li>
+          </ul>
+        </details>
+      </section>
+
+      <!-- ── Température du sol (lot 11) ─────────────────────────────────── -->
+      <section *ngIf="groundChart && r.params.ground as g" class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <div class="font-semibold mb-1">Température du sol au droit du bâtiment</div>
+        <div class="text-xs text-gray-500 mb-2">
+          Colonne 1D pilotée par la température d'air de la série (sans solaire de surface), régime
+          périodique — moyennes journalières par profondeur. C'est elle que « voient » le plancher
+          <span *ngIf="g.buried_depth_m > 0"> et les murs enterrés</span>, chacun à sa profondeur de
+          couplage.
+        </div>
+        <div *ngIf="!g.converged" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-2">
+          La colonne n'a pas atteint le régime périodique en {{ g.loops }} répétitions : les
+          températures du début de série sont incertaines.
+        </div>
+        <div echarts [options]="groundChart" class="w-full" style="height: 18rem"></div>
+      </section>
+    </ng-container>
+  </ng-container>
+</div>

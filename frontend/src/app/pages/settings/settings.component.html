@@ -1,0 +1,117 @@
+<div class="ui-page ui-page--reading">
+  <header class="ui-page__header">
+    <div class="ui-page__heading">
+      <h1 class="ui-page__title">Mes paramètres</h1>
+      <p class="ui-page__subtitle">Les réglages propres à votre compte.</p>
+    </div>
+  </header>
+
+  <section class="ui-section" aria-labelledby="cle-albert-titre">
+    <div class="ui-section__header">
+      <h2 id="cle-albert-titre" class="ui-section__title">Clé d'API Albert</h2>
+      <span *ngIf="situation === 'personnelle'" class="ui-badge ui-badge--success">Clé personnelle</span>
+      <span *ngIf="situation === 'application'" class="ui-badge ui-badge--info">Clé de l'application</span>
+      <span *ngIf="situation === 'desactivee'" class="ui-badge">Clés personnelles désactivées</span>
+    </div>
+
+    <p class="settings-texte">
+      Par défaut, les fonctions d'IA de l'application utilisent sa clé Albert commune.
+      Si vous renseignez la vôtre, vos appels d'IA passent par elle et sont décomptés de
+      votre budget. Elle reste dans ce navigateur, qui la joint à chaque appel : le serveur
+      ne la conserve pas.
+    </p>
+
+    <div *ngIf="chargement" class="ui-state">
+      <span class="ui-spinner" aria-hidden="true"></span>
+      Chargement…
+    </div>
+
+    <ng-container *ngIf="erreurChargement">
+      <div class="ui-notice ui-notice--danger" role="alert">
+        <i class="pi pi-times-circle" aria-hidden="true"></i>
+        <span>{{ erreurChargement }}</span>
+      </div>
+      <div class="ui-actions ui-actions--start">
+        <button type="button" class="ui-btn ui-btn--secondary" (click)="charger()">Réessayer</button>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="situation">
+      <div *ngIf="situation === 'desactivee'" class="ui-notice ui-notice--info">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>
+          L'administrateur a désactivé les clés personnelles : vos appels d'IA passent par
+          la clé de l'application.
+          <ng-container *ngIf="apercu">
+            Votre clé {{ apercu }} reste dans ce navigateur, mais elle n'est pas utilisée.
+          </ng-container>
+        </span>
+      </div>
+
+      <p *ngIf="situation === 'application'" class="settings-texte">
+        Aucune clé personnelle dans ce navigateur : vos appels d'IA passent par la clé de
+        l'application.
+      </p>
+
+      <p *ngIf="situation === 'personnelle'" class="settings-texte">
+        Depuis ce navigateur, vos appels d'IA passent par votre clé se terminant par
+        <strong>{{ apercu }}</strong>. Si Albert la refuse, ils échouent : la clé de
+        l'application ne reprend la main que si vous retirez la vôtre.
+      </p>
+
+      <div *ngIf="erreur" class="ui-notice ui-notice--danger" role="alert">
+        <i class="pi pi-times-circle" aria-hidden="true"></i>
+        <span>{{ erreur }}</span>
+      </div>
+      <div *ngIf="message" class="ui-notice ui-notice--success" role="status">
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        <span>{{ message }}</span>
+      </div>
+
+      <form *ngIf="formulaireVisible" class="settings-formulaire" autocomplete="off"
+            (ngSubmit)="enregistrer()">
+        <div class="settings-champ">
+          <label for="cle-albert">{{ libelleChamp }}</label>
+          <input id="cle-albert" name="cle-albert" type="password" autocomplete="off"
+                 autocapitalize="none" spellcheck="false" aria-describedby="cle-albert-aide"
+                 [(ngModel)]="saisie" [disabled]="occupe" />
+          <p id="cle-albert-aide" class="settings-aide">
+            Albert la vérifie avant qu'elle soit retenue. Elle est ensuite gardée en clair
+            dans ce navigateur, pour votre compte, même après la déconnexion : sur un poste
+            partagé, retirez-la avant de partir.
+          </p>
+        </div>
+        <div class="ui-actions">
+          <button *ngIf="remplacement" type="button" class="ui-btn ui-btn--secondary"
+                  [disabled]="occupe" (click)="annulerRemplacement()">Annuler</button>
+          <button type="submit" class="ui-btn ui-btn--primary"
+                  [disabled]="occupe" [attr.aria-busy]="occupe">{{ libelleEnvoi }}</button>
+        </div>
+      </form>
+
+      <div *ngIf="confirmationRetrait" class="ui-notice ui-notice--warn" role="alert">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <span>
+          Retirer votre clé {{ apercu }} de ce navigateur ? Vos appels d'IA repasseront par la
+          clé de l'application, et il faudra la saisir à nouveau pour la réutiliser.
+        </span>
+      </div>
+
+      <div *ngIf="apercu" class="ui-actions">
+        <ng-container *ngIf="confirmationRetrait; else actionsCle">
+          <button type="button" class="ui-btn ui-btn--secondary"
+                  (click)="annulerRetrait()">Annuler</button>
+          <button type="button" class="ui-btn ui-btn--danger"
+                  (click)="retirer()">Confirmer le retrait</button>
+        </ng-container>
+        <ng-template #actionsCle>
+          <button *ngIf="situation === 'personnelle' && !remplacement" type="button"
+                  class="ui-btn ui-btn--secondary" [disabled]="occupe"
+                  (click)="ouvrirRemplacement()">Remplacer</button>
+          <button type="button" class="ui-btn ui-btn--danger" [disabled]="occupe"
+                  (click)="demanderRetrait()">Retirer ma clé</button>
+        </ng-template>
+      </div>
+    </ng-container>
+  </section>
+</div>

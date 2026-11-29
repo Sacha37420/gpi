@@ -1,0 +1,4 @@
+apiVersion: v2
+name: mon-application
+description: Une description simple de mon-application
+version: 0.0.1

@@ -1,0 +1,396 @@
+// Le bloc `h1` a été retiré : le titre est désormais un
+// <h2 class="ui-section__title">, dont l'échelle, la graisse et la couleur
+// viennent du socle. Le `margin-bottom: 1rem` du conteneur a été retiré aussi :
+// ce composant est embarqué par 12 pages, et c'est à la page — à son
+// `.ui-page` ou à son `.ui-page__meta` — de régler l'air qui le suit, non à lui
+// de l'imposer.
+.group-kind-selector {
+    // Seul report de l'ancien bloc `h1` : l'air sous le titre. Sur une classe
+    // propre, et non sur `.ui-section__title`, pour ne pas redéfinir une
+    // primitive du socle depuis une feuille de composant.
+    .gks-title {
+        margin-bottom: 0.75rem;
+    }
+
+    // `.ui-notice` ne pose aucune marge extérieure : l'air vient de son contexte.
+    .gks-notice {
+        margin-top: var(--app-space-3);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        border-radius: 4px;
+        overflow: hidden;
+
+        thead {
+            background-color: #f5f5f5;
+            
+            th {
+                padding: 0.75rem 1rem;
+                text-align: left;
+                font-weight: 600;
+                color: #555;
+                border-bottom: 2px solid #ddd;
+            }
+        }
+
+        tbody {
+            td {
+                padding: 0.75rem 1rem;
+                
+                select {
+                    width: 100%;
+                    padding: 0.5rem;
+                    border: 1px solid #ddd;
+                    border-radius: 4px;
+                    font-size: 0.95rem;
+                    background-color: white;
+                    cursor: pointer;
+                    transition: border-color 0.2s;
+
+                    &:hover {
+                        border-color: #999;
+                    }
+
+                    // Trois teintes d'accent de focus circulaient dans ce seul
+                    // fichier (#4a90e2 ici, #80bdff deux fois plus bas) :
+                    // toutes trois sont ramenées sur `--app-focus-color`.
+                    // Et `:focus-visible` et non `:focus` — l'anneau ne se
+                    // déclenche plus au clic souris, seulement au clavier ;
+                    // c'est `_a11y.scss` qui le dessine, on ne garde ici que le
+                    // changement de liseré, second signal.
+                    &:focus-visible {
+                        border-color: var(--app-focus-color);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Toggle enregistrements potentiels
+.gks-with-pot {
+    margin-top: 8px;
+    padding: 7px 12px;
+    background: #f8f4ff;
+    border: 1px solid #d1b3ff;
+    border-radius: 6px;
+}
+
+.gks-with-pot-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88em;
+    font-weight: 600;
+    color: #4a1b7a;
+    cursor: pointer;
+
+    input[type="checkbox"] {
+        width: 15px;
+        height: 15px;
+        cursor: pointer;
+    }
+}
+
+.gks-with-pot-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+
+    input[type="checkbox"] {
+        cursor: not-allowed;
+    }
+}
+
+// Accordéons
+.gks-accordion {
+    margin-top: 8px;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+}
+
+// Géométrie seule : le fond, le liseré, la graisse, le survol et l'anneau de
+// focus viennent de `ui-btn ui-btn--secondary ui-btn--block`.
+// Les modificateurs `--secondary` (violet) et `--export` (vert) ont été
+// supprimés : trois teintes pour trois replis de même nature, alors que leurs
+// libellés les distinguent déjà.
+.gks-accordion-toggle {
+    // Un libellé de repli s'aligne à gauche, et son badge est poussé à droite
+    // par le `margin-left: auto` de `.gks-active-badge`.
+    justify-content: flex-start;
+    // Le liseré est porté par `.gks-accordion`, qui l'entoure.
+    border-width: 0;
+    border-radius: 0;
+}
+
+.gks-accordion-icon {
+    font-size: 0.85em;
+    width: 14px;
+    display: inline-block;
+}
+
+.gks-active-badge {
+    margin-left: auto;
+    padding: 1px 8px;
+    font-size: 0.78em;
+    font-weight: 700;
+    color: var(--app-info-contrast);
+    background: var(--app-info-color);
+    border-radius: var(--app-radius-pill);
+}
+
+.gks-accordion-body {
+    padding: 16px;
+    border-top: 1px solid #e0e0e0;
+}
+
+.gks-accordion-body--quick {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+// Séparateur section numérique dans filtres avancés
+.gks-num-filter-separator {
+    font-size: 0.82em;
+    font-weight: 700;
+    color: #6a1b9a;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 16px 0 8px 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #e1bee7;
+}
+
+// Table filtres numériques
+.gks-num-filter-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+
+    th {
+        text-align: left;
+        padding: 6px 10px;
+        background: #f8f9fa;
+        border-bottom: 2px solid #dee2e6;
+        font-weight: 600;
+        color: #495057;
+    }
+
+    td {
+        padding: 5px 10px;
+        border-bottom: 1px solid #f0f0f0;
+        vertical-align: middle;
+    }
+
+    tr.gks-num-row-active {
+        background: #fff8e1;
+    }
+
+    tr:last-child td {
+        border-bottom: none;
+    }
+}
+
+.gks-num-name {
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.gks-field-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-size: 0.75em;
+    font-weight: 600;
+    margin-right: 5px;
+
+    &.badge-input {
+        background: #e3f2fd;
+        color: #1565c0;
+    }
+
+    &.badge-calc {
+        background: #f3e5f5;
+        color: #6a1b9a;
+    }
+}
+
+.gks-num-input {
+    width: 100px;
+    padding: 4px 7px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 0.88em;
+    box-sizing: border-box;
+
+    // Même anneau que partout : cf. le commentaire du <select> plus haut.
+    &:focus-visible {
+        border-color: var(--app-focus-color);
+    }
+}
+
+// `.gks-clear-btn` a été supprimée. Elle faisait 2×7px de remplissage, soit une
+// cible d'environ 20px : sous le minimum WCAG 2.2 (24×24) et très loin du
+// plancher de 32px du socle. Le bouton porte maintenant
+// `ui-btn ui-btn--icon ui-btn--danger`, carré de 32px.
+
+// Grille des filtres dans les accordéons
+.gks-filter-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.gks-filter-item {
+    flex: 1 1 200px;
+    min-width: 160px;
+    max-width: 320px;
+}
+
+.gks-filter-label {
+    display: block;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 4px;
+}
+
+.gks-filter-input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 0.9em;
+    box-sizing: border-box;
+
+    // Même anneau que partout : cf. le commentaire du <select> plus haut.
+    &:focus-visible {
+        border-color: var(--app-focus-color);
+    }
+}
+
+.gks-fieldset {
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin: 0;
+
+    legend {
+        font-size: 0.85em;
+        font-weight: 600;
+        color: #495057;
+        padding: 0 4px;
+    }
+
+    &--scrollable {
+        max-height: 150px;
+        overflow-y: auto;
+    }
+}
+
+.gks-invert-row {
+    margin-bottom: 6px;
+}
+
+// `.gks-invert-btn` a été supprimée : le bouton porte
+// `ui-btn ui-btn--secondary ui-btn--sm`.
+
+.gks-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+
+    label {
+        font-size: 0.88em;
+        cursor: pointer;
+    }
+
+    input[type="checkbox"] {
+        cursor: pointer;
+    }
+}
+
+// Export
+.gks-export-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+// Géométrie seule : tout le reste vient de `ui-btn ui-btn--secondary`.
+// Les neuf exports sont des actions de même rang — aucun n'est l'action
+// principale du panneau — et portent donc tous le niveau secondaire.
+//
+// Trois jeux de couleurs ont disparu avec cette conversion :
+//   • le vert de `.gks-export-btn` lui-même — un export n'est pas un succès ;
+//   • le violet de `--offline` et le bleu de `--offline-free`, qui séparaient
+//     deux boutons que leurs libellés séparent déjà (« bâtiment existant » /
+//     « nouveau bâtiment ») ;
+//   • `--advanced` et `--apikey`, référencés par le gabarit mais JAMAIS
+//     définis ici : ces deux classes ne faisaient rien du tout.
+// L'état désactivé passe au liseré en pointillés du socle, visible en niveaux
+// de gris, au lieu d'une `opacity: 0.55` qui délavait aussi le liseré.
+.gks-export-btn {
+    flex: 1 1 160px;
+    // `.ui-btn` interdit le retour à la ligne ; ces libellés sont longs
+    // (« Générer les clés d'accès (Excel) ») et tenaient sur deux lignes avant.
+    white-space: normal;
+}
+
+.gks-export-icon {
+    font-size: 1.1em;
+    line-height: 1;
+}
+
+.gks-export-progress {
+    margin-top: 10px;
+    height: 6px;
+    background: #e0e0e0;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.gks-export-progress-bar {
+    height: 100%;
+    background: #43a047;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+// Compteur de bâtiments
+.gks-bat-count {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 8px;
+    padding: 7px 12px;
+    background: #f0f7ff;
+    border: 1px solid #b3d1f5;
+    border-radius: 6px;
+    font-size: 0.88em;
+    color: #1a3c6e;
+
+    strong {
+        font-weight: 700;
+    }
+}
+
+.gks-bat-count-icon {
+    font-size: 1.1em;
+    line-height: 1;
+}
+
+.gks-bat-count-loading {
+    color: #888;
+    font-style: italic;
+}
+
+// `.gks-active-badge--advanced` (violet) a été supprimée : les deux compteurs
+// ne s'affichent jamais côte à côte — ils vivent chacun dans leur repli — et
+// une seconde teinte ne portait donc aucune information.

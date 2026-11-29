@@ -1,0 +1,86 @@
+/* =========================================================================
+   Feuille de style globale — point d'entrée
+   =========================================================================
+   Chargée en PREMIER (voir angular.json → architect.build.options.styles),
+   avant cerema-styles.scss et tb-theme.scss.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   Socle stylistique
+   -------------------------------------------------------------------------
+   `@use` doit précéder toute autre règle : c'est une contrainte de Sass, pas
+   un choix de présentation. L'ordre d'émission n'a pas d'incidence ici — le
+   socle ne partage aucun sélecteur avec Leaflet, et sa priorité face à
+   Tailwind est réglée par les calques ci-dessous, pas par l'ordre source.
+
+   Le socle est volontairement HORS calque, comme cerema-layout et comme les
+   styles de composants Angular : ces trois strates se départagent donc à la
+   spécificité, modèle habituel et prévisible. Les placer dans un calque les
+   rendrait plus faibles que le `body a { text-decoration: none }` de
+   cerema-layout (hors calque), ce qui casserait par exemple `.ui-link`.
+
+   Conséquence à connaître : un utilitaire Tailwind ne peut pas écraser une
+   primitive du socle. Les primitives évitent donc les propriétés qu'on
+   ajuste couramment — aucune marge extérieure n'est posée, l'espacement
+   interne passe par `gap`. Pour y remédier durablement il faudra ranger
+   cerema-layout dans un calque `cerema`, ce que `@use` de Sass ne permet pas
+   sans restructuration et qui demande une compilation pour être validé.
+
+   Détail de chaque fichier dans son propre en-tête.
+   ------------------------------------------------------------------------- */
+@use './styles/tokens';
+@use './styles/a11y';
+@use './styles/buttons';
+@use './styles/page';
+
+/* CSS requis par Leaflet (positionnement absolu des tuiles/panes/contrôles).
+   Importé ici — fichier surveillé, rechargé à chaud par `ng serve` — plutôt que
+   dans le tableau `styles` d'angular.json, dont les modifications ne sont prises
+   en compte qu'au redémarrage du dev-server. Même pattern que primeicons dans
+   cerema-styles.scss. Non encapsulé dans @layer : prioritaire sur Tailwind. */
+@import 'leaflet/dist/leaflet.css';
+
+/* -------------------------------------------------------------------------
+   Ordre des calques de cascade
+   -------------------------------------------------------------------------
+   Déclaré ici, et répété à l'identique dans `providePrimeNG({ theme.options
+   .cssLayer })` (app.config.ts) — les deux doivent rester synchronisés.
+
+   Pourquoi c'est déterminant : par défaut PrimeNG n'assigne SON CSS À AUCUN
+   calque. Or une déclaration hors calque l'emporte sur toute déclaration
+   calquée, quelle que soit la spécificité. Tailwind étant le seul CSS calqué
+   de l'application, Tailwind était donc la chose la PLUS FAIBLE de la
+   cascade — l'inverse exact de ce à quoi sert un calque d'utilitaires. D'où
+   les 104 `!important` relevés dans les feuilles de page : chacun était une
+   conséquence mécanique de cette inversion.
+
+   L'option `cssLayer` d'app.config.ts range PrimeNG dans `primeng`, entre la
+   préflight et les utilitaires : les utilitaires Tailwind peuvent enfin
+   ajuster un composant PrimeNG, et la préflight ne le défigure plus.
+   ------------------------------------------------------------------------- */
+@layer tailwind-base, primeng, tailwind-utilities;
+
+@layer tailwind-base {
+    @tailwind base;
+}
+
+@layer tailwind-utilities {
+    @tailwind components;
+    @tailwind utilities;
+}
+
+/* -------------------------------------------------------------------------
+   Police de l'application
+   -------------------------------------------------------------------------
+   Était écrit `--font-family: var(--font-family);` — une propriété
+   personnalisée qui se référence elle-même. La spécification CSS traite ce
+   cycle comme invalide au moment du calcul : la déclaration ne produisait
+   donc RIEN. Ses deux consommateurs,
+   `admin/groups_manage/groups_manage.component.scss:3` et
+   `admin/roles_manage/roles_manage.component.scss:4`, tombaient sur leur
+   repli `Arial` — ces deux pages s'affichaient dans une police différente du
+   reste de l'application, qui est en Lato.
+   ------------------------------------------------------------------------- */
+:root {
+    --font-family: var(--app-font-family);
+}

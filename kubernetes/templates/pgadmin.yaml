@@ -1,0 +1,146 @@
+---
+# Secret pour les credentials pgAdmin
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pgadmin-secret
+type: Opaque
+stringData:
+  PGADMIN_DEFAULT_EMAIL: {{ .Values.app.pgadmin.login }}
+  PGADMIN_DEFAULT_PASSWORD: {{ .Values.app.pgadmin.password }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgadmin
+spec:
+  selector:
+    matchLabels:
+      app: pgadmin
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: pgadmin
+    spec:
+      volumes:
+        - name: config-pgadmin
+          configMap:
+            name: pgadmin
+        - name: data-pgadmin
+          persistentVolumeClaim:
+            claimName: vol-pgadmin
+      initContainers:
+        - name: pgadmin-data-permission-fix
+          image: busybox:1.36
+          command: ["/bin/chown", "-R", "5050:5050", "/var/lib/pgadmin"]
+          volumeMounts:
+            - name: data-pgadmin
+              mountPath: /var/lib/pgadmin
+      containers:
+        - name: pgadmin
+          image: dpage/pgadmin4:8
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: pgadmin-secret
+          env:
+            - name: PGADMIN_SERVER_JSON_FILE
+              value: /pgadmin4/servers/servers.json
+            - name: PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION
+              value: "False"
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: config-pgadmin
+              mountPath: /pgadmin4/servers
+            - name: data-pgadmin
+              mountPath: /var/lib/pgadmin
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "50m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+          readinessProbe:
+            httpGet:
+              path: /misc/ping
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /misc/ping
+              port: 80
+            initialDelaySeconds: 30
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pgadmin
+data:
+  servers.json: |
+    {
+      "Servers": {
+        "1": {
+          "Name": "{{ .Release.Name }}-db",
+          "Group": "Servers",
+          "Host": "db",
+          "Port": 5432,
+          "MaintenanceDB": "{{ .Values.app.db.database }}",
+          "Username": "{{ .Values.app.db.user }}",
+          "PassFile": "/pgpass",
+          "SSLMode": "prefer"
+        }
+      }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgadmin
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      protocol: TCP
+      targetPort: 80
+  selector:
+    app: pgadmin
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-pgadmin
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: {{ .Values.url.pgadmin }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: pgadmin
+                port:
+                  number: 80
+  tls:
+    - secretName: pgadmin-tls
+      hosts:
+        - {{ .Values.url.pgadmin }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vol-pgadmin
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,53 @@
+[
+  {
+    "name": "bench_small",
+    "group_id": 5,
+    "tablename": "batbenchsmall5",
+    "n_buildings": 100,
+    "kind_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  {
+    "name": "bench_medium",
+    "group_id": 6,
+    "tablename": "batbenchmedium6",
+    "n_buildings": 5000,
+    "kind_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  {
+    "name": "bench_large",
+    "group_id": 7,
+    "tablename": "batbenchlarge7",
+    "n_buildings": 50000,
+    "kind_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  }
+]

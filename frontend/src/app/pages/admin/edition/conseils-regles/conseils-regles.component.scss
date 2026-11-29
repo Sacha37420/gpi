@@ -1,0 +1,326 @@
+/* Redaction d'une regle d'affichage de conseil.
+   Zero couleur litterale : tout vient des jetons de src/styles/_tokens.scss.
+   1rem = 14px dans ce projet. */
+
+/* ---------------------------------------------------------------------------
+   Deux colonnes : la liste des fiches, puis la fiche choisie
+   ---------------------------------------------------------------------------
+   Les sections restent soeurs : une .ui-section n'imbrique pas une
+   .ui-section. Ce conteneur ne fait que les disposer. */
+
+.regles-layout {
+    display: grid;
+    gap: var(--app-space-6);
+    grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
+    align-items: start;
+}
+
+.regles-layout__droite {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-6);
+    min-width: 0;
+}
+
+@media screen and (max-width: 991px) {
+    .regles-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   Filtres de la liste
+   --------------------------------------------------------------------------- */
+
+.regles-filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2) var(--app-space-4);
+    align-items: center;
+    margin: 0;
+    padding: var(--app-space-2) var(--app-space-3);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-sm);
+}
+
+.regles-filtres__legende {
+    padding: 0 var(--app-space-1);
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-semibold);
+    color: var(--p-text-muted-color, inherit);
+}
+
+.regles-filtres__choix {
+    display: inline-flex;
+    gap: var(--app-space-1);
+    align-items: center;
+    min-height: 2.2857rem; /* 32px : plancher de cible tactile */
+    font-size: var(--app-text-sm);
+}
+
+/* ---------------------------------------------------------------------------
+   La liste des fiches
+   --------------------------------------------------------------------------- */
+
+.regles-fiches {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2);
+    max-height: 36rem;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+}
+
+.regles-fiches > li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+    padding-bottom: var(--app-space-2);
+    border-bottom: 1px solid var(--app-neutral-border);
+}
+
+.regles-fiches > li:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.regles-fiches__numero {
+    font-family: var(--app-font-family-mono);
+    font-weight: var(--app-weight-semibold);
+}
+
+.regles-fiches__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1);
+    align-items: center;
+    margin: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Textes
+   --------------------------------------------------------------------------- */
+
+.regles-rappel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+    margin: 0;
+    padding-left: var(--app-space-4);
+}
+
+.regles-phrase {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+    align-items: center;
+    margin: 0;
+    font-size: var(--app-text-sm);
+    line-height: var(--app-leading-normal);
+}
+
+.regles-raison {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1);
+    align-items: baseline;
+    margin: 0;
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color, inherit);
+}
+
+.regles-sous-titre {
+    margin: 0;
+    font-size: var(--app-text-sm);
+    font-weight: var(--app-weight-semibold);
+}
+
+.regles-mono {
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-xs);
+}
+
+/* ---------------------------------------------------------------------------
+   Le tableau de lignes
+   --------------------------------------------------------------------------- */
+
+.regles-table {
+    width: 100%;
+    font-size: var(--app-text-sm);
+    border-collapse: collapse;
+}
+
+.regles-table th {
+    padding: var(--app-space-2);
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-semibold);
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--p-text-muted-color, inherit);
+    border-bottom: 1px solid var(--app-neutral-border);
+}
+
+.regles-table td {
+    padding: var(--app-space-2);
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--app-neutral-border);
+}
+
+/* Une ligne designee par un refus du serveur. Le fond ne porte pas seul le
+   sens : la ligne porte aussi une phrase et une icone. */
+.regles-table__ligne--fautive > td {
+    background: var(--app-danger-subtle);
+}
+
+.regles-table__action {
+    width: 3rem;
+    text-align: right;
+}
+
+.regles-table__meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+    margin: var(--app-space-1) 0 0;
+}
+
+.regles-table__note {
+    font-size: var(--app-text-xs);
+    font-style: italic;
+    color: var(--p-text-muted-color, inherit);
+}
+
+.regles-table__alerte {
+    display: flex;
+    gap: var(--app-space-1);
+    align-items: baseline;
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-medium);
+    color: var(--app-warn-text);
+}
+
+/* ---------------------------------------------------------------------------
+   Champs de saisie
+   --------------------------------------------------------------------------- */
+
+.regles-select,
+.regles-input {
+    width: 100%;
+    min-height: 2.2857rem; /* 32px */
+    max-width: 22rem;
+    padding: 0 var(--app-space-2);
+    font-family: inherit;
+    font-size: var(--app-text-sm);
+    color: var(--p-text-color, inherit);
+    background: var(--p-content-background, transparent);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-sm);
+}
+
+.regles-select:disabled,
+.regles-input:disabled,
+.regles-textarea:disabled {
+    color: var(--p-text-muted-color, inherit);
+    background: var(--app-neutral-subtle);
+    border-style: dashed;
+    cursor: not-allowed;
+}
+
+.regles-motif {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+}
+
+.regles-label {
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-semibold);
+    color: var(--p-text-muted-color, inherit);
+}
+
+.regles-textarea {
+    width: 100%;
+    max-width: 40rem;
+    padding: var(--app-space-2);
+    font-family: inherit;
+    font-size: var(--app-text-sm);
+    line-height: var(--app-leading-normal);
+    color: var(--p-text-color, inherit);
+    background: var(--p-content-background, transparent);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-sm);
+    resize: vertical;
+}
+
+/* ---------------------------------------------------------------------------
+   La formule produite : l'exemple qui enseigne la regle
+   --------------------------------------------------------------------------- */
+
+.regles-formule {
+    padding: var(--app-space-3);
+    font-size: var(--app-text-sm);
+    background: var(--app-neutral-subtle);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-md);
+}
+
+.regles-formule > summary {
+    font-weight: var(--app-weight-semibold);
+    cursor: pointer;
+}
+
+.regles-formule__code {
+    margin: var(--app-space-2) 0;
+    padding: var(--app-space-2);
+    overflow-x: auto;
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-xs);
+    line-height: var(--app-leading-normal);
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: var(--p-content-background, transparent);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-sm);
+}
+
+/* ---------------------------------------------------------------------------
+   Le journal des revisions
+   --------------------------------------------------------------------------- */
+
+.regles-revisions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.regles-revisions > li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1) var(--app-space-3);
+    align-items: baseline;
+    padding-bottom: var(--app-space-1);
+    font-size: var(--app-text-sm);
+    border-bottom: 1px solid var(--app-neutral-border);
+}
+
+.regles-revisions__date {
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-xs);
+    white-space: nowrap;
+}
+
+.regles-revisions__auteur {
+    font-weight: var(--app-weight-semibold);
+}
+
+.regles-revisions__motif {
+    flex: 1 1 16rem;
+    min-width: 0;
+}

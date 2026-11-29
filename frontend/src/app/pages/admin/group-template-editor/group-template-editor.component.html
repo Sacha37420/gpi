@@ -1,0 +1,990 @@
+<!-- Le sélecteur de groupe est porté par `app-group-settings`, qui relaie la
+     sélection à cet éditeur : un seul sélecteur pour les quatre blocs. -->
+<div class="editor-page">
+  <div class="editor-header">
+    <h1>🎨 Template de carte d'identité</h1>
+    <!-- Une seule action principale dans cet en-tête : « Sauvegarder ».
+         « Réinitialiser » écrase le template par les valeurs d'usine : c'est
+         destructif, donc rouge. -->
+    <div class="ui-actions">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleGlobalJson()">
+        <i class="pi pi-code" aria-hidden="true"></i>
+        {{ showGlobalJson ? 'Masquer JSON' : 'Voir JSON complet' }}
+      </button>
+      <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="resetToDefault()">
+        <i class="pi pi-undo" aria-hidden="true"></i>
+        Réinitialiser
+      </button>
+      <!-- `aria-busy` : le socle dessine le rotateur. L'ancien
+           `spinner-border` de Bootstrap n'est défini nulle part et rendait un
+           bloc de 0×0 — l'enregistrement n'avait aucun retour visible. -->
+      <button type="button" class="ui-btn ui-btn--primary"
+              (click)="saveTemplate()"
+              [attr.aria-busy]="isSaving"
+              [disabled]="isSaving || filterService.group_id === -1">
+        <i class="pi pi-save" aria-hidden="true"></i>
+        Sauvegarder
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="saveSuccess" class="alert alert-success mt-2">✅ Template sauvegardé</div>
+  <div *ngIf="saveError" class="alert alert-danger mt-2">❌ {{ saveError }}</div>
+  <div *ngIf="filterService.group_id === -1" class="alert alert-warning mt-2">
+    Sélectionnez un groupe pour charger et sauvegarder son template.
+  </div>
+  <div *ngIf="isLoading" class="text-center py-4">
+    <div class="spinner-border"></div>
+    <p class="mt-2">Chargement du template…</p>
+  </div>
+
+  <!-- JSON global -->
+  <div *ngIf="showGlobalJson" class="global-json-panel mt-3">
+    <h5>JSON complet du template</h5>
+    <textarea class="json-editor"
+              [ngModel]="globalJsonRaw"
+              (ngModelChange)="globalJsonRaw = $event"
+              rows="20">
+    </textarea>
+    <div *ngIf="globalJsonError" class="text-danger mt-1 small">{{ globalJsonError }}</div>
+    <div class="mt-2 ui-actions ui-actions--start">
+      <button type="button" class="ui-btn ui-btn--primary" (click)="applyGlobalJson()">Appliquer</button>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="showGlobalJson = false">Annuler</button>
+    </div>
+  </div>
+
+  <!-- Corps de l'éditeur -->
+  <div class="editor-body" *ngIf="!isLoading">
+
+    <!-- ── Panneau gauche : liste des éléments ── -->
+    <div class="elements-panel">
+      <div class="panel-header">
+        <span>Éléments ({{ template.elements.length }})</span>
+      </div>
+
+      <div class="elements-list">
+        <!-- La rangée reste un `div` : elle contient trois commandes, et un
+             bouton ne peut pas en contenir d'autres. `role`/`tabindex` lui
+             donnent le clavier et le curseur, le clic reste inchangé. -->
+        <div *ngFor="let el of sortedElements"
+             class="element-item"
+             [class.selected]="el.id === selectedElementId"
+             role="button" tabindex="0"
+             [attr.aria-pressed]="el.id === selectedElementId"
+             (click)="selectElement(el)"
+             (keydown.enter)="selectElement(el)"
+             (keydown.space)="selectElement(el); $event.preventDefault()">
+
+          <span class="element-icon">{{ getElementIcon(el) }}</span>
+          <span class="element-label">{{ getElementLabel(el) }}</span>
+
+          <!-- Sans cet arrêt, la touche Entrée sur « Supprimer » remonterait à
+               la rangée et la sélectionnerait aussi. -->
+          <div class="element-actions" (keydown)="$event.stopPropagation()">
+            <button type="button" class="ui-btn ui-btn--icon" aria-label="Monter l'élément"
+                    (click)="moveUp(el); $event.stopPropagation()">
+              <i class="pi pi-arrow-up" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="ui-btn ui-btn--icon" aria-label="Descendre l'élément"
+                    (click)="moveDown(el); $event.stopPropagation()">
+              <i class="pi pi-arrow-down" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="ui-btn ui-btn--icon ui-btn--danger" aria-label="Supprimer l'élément"
+                    (click)="removeElement(el.id); $event.stopPropagation()">
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ajout d'un nouvel élément -->
+      <div class="add-element">
+        <div class="panel-header">Ajouter un élément</div>
+        <div class="element-type-grid">
+          <button *ngFor="let t of elementTypes" type="button"
+                  class="ui-btn ui-btn--secondary ui-btn--sm"
+                  (click)="addElement(t.type)">
+            {{ t.label }}
+          </button>
+        </div>
+
+        <!--
+          Les éléments de module, séparés, et pas pour ranger la liste : poser
+          l'un d'eux OUVRE UN ACCÈS EN LECTURE. C'est la seule conséquence de ce
+          paramétrage qui ne se voie pas à l'écran, donc la seule qu'il faut
+          écrire ici — l'aperçu ne montre pas de données qui la feraient devi-
+          ner, et la confirmation de `addModuleElement` la répète au clic.
+        -->
+        <div class="panel-header panel-header--module">Résultats des modules métier</div>
+        <p class="ui-notice ui-notice--warn module-avertissement">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          Poser un de ces éléments <strong>ouvre la lecture du module à tous les membres du
+          groupe, sur tous les bâtiments du parc</strong> — même à ceux qui n'ont pas accès
+          au module lui-même. Seuls les blocs affichés ici s'ouvrent : les pages, les calculs
+          et les réglages des modules restent fermés. Retirer l'élément referme l'accès.
+        </p>
+        <div class="element-type-grid">
+          <button *ngFor="let t of moduleElementTypes" type="button"
+                  class="ui-btn ui-btn--secondary ui-btn--sm"
+                  [title]="'Ouvre la lecture de « ' + t.module + ' » pour tout le groupe'"
+                  (click)="addModuleElement(t.type, t.module)">
+            {{ t.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Propriétés de la carte -->
+      <div class="card-props" (input)="schedulePreviewSync()" (change)="schedulePreviewSync()">
+        <div class="panel-header">Propriétés de la carte</div>
+        <div class="prop-row">
+          <label>Largeur max (px)</label>
+          <input type="number" [(ngModel)]="template.card.max_width_px" class="form-control form-control-sm">
+        </div>
+        <div class="prop-row">
+          <label>Colonnes grille</label>
+          <input type="number" [(ngModel)]="template.card.grid_cols" class="form-control form-control-sm" min="1" max="24">
+        </div>
+        <div class="prop-row">
+          <label>Espacement (px)</label>
+          <input type="number" [(ngModel)]="template.card.gap_px" class="form-control form-control-sm">
+        </div>
+        <div class="prop-row">
+          <label>Padding (px)</label>
+          <input type="number" [(ngModel)]="template.card.padding_px" class="form-control form-control-sm">
+        </div>
+        <div class="prop-row">
+          <label>Couleur fond</label>
+          <input type="color" [(ngModel)]="template.card.background_color" class="form-control form-control-sm form-control-color">
+        </div>
+        <div class="prop-row">
+          <label>Arrondi (px)</label>
+          <input type="number" [(ngModel)]="template.card.border_radius_px" class="form-control form-control-sm">
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Panneau droit : propriétés de l'élément sélectionné ── -->
+    <div class="properties-panel">
+
+      <div *ngIf="!selectedElement" class="no-selection">
+        <p>Sélectionnez un élément dans la liste pour éditer ses propriétés</p>
+      </div>
+
+      <div *ngIf="selectedElement" class="element-editor">
+
+        <!-- Onglets -->
+        <div class="tabs">
+          <button type="button" class="tab" [class.active]="activeTab === 'properties'"
+                  [attr.aria-pressed]="activeTab === 'properties'"
+                  (click)="activeTab = 'properties'">
+            Propriétés
+          </button>
+          <button type="button" class="tab" [class.active]="activeTab === 'json'"
+                  [attr.aria-pressed]="activeTab === 'json'"
+                  (click)="activeTab = 'json'; elementJsonRaw = JSON.stringify(selectedElement, null, 2)">
+            JSON brut
+          </button>
+        </div>
+
+        <!-- Onglet JSON brut -->
+        <div *ngIf="activeTab === 'json'" class="json-tab">
+          <textarea class="json-editor"
+                    [ngModel]="elementJsonRaw"
+                    (ngModelChange)="onElementJsonChange($event)"
+                    rows="25">
+          </textarea>
+          <div *ngIf="elementJsonError" class="text-danger mt-1 small">{{ elementJsonError }}</div>
+        </div>
+
+        <!-- Onglet Propriétés -->
+        <div *ngIf="activeTab === 'properties'" class="props-tab"
+             (input)="schedulePreviewSync()" (change)="schedulePreviewSync()">
+
+          <!-- Position commune à tous les types -->
+          <fieldset class="prop-group">
+            <legend>Position dans la grille</legend>
+            <div class="prop-row">
+              <label>Colonne départ</label>
+              <input type="number" [(ngModel)]="selectedElement.position.col" class="form-control form-control-sm" min="1" [max]="template.card.grid_cols">
+            </div>
+            <div class="prop-row">
+              <label>Colonnes occupées</label>
+              <input type="number" [(ngModel)]="selectedElement.position.col_span" class="form-control form-control-sm" min="1" [max]="template.card.grid_cols">
+            </div>
+            <div class="prop-row">
+              <label>Ordre (ligne)</label>
+              <input type="number" [(ngModel)]="selectedElement.position.order" class="form-control form-control-sm" min="1">
+            </div>
+          </fieldset>
+
+          <!-- ── HTML ── -->
+          <ng-container *ngIf="selectedElement.type === 'html'">
+            <fieldset class="prop-group">
+              <legend>Contenu HTML</legend>
+              <small class="text-muted d-block mb-2">
+                Utilisez <code>{{ placeholderSyntax }}</code> pour insérer des valeurs de champs.
+                Champs disponibles : <code>$id_site</code>, <code>$id_batiment</code>, <code>$id_section</code>,
+                <code>admin.nomEtablissement</code>, <code>admin.usage</code>, <code>admin.adresse</code>,
+                <code>admin.commune</code>, <code>admin.gestionnaire</code>, <code>admin.anneeConstruction</code>,
+                <code>admin.nombreOccupants</code>, <code>admin.surface</code>.
+              </small>
+              <textarea class="json-editor" rows="10"
+                        [(ngModel)]="asHtml(selectedElement).content">
+              </textarea>
+            </fieldset>
+
+            <fieldset class="prop-group">
+              <legend>Champs de substitution</legend>
+              <div *ngFor="let field of asHtml(selectedElement).fields; let i = index" class="field-row">
+                <input type="text" [placeholder]="placeholderSyntax" [(ngModel)]="field.placeholder"
+                       class="form-control form-control-sm" style="flex:1">
+                <input type="text" placeholder="field (ex: admin.usage)" [(ngModel)]="field.field"
+                       class="form-control form-control-sm" style="flex:1.5">
+                <input type="text" placeholder="fallback" [(ngModel)]="field.fallback"
+                       class="form-control form-control-sm" style="flex:1">
+                <button type="button" class="ui-btn ui-btn--icon ui-btn--danger"
+                        aria-label="Supprimer ce champ de substitution"
+                        (click)="removeHtmlField(asHtml(selectedElement), i)">
+                  <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
+              </div>
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm mt-2"
+                      (click)="addHtmlField(asHtml(selectedElement))">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Ajouter un champ
+              </button>
+            </fieldset>
+          </ng-container>
+
+          <!-- ── Image ── -->
+          <ng-container *ngIf="selectedElement.type === 'image'">
+            <fieldset class="prop-group">
+              <legend>Image</legend>
+              <div class="prop-row">
+                <label>Champ source</label>
+                <input type="text" [(ngModel)]="asImage(selectedElement).field"
+                       class="form-control form-control-sm" placeholder="admin.photo">
+              </div>
+              <div class="prop-row">
+                <label>Texte alternatif</label>
+                <input type="text" [(ngModel)]="asImage(selectedElement).alt"
+                       class="form-control form-control-sm">
+              </div>
+              <div class="prop-row">
+                <label>Hauteur (px)</label>
+                <input type="number" [(ngModel)]="asImage(selectedElement).height_px"
+                       class="form-control form-control-sm">
+              </div>
+              <div class="prop-row">
+                <label>Ajustement</label>
+                <select [(ngModel)]="asImage(selectedElement).object_fit" class="form-select form-select-sm">
+                  <option value="cover">cover</option>
+                  <option value="contain">contain</option>
+                  <option value="fill">fill</option>
+                  <option value="none">none</option>
+                </select>
+              </div>
+            </fieldset>
+          </ng-container>
+
+          <!-- ── Radar chart ── -->
+          <ng-container *ngIf="selectedElement.type === 'plotly_radar'">
+            <fieldset class="prop-group">
+              <legend>Radar chart</legend>
+              <div class="prop-row">
+                <label>Titre</label>
+                <input type="text" [(ngModel)]="asRadar(selectedElement).config.title"
+                       class="form-control form-control-sm" placeholder="Titre du graphique (optionnel)">
+              </div>
+              <div class="prop-row">
+                <label>Hauteur (px)</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).height_px"
+                       class="form-control form-control-sm">
+              </div>
+              <div class="prop-row">
+                <label>Plage min</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).config.radial_range[0]"
+                       class="form-control form-control-sm">
+              </div>
+              <div class="prop-row">
+                <label>Plage max</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).config.radial_range[1]"
+                       class="form-control form-control-sm">
+              </div>
+              <div class="prop-row">
+                <label>Décimales axe radial</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).config.radial_decimals"
+                       class="form-control form-control-sm" min="0" max="4" placeholder="1">
+              </div>
+              <div class="prop-row">
+                <label>Taille police axes (px)</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).config.axis_font_size"
+                       class="form-control form-control-sm" min="8" max="24" placeholder="12">
+              </div>
+              <div class="prop-row">
+                <label>Troncature libellés (0=off)</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).config.label_max_length"
+                       class="form-control form-control-sm" min="0" placeholder="0">
+              </div>
+              <div class="prop-row">
+                <label>Bouton export PNG</label>
+                <input type="checkbox"
+                       [ngModel]="asRadar(selectedElement).config.show_export !== false"
+                       (ngModelChange)="asRadar(selectedElement).config.show_export = $event">
+              </div>
+              <div class="prop-row">
+                <label>Axes automatiques</label>
+                <input type="checkbox"
+                       [checked]="isAxesAuto(asRadar(selectedElement))"
+                       (change)="setAxesAuto(asRadar(selectedElement), $any($event.target).checked)">
+              </div>
+              <div *ngIf="isAxesAuto(asRadar(selectedElement))" class="prop-row">
+                <label>Pattern auto</label>
+                <input type="text" [(ngModel)]="asRadar(selectedElement).config.auto_pattern"
+                       class="form-control form-control-sm"
+                       placeholder="^(NOTE|QUOTE|COTATION)">
+              </div>
+            </fieldset>
+
+            <!-- Légende -->
+            <fieldset class="prop-group">
+              <legend>Légende</legend>
+              <div class="prop-row">
+                <label>Afficher la légende</label>
+                <input type="checkbox"
+                       [ngModel]="getLegend(asRadar(selectedElement)).show !== false"
+                       (ngModelChange)="getLegend(asRadar(selectedElement)).show = $event">
+              </div>
+              <div class="prop-row">
+                <label>Position</label>
+                <select [(ngModel)]="getLegend(asRadar(selectedElement)).position"
+                        class="form-select form-select-sm">
+                  <option value="bottom">Bas (défaut)</option>
+                  <option value="right">Droite</option>
+                  <option value="top">Haut</option>
+                </select>
+              </div>
+            </fieldset>
+
+            <!-- Grille -->
+            <fieldset class="prop-group">
+              <legend>Grille</legend>
+              <div style="font-weight:600;font-size:0.85em;margin-bottom:4px;color:#555;">Grille angulaire</div>
+              <div class="prop-row">
+                <label>Afficher</label>
+                <input type="checkbox"
+                       [ngModel]="(asRadar(selectedElement).config.grid?.angular?.show !== false)"
+                       (ngModelChange)="(asRadar(selectedElement).config.grid = asRadar(selectedElement).config.grid || {}); (asRadar(selectedElement).config.grid!.angular = asRadar(selectedElement).config.grid!.angular || {}); asRadar(selectedElement).config.grid!.angular!.show = $event">
+              </div>
+              <div class="prop-row">
+                <label>Couleur</label>
+                <input type="color"
+                       [ngModel]="asRadar(selectedElement).config.grid?.angular?.color ?? '#cccccc'"
+                       (ngModelChange)="(asRadar(selectedElement).config.grid = asRadar(selectedElement).config.grid || {}); (asRadar(selectedElement).config.grid!.angular = asRadar(selectedElement).config.grid!.angular || {}); asRadar(selectedElement).config.grid!.angular!.color = $event"
+                       class="form-control form-control-sm form-control-color">
+              </div>
+              <div style="font-weight:600;font-size:0.85em;margin-bottom:4px;margin-top:8px;color:#555;">Grille radiale</div>
+              <div class="prop-row">
+                <label>Afficher</label>
+                <input type="checkbox"
+                       [ngModel]="(asRadar(selectedElement).config.grid?.radial?.show !== false)"
+                       (ngModelChange)="(asRadar(selectedElement).config.grid = asRadar(selectedElement).config.grid || {}); (asRadar(selectedElement).config.grid!.radial = asRadar(selectedElement).config.grid!.radial || {}); asRadar(selectedElement).config.grid!.radial!.show = $event">
+              </div>
+              <div class="prop-row">
+                <label>Couleur</label>
+                <input type="color"
+                       [ngModel]="asRadar(selectedElement).config.grid?.radial?.color ?? '#cccccc'"
+                       (ngModelChange)="(asRadar(selectedElement).config.grid = asRadar(selectedElement).config.grid || {}); (asRadar(selectedElement).config.grid!.radial = asRadar(selectedElement).config.grid!.radial || {}); asRadar(selectedElement).config.grid!.radial!.color = $event"
+                       class="form-control form-control-sm form-control-color">
+              </div>
+            </fieldset>
+
+            <!-- Zones de fond -->
+            <fieldset class="prop-group">
+              <legend>Zones de fond colorées</legend>
+              <div *ngFor="let z of getZones(asRadar(selectedElement)); let i = index"
+                   style="border:1px solid #e0e0e0;border-radius:6px;padding:8px 10px;margin-bottom:8px;background:#fafafa;">
+                <div class="prop-row">
+                  <label>r min</label>
+                  <input type="number" [(ngModel)]="z.rMin" step="0.1" class="form-control form-control-sm">
+                </div>
+                <div class="prop-row">
+                  <label>r max</label>
+                  <input type="number" [(ngModel)]="z.rMax" step="0.1" class="form-control form-control-sm">
+                </div>
+                <div class="prop-row">
+                  <label>Couleur</label>
+                  <input type="color"
+                         [ngModel]="z.color.startsWith('rgba') ? '#cccccc' : z.color"
+                         (ngModelChange)="z.color = $event"
+                         class="form-control form-control-sm form-control-color">
+                  <input type="text" [(ngModel)]="z.color"
+                         class="form-control form-control-sm ms-1"
+                         placeholder="rgba(46,204,113,0.3)">
+                </div>
+                <div class="ui-actions mt-1">
+                  <button type="button" class="ui-btn ui-btn--danger ui-btn--sm"
+                          (click)="removeZone(asRadar(selectedElement), i)">
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                    Supprimer
+                  </button>
+                </div>
+              </div>
+              <p *ngIf="getZones(asRadar(selectedElement)).length === 0" class="text-muted small mb-2">
+                Aucune zone. Les zones colorées apparaissent en arrière-plan du radar.
+              </p>
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--block"
+                      (click)="addZone(asRadar(selectedElement))">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Ajouter une zone
+              </button>
+            </fieldset>
+
+            <!-- ── Transformations de libellés (mode auto uniquement) ── -->
+            <fieldset class="prop-group" *ngIf="isAxesAuto(asRadar(selectedElement))">
+              <legend>
+                Transformations des libellés
+                <small class="text-muted ms-1" style="font-weight:normal;font-size:0.8em;">(appliquées dans l'ordre)</small>
+              </legend>
+
+              <div *ngFor="let t of getTransforms(asRadar(selectedElement)); let i = index"
+                   style="border:1px solid #e0e0e0;border-radius:6px;padding:8px 10px;margin-bottom:8px;background:#fafafa;">
+                <div class="prop-row">
+                  <label>Chercher</label>
+                  <input type="text" [(ngModel)]="t.find"
+                         class="form-control form-control-sm"
+                         [placeholder]="t.is_regex ? 'Regex (ex: ^COTATION\\s*)' : 'Texte exact à remplacer'">
+                </div>
+                <div class="prop-row">
+                  <label>Remplacer par</label>
+                  <input type="text" [(ngModel)]="t.replace"
+                         class="form-control form-control-sm"
+                         placeholder="(vide = supprimer)">
+                </div>
+                <div class="prop-row">
+                  <label>Regex</label>
+                  <input type="checkbox" [(ngModel)]="t.is_regex">
+                  <span class="text-muted ms-1" style="font-size:0.8em;">$1, $2… pour les groupes</span>
+                </div>
+                <div class="ui-actions mt-1">
+                  <button type="button" class="ui-btn ui-btn--danger ui-btn--sm"
+                          (click)="removeTransform(asRadar(selectedElement), i)">
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                    Supprimer
+                  </button>
+                </div>
+              </div>
+
+              <p *ngIf="getTransforms(asRadar(selectedElement)).length === 0"
+                 class="text-muted small mb-2">Aucune transformation. Les noms de colonnes sont utilisés tels quels.</p>
+
+              <!-- Aperçu live sur le premier paramètre d'exemple -->
+              <div *ngIf="getTransforms(asRadar(selectedElement)).length > 0 && previewParams.noteParameters.length > 0"
+                   style="font-size:0.82em;color:#555;background:#f0f4ff;border-radius:4px;padding:5px 8px;margin-bottom:8px;">
+                Aperçu :
+                <code>{{ previewParams.noteParameters[0] }}</code>
+                →
+                <strong>{{ previewTransform(asRadar(selectedElement), previewParams.noteParameters[0]) }}</strong>
+              </div>
+
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--block"
+                      (click)="addTransform(asRadar(selectedElement))">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Ajouter une transformation
+              </button>
+            </fieldset>
+
+            <!-- Picker d'axes manuel -->
+            <fieldset class="prop-group" *ngIf="!isAxesAuto(asRadar(selectedElement))">
+              <legend>Axes sélectionnés</legend>
+
+              <!-- Axes déjà ajoutés -->
+              <div class="selected-axes">
+                <div *ngFor="let axis of getExplicitAxes(asRadar(selectedElement)); let i = index"
+                     class="axis-chip">
+                  <span class="axis-label">{{ axis.label }}</span>
+                  <input type="text" [(ngModel)]="axis.label" class="form-control form-control-sm axis-label-input"
+                         placeholder="Libellé sur le graphique">
+                  <span class="axis-field">→ {{ axis.field }}</span>
+                  <button type="button" class="ui-btn ui-btn--icon ui-btn--danger"
+                          [attr.aria-label]="'Retirer l\'axe ' + axis.field"
+                          (click)="removeAxis(asRadar(selectedElement), i)">
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <p *ngIf="getExplicitAxes(asRadar(selectedElement)).length === 0"
+                   class="text-muted small">Aucun axe sélectionné. Ajoutez des colonnes ci-dessous.</p>
+              </div>
+
+              <!-- Picker depuis les colonnes disponibles -->
+              <div class="column-picker">
+                <div class="picker-header">
+                  <span>Colonnes disponibles</span>
+                  <span *ngIf="isLoadingColumns" class="spinner-border spinner-border-sm"></span>
+                  <span *ngIf="!isLoadingColumns && availableColumns.length === 0" class="text-muted small">
+                    (sélectionnez un kind pour charger les colonnes)
+                  </span>
+                </div>
+
+                <input *ngIf="availableColumns.length > 0"
+                       type="text" [(ngModel)]="columnSearchQuery"
+                       class="form-control form-control-sm mb-2"
+                       placeholder="Rechercher une colonne…">
+
+                <div class="column-list">
+                  <!-- Un vrai bouton : la rangée ne contient que du texte, rien
+                       n'oblige à simuler le clavier avec `tabindex`. -->
+                  <button *ngFor="let col of filteredColumns" type="button"
+                          class="column-item"
+                          [class.selected]="isAxisSelected(asRadar(selectedElement), col.name)"
+                          [attr.aria-pressed]="isAxisSelected(asRadar(selectedElement), col.name)"
+                          (click)="addAxisFromColumn(asRadar(selectedElement), col)">
+                    <span [class]="'source-badge ' + getSourceClass(col.source)">
+                      {{ getSourceBadge(col.source) }}
+                    </span>
+                    <span class="col-name">{{ col.name }}</span>
+                    <span class="col-type text-muted">{{ col.type }}</span>
+                    <span *ngIf="isAxisSelected(asRadar(selectedElement), col.name)"
+                          class="col-check">✓</span>
+                  </button>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="prop-group">
+              <legend>Traces</legend>
+              <div *ngFor="let trace of asRadar(selectedElement).config.traces; let i = index"
+                   style="border:1px solid #e8e8e8;border-radius:6px;padding:8px 10px;margin-bottom:10px;background:#fafafa;">
+                <div class="prop-row">
+                  <label>Libellé</label>
+                  <input type="text" [(ngModel)]="trace.label" class="form-control form-control-sm">
+                </div>
+                <div class="prop-row">
+                  <label>Type</label>
+                  <select [(ngModel)]="trace.value_type" class="form-select form-select-sm">
+                    <option value="actual">actual (réel)</option>
+                    <option value="potential">potential (potentiel)</option>
+                  </select>
+                </div>
+                <div class="prop-row">
+                  <label>Couleur ligne</label>
+                  <input type="color" [(ngModel)]="trace.color"
+                         class="form-control form-control-sm form-control-color">
+                </div>
+                <div class="prop-row">
+                  <label>Couleur remplissage</label>
+                  <input type="text" [(ngModel)]="trace.fill_color"
+                         class="form-control form-control-sm"
+                         placeholder="rgba(52,152,219,0.2)">
+                </div>
+                <div class="prop-row">
+                  <label>Épaisseur ligne (px)</label>
+                  <input type="number" [(ngModel)]="trace.line_width"
+                         class="form-control form-control-sm" min="1" max="10" placeholder="3">
+                </div>
+              </div>
+            </fieldset>
+          </ng-container>
+
+          <!-- ── Conseils ── -->
+          <ng-container *ngIf="selectedElement.type === 'advice'">
+            <fieldset class="prop-group">
+              <legend>Conseils</legend>
+              <div class="prop-row">
+                <label>Titre</label>
+                <input type="text" [(ngModel)]="asAdvice(selectedElement).title"
+                       class="form-control form-control-sm">
+              </div>
+              <div class="prop-row">
+                <label>Paramètres</label>
+                <input type="text"
+                       [ngModel]="getAdviceParamsStr(asAdvice(selectedElement))"
+                       (ngModelChange)="setAdviceParamsStr(asAdvice(selectedElement), $event)"
+                       class="form-control form-control-sm"
+                       placeholder="auto  ou  conseil_dpe, conseil_energie">
+              </div>
+              <div class="prop-row">
+                <label>Pattern auto</label>
+                <input type="text" [(ngModel)]="asAdvice(selectedElement).auto_pattern"
+                       class="form-control form-control-sm" placeholder="^conseil">
+              </div>
+            </fieldset>
+          </ng-container>
+
+          <!-- ── Alertes ── -->
+          <ng-container *ngIf="selectedElement.type === 'alert'">
+            <fieldset class="prop-group">
+              <legend>Alertes</legend>
+              <div class="prop-row">
+                <label>Titre</label>
+                <input type="text" [(ngModel)]="asAlert(selectedElement).title"
+                       class="form-control form-control-sm">
+              </div>
+              <div class="prop-row">
+                <label>Paramètres</label>
+                <input type="text"
+                       [ngModel]="getAlertParamsStr(asAlert(selectedElement))"
+                       (ngModelChange)="setAlertParamsStr(asAlert(selectedElement), $event)"
+                       class="form-control form-control-sm"
+                       placeholder="auto  ou  alerte_securite, alerte_conformite">
+              </div>
+              <div class="prop-row">
+                <label>Pattern auto</label>
+                <input type="text" [(ngModel)]="asAlert(selectedElement).auto_pattern"
+                       class="form-control form-control-sm" placeholder="^alerte">
+              </div>
+            </fieldset>
+          </ng-container>
+
+          <!-- ══ Réglages des éléments de module ═══════════════════════════
+               Aucun de ces éléments ne nomme une colonne du parc : il n'y a
+               donc ni champ `field`, ni liste `parameters` ici, et c'est
+               structurel — ces deux noms sont réécrits en énumération fermée
+               de colonnes avant d'être proposés à l'assistant IA
+               (`fermer_les_champs`), et un élément de module qui en porterait
+               un se retrouverait avec un réglage remplacé par un nom de
+               colonne.
+          ═════════════════════════════════════════════════════════════════ -->
+          <ng-container *ngIf="estElementDeModule(selectedElement)">
+            <fieldset class="prop-group">
+              <legend>{{ libelleDeModule(selectedElement.type) }}</legend>
+
+              <p class="ui-notice ui-notice--warn">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                Cet élément ouvre la lecture de son module à tous les membres du groupe, sur
+                tous les bâtiments du parc. Le retirer referme cet accès.
+              </p>
+
+              <div class="prop-row">
+                <label>Titre</label>
+                <input type="text" [(ngModel)]="asModuleEl(selectedElement).title"
+                       (ngModelChange)="syncPreview()"
+                       class="form-control form-control-sm">
+              </div>
+              <div class="prop-row">
+                <label>Hauteur (px)</label>
+                <input type="number" [(ngModel)]="asModuleEl(selectedElement).height_px"
+                       (ngModelChange)="syncPreview()"
+                       class="form-control form-control-sm" min="80" max="2000">
+              </div>
+
+              <!-- ── Relevés ── -->
+              <ng-container *ngIf="selectedElement.type === 'pr_releves'">
+                <div class="prop-row">
+                  <label>Agrégation</label>
+                  <select [(ngModel)]="asModuleEl(selectedElement).agregation"
+                          (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                    <option value="mensuel">Totaux mensuels</option>
+                    <option value="brut">Relevés bruts (point par point)</option>
+                  </select>
+                </div>
+                <!-- Le brut est le SEUL réglage de gabarit qui change
+                     réellement le volume transmis : une fiche n'a pas besoin de
+                     dix ans de pas de dix minutes pour tracer douze points. -->
+                <p class="text-muted small" *ngIf="asModuleEl(selectedElement).agregation === 'brut'">
+                  Les relevés bruts pèsent des mégaoctets là où le mensuel tient en quelques
+                  kilo-octets. Au-delà d'une borne fixée par le serveur, seuls les totaux
+                  mensuels sont transmis, et la fiche le dit.
+                </p>
+                <div class="prop-row">
+                  <label>Mois montrés</label>
+                  <input type="number" [(ngModel)]="asModuleEl(selectedElement).mois"
+                         (ngModelChange)="syncPreview()"
+                         class="form-control form-control-sm" min="1" max="120"
+                         placeholder="tous">
+                </div>
+                <div class="prop-row">
+                  <label>Types de compteurs</label>
+                  <input type="text"
+                         [ngModel]="listeEnTexte(selectedElement, 'meter_types')"
+                         (ngModelChange)="texteEnListe(selectedElement, 'meter_types', $event)"
+                         class="form-control form-control-sm"
+                         placeholder="vide = tous   ex. elec, gaz">
+                </div>
+                <!-- Énumération OUVERTE : l'import accepte des types
+                     personnalisés, donc une liste à cocher figerait les seize
+                     types connus et refuserait les autres. La saisie libre est
+                     vérifiée par le gardien, qui refuse une forme invalide. -->
+                <p class="text-muted small">
+                  Les types sont ceux de l'import des capteurs, en minuscules et sans accent.
+                </p>
+              </ng-container>
+
+              <!-- ── Contrôle qualité ── -->
+              <ng-container *ngIf="selectedElement.type === 'pr_qualite'">
+                <div class="prop-row">
+                  <label>Années montrées</label>
+                  <input type="number" [(ngModel)]="asModuleEl(selectedElement).annees"
+                         (ngModelChange)="syncPreview()"
+                         class="form-control form-control-sm" min="1" max="20"
+                         placeholder="toutes">
+                </div>
+                <p class="text-muted small">
+                  Les plus récentes. Un échec de 2016 ne dit rien de l'état actuel des capteurs.
+                </p>
+                <div class="prop-row prop-row--stack">
+                  <label>Vérifications montrées</label>
+                  <small class="text-muted">Aucune cochée = les dix.</small>
+                  <label class="prop-check" *ngFor="let v of verificationsQualite">
+                    <input type="checkbox"
+                           [checked]="coche(selectedElement, 'verifications', v)"
+                           (change)="basculer(selectedElement, 'verifications', v, $any($event.target).checked)">
+                    {{ v }}
+                  </label>
+                </div>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).montrer_messages"
+                         (ngModelChange)="syncPreview()">
+                  Montrer les messages d'échec
+                </label>
+              </ng-container>
+
+              <!-- ── Gains ── -->
+              <ng-container *ngIf="selectedElement.type === 'pr_gains'">
+                <div class="prop-row">
+                  <label>Affichage</label>
+                  <select [(ngModel)]="asModuleEl(selectedElement).affichage"
+                          (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                    <option value="tableau">Tableau</option>
+                    <option value="graphique">Graphique</option>
+                    <option value="les_deux">Les deux</option>
+                  </select>
+                </div>
+                <div class="prop-row">
+                  <label>Année</label>
+                  <input type="text" [(ngModel)]="asModuleEl(selectedElement).annee"
+                         (ngModelChange)="syncPreview()"
+                         class="form-control form-control-sm"
+                         placeholder="derniere  ou  2025">
+                </div>
+                <p class="text-muted small">
+                  « derniere » suit le parc sans qu'on retouche ce gabarit chaque année.
+                </p>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).par_compteur"
+                         (ngModelChange)="syncPreview()">
+                  Détailler par compteur
+                </label>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).montrer_climat"
+                         (ngModelChange)="syncPreview()">
+                  Montrer les DJU et DJF
+                </label>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).montrer_qualite_modele"
+                         (ngModelChange)="syncPreview()">
+                  Montrer R², CV(RMSE) et NMBE
+                </label>
+                <p class="text-muted small">
+                  Ces trois indicateurs décrivent la qualité du <strong>modèle</strong>, pas
+                  celle du bâtiment. La fiche le dit, comme la page du module.
+                </p>
+              </ng-container>
+
+              <!-- ── Degrés-heures ── -->
+              <ng-container *ngIf="selectedElement.type === 'pr_degres_heures'">
+                <div class="prop-row">
+                  <label>Mode</label>
+                  <select [(ngModel)]="asModuleEl(selectedElement).mode"
+                          (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                    <option value="chauffage">Chauffage</option>
+                    <option value="refroidissement">Refroidissement</option>
+                    <option value="les_deux">Les deux</option>
+                  </select>
+                </div>
+                <!-- L'énumération du schéma est `tuiles | tableau |
+                     graphique` : pas de « les deux » ici, contrairement aux
+                     gains. Proposer une valeur que le schéma refuse ferait
+                     rejeter le gabarit à l'enregistrement. -->
+                <div class="prop-row">
+                  <label>Affichage</label>
+                  <select [(ngModel)]="asModuleEl(selectedElement).affichage"
+                          (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                    <option value="tuiles">Tuiles</option>
+                    <option value="tableau">Tableau</option>
+                    <option value="graphique">Graphique</option>
+                  </select>
+                </div>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).montrer_sondes_ecartees"
+                         (ngModelChange)="syncPreview()">
+                  Nommer les sondes écartées, et pourquoi
+                </label>
+              </ng-container>
+
+              <!-- ── Besoins ── -->
+              <ng-container *ngIf="selectedElement.type === 'bt_besoins'">
+                <div class="prop-row">
+                  <label>Affichage</label>
+                  <select [(ngModel)]="asModuleEl(selectedElement).affichage"
+                          (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                    <option value="tuiles">Tuiles</option>
+                    <option value="tableau">Tableau</option>
+                  </select>
+                </div>
+                <label class="prop-check">
+                  <input type="checkbox" [checked]="indicateursEnAuto(selectedElement)"
+                         (change)="basculerIndicateursAuto(selectedElement, $any($event.target).checked)">
+                  Tous les indicateurs que le résultat porte (recommandé)
+                </label>
+                <!-- « auto » plutôt qu'une liste figée : un bâtiment calculé
+                     avant l'ajout d'un indicateur ne porte pas cet indicateur,
+                     et une liste figée y laisserait des tuiles vides. -->
+                <div class="prop-row prop-row--stack" *ngIf="!indicateursEnAuto(selectedElement)">
+                  <label>Indicateurs montrés</label>
+                  <label class="prop-check" *ngFor="let ind of indicateursBt">
+                    <input type="checkbox"
+                           [checked]="coche(selectedElement, 'indicateurs', ind.cle)"
+                           (change)="basculer(selectedElement, 'indicateurs', ind.cle, $any($event.target).checked)">
+                    {{ ind.label }}
+                  </label>
+                </div>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).montrer_bilan"
+                         (ngModelChange)="syncPreview()">
+                  Montrer le bilan de l'air par poste
+                </label>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).montrer_peremption"
+                         (ngModelChange)="syncPreview()">
+                  Montrer la mention « résultat périmé »
+                </label>
+                <p class="ui-notice ui-notice--warn"
+                   *ngIf="asModuleEl(selectedElement).montrer_peremption === false">
+                  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                  Un besoin périmé ne décrit plus le bâtiment. Le masquer donne des chiffres
+                  plausibles et faux, sans rien pour s'en douter.
+                </p>
+              </ng-container>
+
+              <!-- ── Flux par paroi ── -->
+              <ng-container *ngIf="selectedElement.type === 'bt_flux'">
+                <div class="prop-row">
+                  <label>Saison</label>
+                  <select [(ngModel)]="asModuleEl(selectedElement).saison"
+                          (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                    <option value="hiver">Hiver (flux sortant)</option>
+                    <option value="ete">Été (flux entrant)</option>
+                    <option value="bascule">Bascule entre les deux</option>
+                  </select>
+                </div>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).montrer_legende"
+                         (ngModelChange)="syncPreview()">
+                  Montrer l'échelle de couleur
+                </label>
+                <p class="ui-notice ui-notice--warn"
+                   *ngIf="asModuleEl(selectedElement).montrer_legende === false">
+                  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                  Sans échelle, une paroi rouge ne dit pas si elle perd 5 ou 200 kWh/m².
+                </p>
+              </ng-container>
+
+              <!-- ── Météo ── -->
+              <ng-container *ngIf="selectedElement.type === 'bt_meteo'">
+                <!-- `tuiles | graphique | les_deux` — pas de « tableau » : le
+                     résumé météo tient en cinq nombres, qu'une tuile montre
+                     mieux qu'une colonne de cinq lignes, et le schéma ne
+                     propose donc pas cette valeur. -->
+                <div class="prop-row">
+                  <label>Affichage</label>
+                  <select [(ngModel)]="asModuleEl(selectedElement).affichage"
+                          (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                    <option value="tuiles">Tuiles (résumé)</option>
+                    <option value="graphique">Graphique (courbes journalières)</option>
+                    <option value="les_deux">Les deux</option>
+                  </select>
+                </div>
+                <div class="prop-row prop-row--stack"
+                     *ngIf="asModuleEl(selectedElement).affichage !== 'tuiles'">
+                  <label>Courbes journalières</label>
+                  <label class="prop-check" *ngFor="let c of courbesMeteo">
+                    <input type="checkbox"
+                           [checked]="coche(selectedElement, 'courbes', c.cle)"
+                           (change)="basculer(selectedElement, 'courbes', c.cle, $any($event.target).checked)">
+                    {{ c.label }}
+                  </label>
+                </div>
+              </ng-container>
+
+              <!-- ── Environnement et enveloppe ── -->
+              <ng-container *ngIf="selectedElement.type === 'bt_enveloppe'">
+                <div class="prop-row">
+                  <label>Vue</label>
+                  <select [(ngModel)]="asModuleEl(selectedElement).vue"
+                          (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                    <option value="enveloppe">Enveloppe du bâtiment</option>
+                    <option value="environnement">Environnement (scène complète)</option>
+                    <option value="les_deux">Les deux</option>
+                  </select>
+                </div>
+                <!-- Ce réglage change le VOLUME transmis, pas seulement le
+                     dessin : la scène porte la végétation, le terrain et les
+                     bâtiments voisins. Le serveur ne l'envoie que si un
+                     élément la demande. -->
+                <p class="text-muted small"
+                   *ngIf="asModuleEl(selectedElement).vue !== 'enveloppe'">
+                  La scène d'environnement pèse des centaines de kilo-octets par bâtiment :
+                  elle n'est transmise que si un élément la demande.
+                </p>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).colorer_parois"
+                         (ngModelChange)="syncPreview()">
+                  Colorer par famille de paroi
+                </label>
+                <p class="text-muted small">
+                  Murs, vitrages, toiture, sol et appendices. Les familles viennent de la
+                  configuration du bâtiment dans le Bilan thermique : sur un bâtiment validé
+                  mais pas encore configuré, la vue reste uniforme et le dit.
+                </p>
+              </ng-container>
+
+              <!-- ── Température du sol ── -->
+              <ng-container *ngIf="selectedElement.type === 'bt_sol'">
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).montrer_convergence"
+                         (ngModelChange)="syncPreview()">
+                  Montrer si la colonne a convergé
+                </label>
+                <p class="text-muted small">
+                  La convergence décrit le <strong>calcul</strong>, pas le bâtiment : une
+                  colonne non convergée rend les températures de début de série incertaines.
+                </p>
+              </ng-container>
+            </fieldset>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Aperçu ── -->
+    <div class="preview-panel">
+      <div class="panel-header">Aperçu (données fictives)</div>
+      <div class="preview-scroll">
+        <app-identity-card
+          *ngIf="previewVisible"
+          [template]="previewTemplate"
+          [building]="previewData"
+          [availableParams]="previewParams"
+          [cardIndex]="9999"
+          [apercu]="true">
+        </app-identity-card>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Avertissements rendus par le gardien à l'enregistrement : ils ne
+       bloquent pas, mais les jeter apprendrait à les ignorer. -->
+  <ul *ngIf="saveWarnings.length" class="alert alert-warning mt-2">
+    <li *ngFor="let a of saveWarnings">{{ a }}</li>
+  </ul>
+  <ul *ngIf="saveDetails.length" class="alert alert-danger mt-2">
+    <li *ngFor="let d of saveDetails">{{ d }}</li>
+  </ul>
+
+  <!-- La page carte géographique (usergroup.maptemplate) et le masquage des
+       champs (usergroup.masquage) étaient réglés ici. Ils sont devenus les
+       blocs 3 et 4 de `app-group-settings`, au même rang que celui-ci : ce
+       sont quatre réglages du même groupe, aucun ne dépend d'un autre. -->
+</div>

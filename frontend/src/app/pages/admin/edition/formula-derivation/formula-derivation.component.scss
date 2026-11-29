@@ -1,0 +1,509 @@
+/* =========================================================================
+   La table de derivation — lot 2
+   =========================================================================
+
+   Zero couleur litterale : tout vient des jetons `--app-*` de
+   `src/styles/_tokens.scss`. Pour du texte colorie, toujours la facette
+   `-text` (le ton plein ne contraste pas assez en petite taille, WCAG AA).
+   Aucun `rem` ecrit a la main en supposant une racine a 16px : la racine de
+   cette application est a 14px, et les jetons `--app-space-*` /
+   `--app-text-*` sont deja recalibres pour que l'intention en pixels soit
+   respectee.
+
+   Les trois formes typographiques qui PORTENT du sens
+   ---------------------------------------------------
+     1. `.der__ecartee` : barre, en pointilles. Le repli n'a pas servi.
+     2. `.der__fleche`  : la saisie, non barree, reliee a la valeur retenue.
+                          Elle a servi, traduite.
+     3. `.der__mot`     : un mot a la place d'un nombre. Jamais de vide.
+   Aucune paire de sens ne repose sur rouge/vert, et aucun `title=` ne porte
+   d'information necessaire. Le test d'acceptation est une capture en niveaux
+   de gris : la feuille d'impression en fin de fichier en est le pendant.
+
+   Le fenetrage
+   ------------
+   `.der__fenetre--bornee` est le conteneur de defilement de hauteur bornee ;
+   `.der__ligne--fixe` donne a chaque ligne une hauteur identique, condition
+   sans laquelle l'arithmetique des cales (`.der__cale`) serait fausse. En
+   mode fixe, chaque cellule tient sur une ligne et ce qui depasse recoit des
+   points de suspension : c'est le prix du fenetrage, et le detail complet se
+   lit dans le tiroir.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   Choix de l'indicateur et du batiment
+   ------------------------------------------------------------------------- */
+.der__choix {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--app-space-5);
+    align-items: start;
+}
+
+.der__choix-colonne {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2);
+    min-width: 0;
+}
+
+.der__label {
+    font-size: var(--app-text-sm);
+    font-weight: var(--app-weight-medium);
+    color: var(--p-text-color);
+}
+
+.der__champ {
+    width: 100%;
+    min-height: 2.2857rem; /* 32px : plancher de cible tactile */
+    padding: 0 var(--app-space-2);
+    font-family: var(--app-font-family);
+    font-size: var(--app-text-sm);
+    color: var(--p-text-color);
+    background: var(--p-content-background);
+    border: 1px solid var(--p-content-border-color);
+    border-radius: var(--app-radius-sm);
+}
+
+.der__champ--court {
+    width: 8rem;
+}
+
+.der__saisie-id {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+    align-items: center;
+}
+
+.der__liste {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    max-height: 24rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--p-content-border-color);
+    border-radius: var(--app-radius-sm);
+}
+
+.der__liste-btn {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-start;
+    width: 100%;
+    text-align: start;
+}
+
+.der__sous-libelle {
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-normal);
+    color: var(--p-text-muted-color);
+}
+
+.der__mono {
+    font-family: var(--app-font-family-mono);
+}
+
+.der__aide {
+    margin: 0;
+    font-size: var(--app-text-xs);
+    line-height: var(--app-leading-normal);
+    color: var(--p-text-muted-color);
+}
+
+/* La raison d'un bouton desactive, en texte adjacent : un bouton grise sans
+   explication est une impasse. */
+.der__raison {
+    margin: 0;
+    font-size: var(--app-text-xs);
+    font-style: italic;
+    color: var(--p-text-muted-color);
+}
+
+/* -------------------------------------------------------------------------
+   La fenetre de defilement et le tableau
+   ------------------------------------------------------------------------- */
+.der__fenetre {
+    width: 100%;
+    overflow: auto;
+    border: 1px solid var(--p-content-border-color);
+    border-radius: var(--app-radius-md);
+}
+
+.der__fenetre--bornee {
+    /* La hauteur maximale est posee en style inline depuis la constante du
+       composant : une seule valeur, celle qui sert aussi au calcul. */
+    overflow-y: auto;
+}
+
+.der__table {
+    width: 100%;
+    /* Indispensable au fenetrage : sans largeurs fixes, une colonne large
+       ferait grandir une ligne et l'arithmetique des cales serait fausse. */
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: var(--app-text-xs);
+}
+
+.der__table thead th {
+    position: sticky;
+    top: 0;
+    z-index: var(--app-z-sticky);
+    padding: var(--app-space-1) var(--app-space-2);
+    text-align: start;
+    vertical-align: bottom;
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-semibold);
+    color: var(--p-text-muted-color);
+    background: var(--p-content-background);
+    /* Un `border-bottom` ne suit PAS une cellule collante quand le tableau est
+       en `border-collapse: collapse` : la bordure est peinte par le tableau et
+       reste en haut de la liste pendant que l'en-tete, lui, defile avec le
+       conteneur. Un liseré interieur, dessine par la cellule elle-meme, colle
+       avec elle. */
+    box-shadow: inset 0 -1px 0 var(--p-content-border-color);
+}
+
+.der__table td {
+    padding: var(--app-space-1) var(--app-space-2);
+    vertical-align: top;
+    border-bottom: 1px solid var(--app-neutral-subtle);
+}
+
+.der__col-ordinal {
+    width: 4rem;
+    color: var(--p-text-muted-color);
+}
+
+.der__col-expr {
+    width: auto;
+}
+
+.der__col-retenue {
+    width: 11rem;
+}
+
+.der__col-nature {
+    width: 12rem;
+}
+
+.der__col-saisie {
+    width: 14rem;
+}
+
+.der__ligne--ouverte {
+    background: var(--app-info-subtle);
+}
+
+/* La ligne de l'indicateur demande ferme la table : elle se distingue par la
+   graisse, et non par une couleur. */
+.der__ligne--racine td {
+    font-weight: var(--app-weight-semibold);
+    border-top: 2px solid var(--p-content-border-color);
+}
+
+/* Les cales du fenetrage : elles ne portent que de la hauteur. */
+.der__cale td {
+    padding: 0;
+    border: 0;
+}
+
+/* -- Mode fenetre : une ligne par ligne, et des points de suspension ------ */
+.der__ligne--fixe td {
+    padding-block: 0.4286rem; /* 6px */
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    /* L'astuce qui rend `text-overflow` effectif dans un tableau a mise en
+       page fixe. Sans elle, la cellule deborde au lieu de couper. */
+    max-width: 0;
+}
+
+.der__ligne--fixe .der__libelle {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+}
+
+.der__ligne--fixe .der__sr {
+    display: inline;
+}
+
+.der__ligne--fixe .der__sr-ligne {
+    display: inline;
+}
+
+/* -------------------------------------------------------------------------
+   Colonne « Ce qui est calcule »
+   ------------------------------------------------------------------------- */
+.der__libelle {
+    max-width: 100%;
+}
+
+.der__expr {
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color);
+}
+
+/* Un renvoi vers une autre ligne : « §5 ». L'ordinal est un ordinal de
+   rendu, resolu a l'affichage, jamais ecrit dans la donnee. */
+.der__renvoi {
+    font-weight: var(--app-weight-semibold);
+    color: var(--app-info-text);
+}
+
+.der__marques {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1);
+    align-items: center;
+    margin-inline-start: var(--app-space-1);
+}
+
+/* -------------------------------------------------------------------------
+   Colonne « Retenue » — la valeur retenue, et rien d'autre
+   ------------------------------------------------------------------------- */
+.der__retenue {
+    font-size: var(--app-text-sm);
+    font-weight: var(--app-weight-semibold);
+    color: var(--p-text-color);
+}
+
+/* Un mot a la place d'un nombre : italique et plus clair, pour qu'on ne le
+   lise pas comme une mesure. Jamais une cellule vide. */
+.der__retenue--mot {
+    font-weight: var(--app-weight-normal);
+    font-style: italic;
+    color: var(--app-neutral-text);
+}
+
+/* Axe 3 : l'etat de calcul, a droite de la valeur retenue. */
+.der__etats {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1);
+    align-items: center;
+    margin-inline-start: var(--app-space-2);
+}
+
+.der__etat {
+    display: inline-flex;
+    gap: 0.1429rem; /* 2px */
+    align-items: center;
+    font-weight: var(--app-weight-medium);
+    white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------
+   Colonne « Nature » (axe 1) et suffixe d'origine (axe 2)
+   ------------------------------------------------------------------------- */
+.der__nature-nue {
+    color: var(--app-neutral-text);
+}
+
+/* L'origine est un SUFFIXE de ligne, jamais une pastille : la pastille est
+   reservee a l'axe 1, et melanger les deux axes sur un meme signe est
+   exactement le defaut de l'ecran existant. */
+.der__origine {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1);
+    align-items: center;
+    margin-inline-start: var(--app-space-1);
+    color: var(--p-text-muted-color);
+}
+
+.der__origine-mot {
+    font-style: italic;
+}
+
+.der__fiabilite {
+    display: inline-flex;
+    gap: 0.2143rem; /* 3px */
+    align-items: center;
+    white-space: nowrap;
+}
+
+/* La couleur vient du jeton `--app-quality-*` rendu par
+   `fiabiliteAffichage()`, pose en style inline. Elle n'est JAMAIS le seul
+   porteur : le rang chiffre est a cote, en toutes circonstances. */
+.der__pastille-qualite {
+    flex: none;
+    width: 0.6429rem; /* 9px */
+    height: 0.6429rem;
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-pill);
+}
+
+/* -------------------------------------------------------------------------
+   Colonne « Saisie / repli » — la seule ou elles apparaissent
+   ------------------------------------------------------------------------- */
+.der__sr {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1429rem;
+}
+
+.der__sr-ligne {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1);
+    align-items: baseline;
+}
+
+.der__sr-etiquette {
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color);
+}
+
+/* LE signe du repli ecarte : barre, en pointilles. Il n'a pas servi. */
+.der__ecartee {
+    text-decoration: line-through dotted;
+    color: var(--app-neutral-text);
+}
+
+/* LE signe de la reecriture : la saisie reste entiere, une fleche mene a la
+   valeur que le calcul a reellement vue. */
+.der__fleche {
+    display: inline-flex;
+    gap: 0.1429rem;
+    align-items: baseline;
+    font-weight: var(--app-weight-semibold);
+    color: var(--app-warn-text);
+}
+
+.der__mot {
+    font-style: italic;
+    color: var(--app-neutral-text);
+}
+
+/* -------------------------------------------------------------------------
+   Les tons des signes
+   -------------------------------------------------------------------------
+   Rendus par `classeTon()`. Toujours la facette `-text` : c'est du texte.
+   ------------------------------------------------------------------------- */
+.sig-ton--neutre {
+    color: var(--app-neutral-text);
+}
+
+.sig-ton--info {
+    color: var(--app-info-text);
+}
+
+.sig-ton--success {
+    color: var(--app-success-text);
+}
+
+.sig-ton--warn {
+    color: var(--app-warn-text);
+}
+
+.sig-ton--danger {
+    color: var(--app-danger-text);
+}
+
+/* -------------------------------------------------------------------------
+   La formule Excel d'origine
+   ------------------------------------------------------------------------- */
+.der__excel summary {
+    font-size: var(--app-text-sm);
+    font-weight: var(--app-weight-medium);
+    color: var(--p-text-color);
+    cursor: pointer;
+}
+
+.der__excel-texte {
+    margin: var(--app-space-2) 0 0;
+    padding: var(--app-space-3);
+    overflow-x: auto;
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-xs);
+    line-height: var(--app-leading-normal);
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--p-text-color);
+    background: var(--app-neutral-subtle);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-sm);
+}
+
+/* -------------------------------------------------------------------------
+   Impression
+   -------------------------------------------------------------------------
+   Le test d'acceptation du § 4.3 est une capture en niveaux de gris et une
+   feuille d'impression. Sur papier, le fenetrage n'a plus de sens : la table
+   se deplie entierement, les lignes reprennent leur hauteur naturelle, et
+   les formes typographiques qui portent le sens sont rappelees
+   explicitement — une regle d'impression qui les oublierait suffirait a
+   rendre un repli ecarte indiscernable d'une valeur retenue.
+   ------------------------------------------------------------------------- */
+@media print {
+    /* Les deux `!important` de ce bloc sont les seuls du fichier et ils sont
+       inevitables : la hauteur de la fenetre et celle des lignes fixes sont
+       posees en style INLINE par le composant (elles viennent des constantes
+       qui servent aussi au calcul des cales), et rien d'autre qu'un
+       `!important` ne bat un style inline. */
+    .der__fenetre,
+    .der__fenetre--bornee {
+        max-height: none !important;
+        overflow: visible;
+        border: 0;
+    }
+
+    .der__table {
+        table-layout: auto;
+    }
+
+    .der__ligne--fixe td {
+        max-width: none;
+        overflow: visible;
+        white-space: normal;
+        text-overflow: clip;
+    }
+
+    .der__ligne--fixe {
+        height: auto !important;
+    }
+
+    .der__ligne--fixe .der__libelle {
+        max-width: none;
+        overflow: visible;
+        white-space: normal;
+    }
+
+    .der__ligne--fixe .der__sr,
+    .der__ligne--fixe .der__sr-ligne {
+        display: flex;
+    }
+
+    .der__ecartee {
+        text-decoration: line-through dotted;
+    }
+
+    .der__retenue--mot,
+    .der__mot,
+    .der__origine-mot {
+        font-style: italic;
+    }
+
+    .der__table thead th {
+        position: static;
+    }
+
+    /* Les commandes ne s'impriment pas : elles ne servent a rien sur papier,
+       et elles mangeraient la largeur utile. */
+    .der__choix,
+    .ui-toolbar,
+    .ui-segmented {
+        display: none;
+    }
+}

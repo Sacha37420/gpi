@@ -1,0 +1,19 @@
+#!/bin/bash
+# post-checkout hook - Called when git checkout/switch is run
+# Args: $1=previous HEAD, $2=new HEAD, $3=1 if branch checkout, 0 if file checkout
+
+# Only run on branch checkout, not file checkout
+if [ "$3" != "1" ]; then
+    exit 0
+fi
+
+# Get current branch name
+BRANCH=$(git branch --show-current 2>/dev/null)
+
+# Write to a file that can be monitored
+BRANCH_FILE="/tmp/.cadriciel-current-branch"
+echo "$BRANCH" > "$BRANCH_FILE"
+echo "$(date -Iseconds)" >> "$BRANCH_FILE"
+
+# Log the change
+echo "[cadriciel] Branch changed to: $BRANCH"

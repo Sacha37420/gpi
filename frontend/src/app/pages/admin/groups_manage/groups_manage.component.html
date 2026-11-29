@@ -1,0 +1,76 @@
+<div class="groups-manage">
+    <header class="gm-header">
+        <div>
+            <h1>Groupes d'utilisateurs</h1>
+            <p class="muted">Chaque groupe est lié à une base de données. Gérez les emails et les calculs associés.</p>
+        </div>
+        <div class="gm-actions">
+            <div class="gm-control">
+                <label for="maxConcurrentRequests">Max requêtes</label>
+                <input id="maxConcurrentRequests" type="number" [value]="maxConcurrentRequests" (input)="updateMaxConcurrentRequests($event)" min="1" max="500" />
+                <span class="small">Actuel: {{maxConcurrentRequests}}</span>
+            </div>
+            <div class="gm-control">
+                <label for="asyncMode">Mode async</label>
+                <label class="gm-toggle">
+                    <input id="asyncMode" type="checkbox" [checked]="asyncMode" (change)="updateAsyncMode($event)" />
+                    <span class="gm-toggle-slider"></span>
+                </label>
+                <span class="small">{{asyncMode ? 'Activé' : 'Désactivé'}}</span>
+            </div>
+            <button type="button" class="ui-btn ui-btn--primary" (click)="addGroup()">
+                <i class="pi pi-plus" aria-hidden="true"></i>Ajouter un groupe
+            </button>
+        </div>
+    </header>
+
+    <div class="notice">⚠️ Attention : Un trop grand nombre de requêtes simultanées peut surcharger le backend et provoquer des déconnexions.</div>
+
+    <div class="gm-table-wrap">
+        <table class="gm-table">
+            <thead>
+                <tr>
+                    <th>Nom du groupe</th>
+                    <th>Emails (séparés par ;)</th>
+                    <th>Calculs</th>
+                    <th class="col-actions"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let group of groups; let i = index">
+                    <td class="group-name">{{group.name}}</td>
+                    <td>
+                        <div class="emails-list">
+                            <div *ngFor="let email of getEmails(group); let j = index" class="email-row">
+                                <input class="email-input" [value]="email" (blur)="updateEmail(group, j, $event)" />
+                                <button class="ui-btn ui-btn--icon ui-btn--danger" type="button"
+                                        aria-label="Supprimer cet email" (click)="removeEmail(group, j)">
+                                    <i class="pi pi-minus" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="addEmail(group)">Ajouter un email</button>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="kinds-list">
+                            <div *ngIf="kinds.length === 0" class="muted">Chargement...</div>
+                            <div *ngFor="let kind of kinds" class="kind-row">
+                                <label class="kind-label">
+                                    <input type="checkbox" [checked]="isKindChecked(group, kind.id)" (change)="onCalculationToggle(group, kind.id, $event)" />
+                                    <span>{{kind.name}}</span>
+                                </label>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="col-actions">
+                        <div class="ui-actions">
+                            <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="removeGroup(i)">
+                                <i class="pi pi-trash" aria-hidden="true"></i>Supprimer
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

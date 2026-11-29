@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="aedae37e-6fb9-4d0c-9584-3e3908d56a2d" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.cadriciel/bin/env.js" beforeDir="false" afterPath="$PROJECT_DIR$/.cadriciel/bin/env.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cadriciel/bin/gen/db/ext/models.js" beforeDir="false" afterPath="$PROJECT_DIR$/.cadriciel/bin/gen/db/ext/models.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cadriciel/bin/gen/db/ext/snapshot.js" beforeDir="false" afterPath="$PROJECT_DIR$/.cadriciel/bin/gen/db/ext/snapshot.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cadriciel/bin/gen/db/ext/sql.js" beforeDir="false" afterPath="$PROJECT_DIR$/.cadriciel/bin/gen/db/ext/sql.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cadriciel/bin/lib/cadriciel.js" beforeDir="false" afterPath="$PROJECT_DIR$/.cadriciel/bin/lib/cadriciel.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cadriciel/bin/lib/utils.js" beforeDir="false" afterPath="$PROJECT_DIR$/.cadriciel/bin/lib/utils.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cadriciel/bin/restart.js" beforeDir="false" afterPath="$PROJECT_DIR$/.cadriciel/bin/restart.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cadriciel/bin/start.js" beforeDir="false" afterPath="$PROJECT_DIR$/.cadriciel/bin/start.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cadriciel/bin/stop.js" beforeDir="false" afterPath="$PROJECT_DIR$/.cadriciel/bin/stop.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cadriciel/bin/templates/environment.tpl.ts" beforeDir="false" afterPath="$PROJECT_DIR$/.cadriciel/bin/templates/environment.tpl.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.jpb/jpb-settings.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/{{{idea.project.name}}}-presentation/src/main/resources-filtered/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/backend/{{{idea.project.name}}}-presentation/src/main/resources-filtered/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/{{{idea.project.name}}}-presentation/src/main/resources/banner.txt" beforeDir="false" afterPath="$PROJECT_DIR$/backend/{{{idea.project.name}}}-presentation/src/main/resources/banner.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/{{{idea.project.name}}}-presentation/target/generated-sources/annotations/fr/cerema/dsi/{{{idea.project.name}}}/mapper/UserMapperImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/{{{idea.project.name}}}-presentation/target/generated-sources/annotations/fr/cerema/dsi/{{{idea.project.name}}}/mapper/UserMapperImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/start.sh" beforeDir="false" afterPath="$PROJECT_DIR$/backend/start.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/config/servers.json" beforeDir="false" afterPath="$PROJECT_DIR$/docker/config/servers.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/setup/docker-compose.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/environments/environment.dev.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/environments/environment.dev.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/layout/api/dev.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/layout/api/dev.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/layout/shared/dev/dev-dashboard/dev-dashboard.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/layout/shared/dev/dev-dashboard/dev-dashboard.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/layout/shared/dev/dev-dashboard/dev-dashboard.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/layout/shared/dev/dev-dashboard/dev-dashboard.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gitlab-sample.env" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/kubernetes/templates/postgres.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/kubernetes/templates/postgres.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/.." />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 6
+}</component>
+  <component name="ProjectId" id="2Xf3goT4yEWijlCYs6XztPUtCY0" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;RequestMappingsPanelOrder0&quot;: &quot;0&quot;,
+    &quot;RequestMappingsPanelOrder1&quot;: &quot;1&quot;,
+    &quot;RequestMappingsPanelWidth0&quot;: &quot;75&quot;,
+    &quot;RequestMappingsPanelWidth1&quot;: &quot;75&quot;,
+    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;WebServerToolWindowFactoryState&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;pnpm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  },
+  &quot;keyToStringList&quot;: {
+    &quot;DatabaseDriversLRU&quot;: [
+      &quot;postgresql&quot;
+    ]
+  }
+}</component>
+  <component name="RunManager" selected="npm.Frontend">
+    <configuration name="Frontend" type="NodeJSConfigurationType" node-parameters=".cadriciel/bin/run/frontend.js" working-dir="$PROJECT_DIR$">
+      <method v="2" />
+    </configuration>
+    <configuration name="Backend" type="NodeJSConfigurationType" path-to-js-file=".cadriciel/bin/run/backend.js" working-dir="$PROJECT_DIR$">
+      <method v="2" />
+    </configuration>
+
+    <list>
+      <item itemvalue="Node.js.Frontend" />
+      <item itemvalue="Spring Boot.Backend" />
+    </list>
+  </component>
+  <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="aedae37e-6fb9-4d0c-9584-3e3908d56a2d" name="Changes" comment="" />
+      <created>1699006420588</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1699006420588</updated>
+      <workItem from="1699006421689" duration="671000" />
+      <workItem from="1699007097717" duration="62000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+</project>

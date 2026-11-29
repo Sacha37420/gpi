@@ -1,0 +1,133 @@
+<div class="ui-with-panel">
+<div class="ui-with-panel__main">
+
+<!-- Un seul sélecteur pour les cinq éditeurs : c'est le même groupe qu'ils
+     paramètrent, et deux sélecteurs sur une même page invitent à régler un
+     groupe en croyant en régler un autre. -->
+<app-group-kind-selector
+  [disableWithPot]="true"
+  (selectionReady)="onSelectionReady($event)"
+  (groupChanged)="onGroupChanged($event)"
+  (kindChanged)="onKindChanged($event)">
+</app-group-kind-selector>
+
+<div class="gs-page">
+
+  <header class="gs-entete">
+    <h1>⚙️ Paramétrage du groupe</h1>
+    <!-- Un sommaire qui fait défiler, et non des onglets : les cinq éditeurs
+         restent montés en permanence, de sorte qu'aucune modification non
+         enregistrée ne se perde en passant de l'un à l'autre. -->
+    <nav class="gs-sommaire">
+      <button *ngFor="let s of sections" type="button"
+              class="ui-btn ui-btn--secondary ui-btn--sm"
+              (click)="aller(s.cle)">
+        <span class="gs-lien-numero">{{ s.numero }}</span>
+        <span>{{ s.titre }}</span>
+      </button>
+    </nav>
+  </header>
+
+  <div *ngIf="filterService.group_id === -1" class="gs-avertissement">
+    Sélectionnez un groupe ci-dessus : les cinq éditeurs portent sur lui.
+  </div>
+
+  <section class="gs-section" id="gs-carte">
+    <header class="gs-section-entete">
+      <h2><span class="gs-numero">1</span> Carte d'identité du bâtiment</h2>
+      <!-- `aria-expanded` porte l'état plié/déplié, `aria-controls` dit de quel
+           bloc il s'agit : le libellé seul ne le dirait pas hors contexte. -->
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+              [attr.aria-expanded]="!replie['carte']"
+              aria-controls="gs-carte-corps"
+              (click)="basculer('carte')">
+        {{ replie['carte'] ? 'Déplier' : 'Replier' }}
+      </button>
+    </header>
+    <div class="gs-section-corps" id="gs-carte-corps" [hidden]="replie['carte']">
+      <app-group-card-editor></app-group-card-editor>
+    </div>
+  </section>
+
+  <section class="gs-section" id="gs-tableau">
+    <header class="gs-section-entete">
+      <h2><span class="gs-numero">2</span> Tableau de bord statistique</h2>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+              [attr.aria-expanded]="!replie['tableau']"
+              aria-controls="gs-tableau-corps"
+              (click)="basculer('tableau')">
+        {{ replie['tableau'] ? 'Déplier' : 'Replier' }}
+      </button>
+    </header>
+    <div class="gs-section-corps" id="gs-tableau-corps" [hidden]="replie['tableau']">
+      <app-dashboard-editor></app-dashboard-editor>
+    </div>
+  </section>
+
+  <section class="gs-section" id="gs-carto">
+    <header class="gs-section-entete">
+      <h2><span class="gs-numero">3</span> Page carte géographique</h2>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+              [attr.aria-expanded]="!replie['carto']"
+              aria-controls="gs-carto-corps"
+              (click)="basculer('carto')">
+        {{ replie['carto'] ? 'Déplier' : 'Replier' }}
+      </button>
+    </header>
+    <div class="gs-section-corps" id="gs-carto-corps" [hidden]="replie['carto']">
+      <app-map-page-settings [groupId]="filterService.group_id"></app-map-page-settings>
+    </div>
+  </section>
+
+  <section class="gs-section" id="gs-masques">
+    <header class="gs-section-entete">
+      <h2><span class="gs-numero">4</span> Masquage des champs déjà renseignés</h2>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+              [attr.aria-expanded]="!replie['masques']"
+              aria-controls="gs-masques-corps"
+              (click)="basculer('masques')">
+        {{ replie['masques'] ? 'Déplier' : 'Replier' }}
+      </button>
+    </header>
+    <div class="gs-section-corps" id="gs-masques-corps" [hidden]="replie['masques']">
+      <app-masquage-settings [groupId]="filterService.group_id"></app-masquage-settings>
+    </div>
+  </section>
+
+  <!-- Le plan du rapport de parc. Après le tableau de bord, et pas avant : un
+       plan cite les éléments du bloc 2 par identifiant, donc il n'a de sens
+       qu'une fois le tableau de bord réglé. `(allerAuBloc)` est le chemin de
+       retour — la liste blanche d'indicateurs du croisement vit là-bas. -->
+  <section class="gs-section" id="gs-rapport">
+    <header class="gs-section-entete">
+      <h2><span class="gs-numero">5</span> Rapport de parc</h2>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+              [attr.aria-expanded]="!replie['rapport']"
+              aria-controls="gs-rapport-corps"
+              (click)="basculer('rapport')">
+        {{ replie['rapport'] ? 'Déplier' : 'Replier' }}
+      </button>
+    </header>
+    <div class="gs-section-corps" id="gs-rapport-corps" [hidden]="replie['rapport']">
+      <app-rapport-settings [groupId]="filterService.group_id"
+                            [methodes]="methodesDuGroupe"
+                            (allerAuBloc)="aller($event)">
+      </app-rapport-settings>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<!-- L'assistant lit le template affiché et propose ; l'enregistrement reste dans
+     chaque bloc. Il ne propose rien sur le bloc 5 : l'assistant du rapport se
+     tient sur la page d'analyse, où il lit le document produit — un plan ne se
+     juge pas sans ses chiffres. Sa proposition s'enregistre ici, par « Le plan
+     en JSON ». -->
+<app-agent-panel class="ui-with-panel__aside"
+                 page="parametrage"
+                 [groupId]="filterService.group_id"
+                 [fournirContexte]="fournirContexte"
+                 (proposition)="appliquerProposition($event)">
+</app-agent-panel>
+</div>

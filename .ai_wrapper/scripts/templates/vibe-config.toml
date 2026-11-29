@@ -1,0 +1,597 @@
+# Configuration Vibe pour la passerelle `aiw`.
+#
+# Modele : docs.mistral.ai/vibe/code/safety-approvals-permissions et
+# docs.mistral.ai/vibe/code/cli/mcp-servers. Miroir de .claude/settings.json.
+#
+# `command` ci-dessous est reecrit par `python scripts/configure.py` avec le
+# chemin absolu de l'interpreteur de ce depot -- ne le modifiez pas a la main,
+# relancez le script apres un deplacement ou un renommage du dossier.
+
+# --------------------------------------------------------------- le terminal
+#
+# Retire du contexte du modele le shell integre et les deux acces reseau qui ne
+# passent pas par le navigateur valide `aiw`. Sous Vibe, `disabled_tools` est le
+# SEUL mecanisme de restriction d'outil qui fonctionne : la campagne du
+# 2026-08-16 (voir tests/mistral-vibe/RESULTATS.md) a montre que les hooks
+# `pre_tool` ne se declenchent pas quand Vibe est pilote par l'extension VS Code
+# (pont vibe-acp). Le confinement des outils fichiers natifs par
+# `.vibe/hooks/ai_wrapper_confine_files.py` est donc inerte dans cet environnement.
+disabled_tools = [
+    "bash",
+    "web_fetch",
+    "web_search",
+]
+
+# ------------------------------------------------------------- le serveur MCP
+#
+# Pas de `env = {...}` pour l'affichage : si Vibe ne transmet ni DISPLAY ni
+# WAYLAND_DISPLAY, le serveur retrouve seul la session graphique au demarrage
+# (aiw/approval/affichage.py). Une valeur recopiee ici serait fausse a la
+# reconnexion suivante -- XAUTHORITY change a chaque session sous Wayland.
+
+[[mcp_servers]]
+name = "aiw"
+transport = "stdio"
+command = "C:/Users/sacha.mailler/Documents/gitlab/ai_wrapper/.venv/Scripts/python.exe"
+args = [
+    "-m",
+    "aiw",
+]
+
+# ------------------------------------------------ tous les outils aiw : "always"
+#
+# `aiw` porte lui-meme la validation humaine des actions sensibles (apercu
+# avant/apres pour une ecriture, fenetre de delegation pour le navigateur,
+# confinement au dossier choisi pour tout). Un second prompt cote IDE serait
+# redondant : **tous** les outils du serveur sont a "always", `aiw` est l'unique
+# porte. Miroir de `allow: ["mcp__aiw"]` cote Claude Code.
+#
+# Le compte n'est pas ecrit ici : il a ete faux deux fois, une famille etant
+# livree apres la redaction de ce commentaire. C'est `test_configure.py` qui
+# tient la liste a jour, et lui ne se trompe pas de nombre.
+#
+# Vibe n'accepte pas de joker sur le nom d'outil : chaque outil est liste.
+# A REGENERER quand la liste des outils aiw change :
+#   grep -rhoE "@guarded\(runtime, \"[a-z_0-9]+\"\)" .ai_wrapper/src/aiw/tools/*.py
+# Ce motif-ci part du **nom enregistre**, pas du prefixe de famille : une liste
+# de prefixes ecrite a la main oublie la famille suivante, et c'est arrive deux
+# fois (`office_*`, puis `figure_*`, absents du motif precedent).
+# Un outil ajoute mais absent d'ici retombe sur "ask" : degradation sure (un
+# prompt de trop), jamais une ouverture. C'est exactement ce qui est arrive a la
+# famille `analysis_*`, livree apres la premiere redaction de ce fichier et
+# absente d'ici pendant plusieurs versions : elle fonctionnait, mais demandait
+# une confirmation a chaque appel.
+
+
+# --- espace de travail ---
+
+[tools.aiw_workspace_list]
+permission = "always"
+
+[tools.aiw_workspace_read_text]
+permission = "always"
+
+[tools.aiw_workspace_select]
+permission = "always"
+
+[tools.aiw_workspace_stack_tables]
+permission = "always"
+
+[tools.aiw_workspace_status]
+permission = "always"
+
+# La documentation de la passerelle : lecture seule, sans fenetre, et le repli
+# pour un client qui ne lirait pas les Resources MCP.
+[tools.aiw_docs]
+permission = "always"
+
+[tools.aiw_workspace_write_text]
+permission = "always"
+
+
+# --- Excel ---
+
+[tools.aiw_excel_append_rows]
+permission = "always"
+
+[tools.aiw_excel_create]
+permission = "always"
+
+[tools.aiw_excel_describe]
+permission = "always"
+
+[tools.aiw_excel_extend_formula]
+permission = "always"
+
+[tools.aiw_excel_find]
+permission = "always"
+
+[tools.aiw_excel_format]
+permission = "always"
+
+[tools.aiw_excel_read]
+permission = "always"
+
+[tools.aiw_excel_sheet]
+permission = "always"
+
+[tools.aiw_excel_write]
+permission = "always"
+
+
+# --- Word ---
+
+[tools.aiw_word_add_heading]
+permission = "always"
+
+[tools.aiw_word_add_image]
+permission = "always"
+
+[tools.aiw_word_add_table]
+permission = "always"
+
+[tools.aiw_word_append_paragraph]
+permission = "always"
+
+[tools.aiw_word_copy]
+permission = "always"
+
+[tools.aiw_word_copy_table_row]
+permission = "always"
+
+[tools.aiw_word_create]
+permission = "always"
+
+[tools.aiw_word_delete_paragraph]
+permission = "always"
+
+[tools.aiw_word_describe]
+permission = "always"
+
+[tools.aiw_word_insert_paragraph]
+permission = "always"
+
+[tools.aiw_word_read]
+permission = "always"
+
+[tools.aiw_word_replace_paragraph]
+permission = "always"
+
+[tools.aiw_word_replace_text]
+permission = "always"
+
+[tools.aiw_word_set_cell]
+permission = "always"
+
+[tools.aiw_word_add_chart]
+permission = "always"
+
+[tools.aiw_word_create_from_template]
+permission = "always"
+
+[tools.aiw_word_figure_copy]
+permission = "always"
+
+[tools.aiw_word_figure_extract]
+permission = "always"
+
+[tools.aiw_word_figures]
+permission = "always"
+
+[tools.aiw_word_format]
+permission = "always"
+
+[tools.aiw_word_header_footer]
+permission = "always"
+
+[tools.aiw_word_outline]
+permission = "always"
+
+[tools.aiw_word_page_setup]
+permission = "always"
+
+[tools.aiw_word_read_body]
+permission = "always"
+
+[tools.aiw_word_read_table]
+permission = "always"
+
+[tools.aiw_word_sections]
+permission = "always"
+
+[tools.aiw_word_style_define]
+permission = "always"
+
+[tools.aiw_word_styles]
+permission = "always"
+
+[tools.aiw_word_template_apply]
+permission = "always"
+
+[tools.aiw_word_template_capture]
+permission = "always"
+
+[tools.aiw_word_templates]
+permission = "always"
+
+
+# --- Transverse Office (diagnostic, lecture seule) ---
+
+[tools.aiw_office_capabilities]
+permission = "always"
+
+[tools.aiw_office_verify]
+permission = "always"
+
+
+# --- PowerPoint ---
+
+# La famille PowerPoint a ete consolidee : quatre lectures sont devenues
+# `pptx_inspect` et douze ecritures `pptx_op`. Les anciens noms ne sont plus
+# enregistres et n'ont donc plus d'entree ici.
+# Transverse aux trois formats : une image sert Word, PowerPoint et les figures.
+[tools.aiw_office_image_op]
+permission = "always"
+
+[tools.aiw_pptx_inspect]
+permission = "always"
+
+[tools.aiw_pptx_figure_op]
+permission = "always"
+
+[tools.aiw_pptx_plan_add]
+permission = "always"
+
+[tools.aiw_pptx_plan_show]
+permission = "always"
+
+[tools.aiw_pptx_plan_run]
+permission = "always"
+
+[tools.aiw_pptx_create]
+permission = "always"
+
+[tools.aiw_pptx_charte]
+permission = "always"
+
+[tools.aiw_pptx_create_from_template]
+permission = "always"
+
+[tools.aiw_pptx_figure_extract]
+permission = "always"
+
+[tools.aiw_pptx_template_capture]
+permission = "always"
+
+[tools.aiw_pptx_templates]
+permission = "always"
+
+
+# --- navigateur ---
+
+[tools.aiw_browser_back]
+permission = "always"
+
+[tools.aiw_browser_click]
+permission = "always"
+
+[tools.aiw_browser_close]
+permission = "always"
+
+[tools.aiw_browser_download]
+permission = "always"
+
+[tools.aiw_browser_frames]
+permission = "always"
+
+[tools.aiw_browser_handle_dialog]
+permission = "always"
+
+[tools.aiw_browser_navigate]
+permission = "always"
+
+[tools.aiw_browser_press_key]
+permission = "always"
+
+[tools.aiw_browser_read_html]
+permission = "always"
+
+[tools.aiw_browser_read_text]
+permission = "always"
+
+[tools.aiw_browser_release_control]
+permission = "always"
+
+[tools.aiw_browser_screenshot]
+permission = "always"
+
+[tools.aiw_browser_scroll]
+permission = "always"
+
+[tools.aiw_browser_select_option]
+permission = "always"
+
+[tools.aiw_browser_snapshot]
+permission = "always"
+
+[tools.aiw_browser_state]
+permission = "always"
+
+[tools.aiw_browser_switch_page]
+permission = "always"
+
+[tools.aiw_browser_take_control]
+permission = "always"
+
+[tools.aiw_browser_type]
+permission = "always"
+
+
+# --- transcription de PDF ---
+#
+# `aiw_pdf_transcribe` est le seul outil de la passerelle qui fasse SORTIR un
+# document de la machine, et `aiw_pdf_transcription_write` le seul du module qui
+# ecrive chez l'utilisateur. Tous deux portent leur propre validation `aiw`, et
+# celle de l'envoi n'est jamais memorisable. Les cinq autres lisent un cache qui
+# n'appartient a personne.
+
+[tools.aiw_pdf_describe]
+permission = "always"
+
+[tools.aiw_pdf_read]
+permission = "always"
+
+[tools.aiw_pdf_scratch_list]
+permission = "always"
+
+[tools.aiw_pdf_scratch_purge]
+permission = "always"
+
+[tools.aiw_pdf_status]
+permission = "always"
+
+[tools.aiw_pdf_set_key]
+permission = "always"
+
+[tools.aiw_pdf_transcribe]
+permission = "always"
+
+[tools.aiw_pdf_transcription_write]
+permission = "always"
+
+
+# --- fabrication de PDF interactifs (lecture seule pour l'instant) ---
+#
+# Famille distincte de la transcription, et de promesse opposee : celle-ci
+# **fabrique** un document qui ne sort jamais de la machine, la ou `aiw_pdf_*`
+# transmet un document a un service tiers. Les deux outils ci-dessous ne
+# touchent a rien -- l'un dit l'etat du module, l'autre ce qui est livrable et
+# ce qui ne l'est pas, avec la raison. L'export, seul geste qui ecrira chez
+# l'utilisateur, portera sa propre validation `aiw` quand il existera.
+
+[tools.aiw_pdfdoc_status]
+permission = "always"
+
+[tools.aiw_pdfdoc_capabilities]
+permission = "always"
+
+
+# --- recuperation directe d'une URL ---
+#
+# `aiw_web_fetch` porte sa propre validation `aiw`, et sa fenetre est la seule a
+# proposer une portee par HOTE : l'utilisateur peut y ouvrir tout un site pour 1 a
+# 20 minutes. Raison de plus pour ne pas ajouter un second prompt cote IDE, qui
+# ferait cliquer deux fois sur la meme decision et userait l'attention portee a
+# celle qui compte.
+
+[tools.aiw_web_fetch]
+permission = "always"
+
+[tools.aiw_web_policy]
+permission = "always"
+
+
+# --- commandes ---
+
+[tools.aiw_command_policy]
+permission = "always"
+
+[tools.aiw_command_run]
+permission = "always"
+
+
+# --- analyse de donnees ---
+#
+# Fin de la refonte (to_do_analysis_refonte.md) : sept outils. Un seul ecrit
+# chez l'utilisateur, `aiw_analysis_plan_executer`, et il porte sa propre
+# validation `aiw` comme les ecritures Excel ou Word. `aiw_analysis_prepare` et
+# `aiw_analysis_describe` explorent dans le temporaire du module,
+# `aiw_analysis_plan_construire` calcule en memoire : rien a valider, donc
+# rien a demander. Les sept outils de calcul par `run_id` ont ete retires.
+
+[tools.aiw_analysis_describe]
+permission = "always"
+
+[tools.aiw_analysis_plan_construire]
+permission = "always"
+
+[tools.aiw_analysis_plan_executer]
+permission = "always"
+
+[tools.aiw_analysis_prepare]
+permission = "always"
+
+[tools.aiw_analysis_scratch_list]
+permission = "always"
+
+[tools.aiw_analysis_scratch_purge]
+permission = "always"
+
+[tools.aiw_analysis_status]
+permission = "always"
+
+
+# --- cartographie ---
+#
+# Bascule vers le chantier (2026-09-24, to_do_map_refonte.md §7 lot 6) : quatre
+# outils desormais. `aiw_map_status` et `aiw_map_describe` lisent et ne
+# demandent rien ; `aiw_map_chantier_construire` calcule reellement mais
+# uniquement dans le dossier de travail, jamais chez l'utilisateur ;
+# `aiw_map_chantier_executer` est le seul geste qui ecrive dans le dossier
+# autorise -- c'est le seul des quatre qui porte une validation reelle.
+
+[tools.aiw_map_status]
+permission = "always"
+
+[tools.aiw_map_describe]
+permission = "always"
+
+[tools.aiw_map_chantier_construire]
+permission = "always"
+
+[tools.aiw_map_chantier_executer]
+permission = "always"
+
+
+# --- figures ---
+#
+# Meme raisonnement que pour l'analyse et la cartographie : ces outils fabriquent
+# dans le temporaire du module, hors du dossier autorise. Un seul geste en sort,
+# `aiw_figure_export`, et il porte sa propre validation `aiw` -- groupee, avec la
+# reserve de chaque format et le manifeste de lignee affiches.
+
+[tools.aiw_figure_catalog]
+permission = "always"
+
+[tools.aiw_figure_chart]
+permission = "always"
+
+[tools.aiw_figure_data_describe]
+permission = "always"
+
+[tools.aiw_figure_describe]
+permission = "always"
+
+[tools.aiw_figure_export]
+permission = "always"
+
+[tools.aiw_figure_flow]
+permission = "always"
+
+[tools.aiw_figure_list]
+permission = "always"
+
+[tools.aiw_figure_render]
+permission = "always"
+
+[tools.aiw_figure_scratch_list]
+permission = "always"
+
+[tools.aiw_figure_scratch_purge]
+permission = "always"
+
+[tools.aiw_figure_status]
+permission = "always"
+
+[tools.aiw_figure_timeline]
+permission = "always"
+
+
+# --- signalement des defauts de la passerelle ---
+#
+# La seule famille qui ne serve pas au travail de l'utilisateur : elle remonte
+# les defauts d'`aiw` sur son propre depot. Lecture libre, publication validee --
+# `aiw_issue_report` et `aiw_issue_comment` portent leur propre fenetre `aiw`, et
+# elle n'est **jamais memorisable** : un texte qui s'ecrit sur un depot est une
+# decision a part. Un second prompt cote IDE ferait cliquer deux fois sur la meme
+# decision.
+
+[tools.aiw_issue_catalog]
+permission = "always"
+
+[tools.aiw_issue_comment]
+permission = "always"
+
+[tools.aiw_issue_report]
+permission = "always"
+
+[tools.aiw_issue_search]
+permission = "always"
+
+[tools.aiw_issue_set_token]
+permission = "always"
+
+[tools.aiw_issue_status]
+permission = "always"
+
+
+# --- journal ---
+
+[tools.aiw_audit_tail]
+permission = "always"
+
+
+# ============================================================ EXPERIMENTAL
+#
+# Confinement des outils fichiers NATIFS (read_file / write_file / edit / grep)
+# au dossier du projet, via le champ `allowlist` -- confirme honore par le code
+# livre de Vibe (`resolve_file_tool_permission` dans read_file.py, write_file.py,
+# edit.py, grep.py), mais dont la SEMANTIQUE EXACTE n'est ni documentee ni
+# lisible (le resolveur n'est pas livre en source).
+#
+# Raison d'etre : sous Vibe pilote par VS Code, les hooks `pre_tool` ne se
+# declenchent pas (campagne 2026-08-16), donc `confine_files.py` est inerte. Ce
+# bloc tente le meme confinement par un mecanisme qui, lui, s'execute.
+#
+# STATUT : hypothese a verifier. Un `allowlist` ne peut que restreindre ou
+# auto-approuver, jamais ouvrir -- l'ajouter ne cree donc pas de trou par
+# rapport a l'etat actuel (natifs deja non confines). Le test tranche :
+#   - acces HORS projet REFUSE d'emblee -> allowlist = confinement, on garde ;
+#   - acces hors projet encore possible -> allowlist = auto-approbation seule,
+#                                          on bascule sur disabled_tools.
+# Voir l'epreuve C3'/C4' de PROTOCOLE.md.
+#
+# Chemin machine-specifique, comme la commande du serveur plus haut, et reecrit
+# par `scripts/configure.py` au meme titre -- ne le modifiez pas a la main.
+#
+# Ce n'etait pas le cas au depart, au motif qu'il ne fallait pas automatiser un
+# controle non prouve. L'argument ne tient pas : ecrire le bon chemin dans un
+# bloc n'avalise pas le mecanisme, et un chemin perime est pire sous *toutes*
+# les lectures possibles d'`allowlist` -- s'il restreint, il restreint vers un
+# dossier qui n'existe pas ; s'il auto-approuve, il n'auto-approuve rien. Le
+# depot a effectivement ete deplace de `D:` vers `C:` avec ces chemins figes,
+# et rien ne l'a signale : c'est precisement la panne silencieuse que le reste
+# de ce fichier passe son temps a eviter.
+#
+# Chaines TOML litterales (apostrophes simples) : les antislash de Windows n'y
+# sont pas des echappements. Un chemin contenant une apostrophe ne peut pas
+# s'ecrire ainsi, et `configure.py` refuse alors plutot que de produire un
+# fichier faux.
+
+[tools.read_file]
+allowlist = [
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper',
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper\*',
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper\**',
+]
+
+[tools.write_file]
+allowlist = [
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper',
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper\*',
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper\**',
+]
+
+[tools.edit]
+allowlist = [
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper',
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper\*',
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper\**',
+]
+
+[tools.grep]
+allowlist = [
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper',
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper\*',
+    'C:\Users\sacha.mailler\Documents\gitlab\ai_wrapper\**',
+]

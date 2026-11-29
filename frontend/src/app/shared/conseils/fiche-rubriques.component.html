@@ -1,0 +1,60 @@
+<!-- Le bloc HTML pré-assemblé (ConseilFiche.bloc) n'est JAMAIS injecté ici :
+     tout ce qui suit est du texte rendu par ce gabarit. -->
+<p *ngIf="!fiche" class="ui-state ui-state--empty">Aucune fiche choisie.</p>
+
+<div *ngIf="fiche" class="fiche-conseil">
+
+  <h3>
+    <span class="fiche-conseil__numero">Fiche {{ fiche.numero }}</span>
+    <span *ngIf="lecture.titre"> — {{ valeur(lecture.titre) }}</span>
+  </h3>
+  <p *ngIf="lecture.titre" class="fiche-conseil__provenance">
+    intitulé lu dans la rubrique « {{ libelle(lecture.titre) }} »
+  </p>
+  <p *ngIf="!lecture.titre" class="fiche-conseil__provenance">
+    aucune rubrique de cette fiche ne porte de valeur : la source ne donne pas
+    d'intitulé, et aucun n'est inventé ici.
+  </p>
+
+  <p *ngIf="lecture.thematique" class="thematique">
+    {{ valeur(lecture.thematique) }}
+    <span class="fiche-conseil__provenance">— rubrique « {{ libelle(lecture.thematique) }} »</span>
+  </p>
+
+  <p *ngIf="lecture.description" class="description">
+    {{ valeur(lecture.description) }}
+    <span class="fiche-conseil__provenance">— rubrique « {{ libelle(lecture.description) }} »</span>
+  </p>
+
+  <ul *ngIf="lecture.autres.length > 0">
+    <li *ngFor="let rubrique of lecture.autres">
+      <strong>{{ libelle(rubrique) }} :</strong> {{ valeur(rubrique) }}
+    </li>
+  </ul>
+
+  <p class="fiche-conseil__comptes">
+    <span class="ui-badge">{{ lecture.renseignees }} / {{ lecture.total }} remplies</span>
+    <span *ngIf="lecture.manquantes > 0" class="fiche-conseil__manquantes">
+      {{ lecture.manquantes }} rubrique(s) sans valeur : elles sont omises, jamais complétées.
+    </span>
+    <span *ngIf="lecture.total === 0" class="fiche-conseil__manquantes">
+      Cette fiche ne porte aucune rubrique.
+    </span>
+  </p>
+
+  <p *ngIf="!fiche.au_catalogue" class="ui-notice ui-notice--warn">
+    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+    <span>
+      Fiche hors catalogue : une règle d'affichage cite le numéro
+      {{ fiche.numero }}, mais la table des fiches ne contient pas ce numéro.
+      Aucune rubrique ne peut donc être lue, et la règle ne peut rien afficher.
+    </span>
+  </p>
+
+  <p *ngIf="fiche.bloc" class="fiche-conseil__bloc">
+    Cette fiche porte aussi un bloc HTML pré-assemblé dans le classeur
+    ({{ fiche.bloc.length }} caractères). Il est gardé pour compatibilité et
+    n'est pas rendu : l'affichage se fait depuis les rubriques ci-dessus.
+  </p>
+
+</div>

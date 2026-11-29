@@ -1,0 +1,70 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ensure-node-modules",
+      "type": "shell",
+      "command": "if [ ! -d node_modules ]; then echo 'Installing root node_modules...' && bun i; else echo 'root node_modules OK'; fi && if [ -d frontend ] && [ ! -d frontend/node_modules ]; then echo 'Installing frontend node_modules...' && cd frontend && bun i; else echo 'frontend node_modules OK'; fi",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "focus": false,
+        "panel": "shared",
+        "clear": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "stop-frontend",
+      "type": "npm",
+      "script": "docker:stop-frontend",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "silent",
+        "focus": false,
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": {
+        "pattern": {
+          "regexp": ".*",
+          "file": 1,
+          "location": 2,
+          "message": 3
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "."
+        }
+      }
+    },
+    {
+      "label": "stop-backend",
+      "type": "npm",
+      "script": "docker:stop-backend",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "silent",
+        "focus": false,
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": {
+        "pattern": {
+          "regexp": ".*",
+          "file": 1,
+          "location": 2,
+          "message": 3
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "."
+        }
+      }
+    }
+  ]
+}

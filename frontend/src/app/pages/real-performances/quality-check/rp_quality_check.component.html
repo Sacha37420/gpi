@@ -1,0 +1,127 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-1">Contrôle qualité des données</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    Analyse la complétude et la cohérence des relevés capteurs sur une période définie.
+    Les résultats sont enregistrés par année, compteur et type de vérification.
+  </p>
+
+  <app-group-kind-selector
+      [disableWithPot]="true"
+      (selectionReady)="onSelectionReady($event)"
+      (groupChanged)="onGroupChanged($event)"
+      (kindChanged)="onKindChanged($event)"
+      (filtersChanged)="onFiltersChanged()">
+  </app-group-kind-selector>
+
+  <div *ngIf="!groupId" class="p-message p-message-warn mb-4">
+    Aucun groupe sélectionné.
+  </div>
+
+  <!-- Panneau de lancement -->
+  <div class="card mb-4">
+    <h3 class="font-semibold mb-3">Période d'analyse</h3>
+    <div class="flex gap-4 items-end flex-wrap">
+      <div>
+        <label class="block text-sm mb-1">Du</label>
+        <input type="date" [(ngModel)]="dtFrom" class="p-inputtext" [disabled]="isRunning" />
+      </div>
+      <div>
+        <label class="block text-sm mb-1">Au</label>
+        <input type="date" [(ngModel)]="dtTo" class="p-inputtext" [disabled]="isRunning" />
+      </div>
+      <button
+        type="button"
+        (click)="runCheck()"
+        [disabled]="isRunning || !groupId || !dtFrom || !dtTo"
+        [attr.aria-busy]="isRunning"
+        class="ui-btn ui-btn--primary">
+        Lancer le contrôle qualité
+      </button>
+    </div>
+
+    <div *ngIf="runError" class="mt-2 text-red-500 text-sm">{{ runError }}</div>
+
+    <div *ngIf="runSummary" class="mt-3 p-3 bg-green-50 border border-green-200 rounded text-sm text-green-700">
+      Analyse terminée — {{ runSummary.meters_analyzed }} compteur(s),
+      {{ runSummary.years_analyzed.length }} année(s) ({{ runSummary.years_analyzed.join(', ') }}),
+      {{ runSummary.checks_stored }} vérification(s) enregistrée(s).
+    </div>
+  </div>
+
+  <!-- Filtre année -->
+  <div *ngIf="availableYears.length > 0" class="mb-3 flex items-center gap-3 text-sm">
+    <span class="font-medium">Filtrer par année :</span>
+    <div class="ui-segmented">
+      <button type="button" (click)="filterYear = null; loadResults()"
+              [attr.aria-pressed]="filterYear === null"
+              class="ui-btn ui-btn--secondary ui-btn--sm">Toutes</button>
+      <button type="button" *ngFor="let y of availableYears"
+              (click)="filterYear = y; loadResults()"
+              [attr.aria-pressed]="filterYear === y"
+              class="ui-btn ui-btn--secondary ui-btn--sm">{{ y }}</button>
+    </div>
+  </div>
+
+  <!-- Résultats -->
+  <div *ngIf="isLoadingResults" class="text-gray-400 text-sm">Chargement des résultats...</div>
+  <div *ngIf="loadError" class="text-red-500 text-sm">{{ loadError }}</div>
+
+  <div *ngIf="!isLoadingResults && meterGroups.length === 0 && groupId" class="text-gray-400 text-sm">
+    Aucun résultat. Lancez d'abord un contrôle qualité.
+  </div>
+
+  <div *ngFor="let group of meterGroups" class="card mb-3 overflow-auto">
+    <!-- En-tête compteur -->
+    <div class="flex items-baseline gap-2 mb-2 flex-wrap">
+      <span class="font-semibold">{{ meterTypeLabel[group.meter_type] || group.meter_type }}</span>
+      <span class="text-sm text-gray-500">{{ group.location }}</span>
+      <span class="text-xs text-gray-400 capitalize">({{ group.level }})</span>
+      <span *ngIf="group.meter_ref"
+            class="text-xs font-mono bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">
+        {{ group.meter_ref }}
+      </span>
+      <span class="text-xs text-gray-300 ml-auto">id {{ group.meter_id }}</span>
+    </div>
+
+    <table class="w-full text-sm border-collapse">
+      <thead>
+        <tr class="bg-gray-50">
+          <th class="p-2 text-left border-b">Vérification</th>
+          <th *ngFor="let y of displayedYears" class="p-2 text-center border-b w-32">{{ y }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let checkName of checkKeys">
+          <tr *ngIf="isCheckRelevant(group.meter_type, checkName)" class="border-b hover:bg-gray-50">
+            <td class="p-2">{{ checkLabels[checkName] }}</td>
+            <td *ngFor="let y of displayedYears" class="p-2 text-center align-top">
+              <ng-container *ngIf="group.byYear[y] as checks; else noData">
+                <ng-container *ngIf="getCheck(checks, checkName) as res; else noResult">
+                  <span [ngClass]="checkClass(res)" class="font-bold text-base select-none">
+                    {{ checkIcon(res) }}
+                  </span>
+                  <!-- Valeur numérique -->
+                  <div *ngIf="res.value !== null && res.value !== undefined"
+                       class="text-xs text-gray-500 mt-0.5">
+                    {{ res.value | number:'1.1-2' }}
+                  </div>
+                  <!-- Message détaillé -->
+                  <div class="text-xs text-gray-400 mt-0.5 leading-tight max-w-28 break-words">
+                    {{ res.message }}
+                  </div>
+                </ng-container>
+                <ng-template #noResult>
+                  <span class="text-gray-300">–</span>
+                </ng-template>
+              </ng-container>
+              <ng-template #noData>
+                <span class="text-gray-300">–</span>
+              </ng-template>
+            </td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+
+</div>

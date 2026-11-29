@@ -1,0 +1,552 @@
+<div class="ui-page ui-page--wide">
+
+  <header class="ui-page__header">
+    <div class="ui-page__heading">
+      <h1 class="ui-page__title">Règle d'affichage d'un conseil</h1>
+      <p class="ui-page__subtitle">
+        Une règle est un tableau de lignes, jamais une expression. Le serveur
+        compile, juge, et écrit : rien n'est fabriqué dans le navigateur.
+      </p>
+    </div>
+
+    <div class="ui-page__meta">
+      <app-group-kind-selector
+          [showBatCount]="false"
+          [showPotMode]="false"
+          [showFilters]="false"
+          [showAdvancedFilters]="false"
+          [showExport]="false"
+          (selectionReady)="onSelectionPrete($event)"
+          (groupChanged)="onGroupChanged($event)"
+          (kindChanged)="onKindChanged($event)">
+      </app-group-kind-selector>
+    </div>
+  </header>
+
+  <div *ngIf="inventaireError" class="ui-notice ui-notice--danger" role="alert">
+    <i class="pi pi-times-circle" aria-hidden="true"></i>
+    <span>{{ inventaireError }}</span>
+  </div>
+
+  <div *ngIf="champsError" class="ui-notice ui-notice--danger" role="alert">
+    <i class="pi pi-times-circle" aria-hidden="true"></i>
+    <span>{{ champsError }}</span>
+  </div>
+
+  <div *ngFor="let avertissement of (inventaire?.avertissements || [])"
+       class="ui-notice ui-notice--warn">
+    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+    <span>{{ avertissement }}</span>
+  </div>
+
+  <div class="regles-layout">
+
+    <!-- ================================================================ -->
+    <!-- La liste des fiches                                              -->
+    <!-- ================================================================ -->
+    <section class="ui-section">
+      <div class="ui-section__header">
+        <h2 class="ui-section__title">Fiches</h2>
+        <p *ngIf="enTete" class="ui-section__subtitle">{{ enTete }}</p>
+      </div>
+
+      <div *ngIf="inventaire && inventaire.colonnes_de_conseil.length > 1"
+           class="ui-segmented" role="group" aria-label="Colonne de conseil">
+        <button *ngFor="let candidate of inventaire.colonnes_de_conseil"
+                type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                [attr.aria-pressed]="colonne === candidate"
+                (click)="choisirColonne(candidate)">
+          {{ candidate.name }}
+        </button>
+      </div>
+
+      <fieldset class="regles-filtres">
+        <legend class="regles-filtres__legende">Filtres</legend>
+        <label class="regles-filtres__choix">
+          <input type="checkbox" [checked]="filtresFiches.sansRegle"
+                 (change)="basculerFiltre('sansRegle', $event)" />
+          sans règle
+        </label>
+        <label class="regles-filtres__choix">
+          <input type="checkbox" [checked]="filtresFiches.toujoursVraie"
+                 (change)="basculerFiltre('toujoursVraie', $event)" />
+          toujours vraie
+        </label>
+        <label class="regles-filtres__choix">
+          <input type="checkbox" [checked]="filtresFiches.rubriquesManquantes"
+                 (change)="basculerFiltre('rubriquesManquantes', $event)" />
+          rubriques manquantes
+        </label>
+      </fieldset>
+
+      <div *ngIf="isLoadingInventaire" class="ui-state" aria-live="polite">
+        <div class="ui-spinner" aria-hidden="true"></div>
+        <span>Chargement des fiches…</span>
+      </div>
+
+      <p *ngIf="!isLoadingInventaire && (groupId === -1 || kindId === -1)"
+         class="ui-state ui-state--empty">
+        Choisir un parc et une méthode de calcul.
+      </p>
+
+      <p *ngIf="!isLoadingInventaire && inventaire && !colonne"
+         class="ui-state ui-state--empty">
+        Cette méthode de calcul ne porte aucune colonne de conseil.
+      </p>
+
+      <p *ngIf="!isLoadingInventaire && colonne && fichesAffichees.length === 0"
+         class="ui-state ui-state--empty">
+        Aucune fiche ne répond à ces filtres.
+      </p>
+
+      <ul *ngIf="fichesAffichees.length > 0" class="regles-fiches">
+        <li *ngFor="let listee of fichesAffichees">
+          <button type="button"
+                  class="ui-btn ui-btn--tertiary ui-btn--sm ui-btn--wrap ui-btn--block"
+                  [attr.aria-pressed]="ficheChoisie === listee.fiche"
+                  (click)="choisirFiche(listee)">
+            <span class="regles-fiches__numero">{{ listee.fiche.numero }}</span>
+            <span *ngIf="listee.titre">{{ listee.titre }}</span>
+            <span *ngIf="!listee.titre">aucun intitulé lisible</span>
+          </button>
+          <p class="regles-fiches__meta">
+            <span [ngClass]="tonVerdict(listee.fiche)">{{ motVerdict(listee.fiche) }}</span>
+            <span *ngIf="!listee.fiche.a_une_regle" class="ui-badge">
+              <i class="pi pi-minus-circle" aria-hidden="true"></i>
+              sans règle
+            </span>
+            <span *ngIf="rubriquesManquantes(listee.fiche) > 0" class="ui-badge">
+              {{ rubriquesManquantes(listee.fiche) }} rubrique(s) manquante(s)
+            </span>
+          </p>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- La fiche choisie : ses rubriques, puis sa règle                  -->
+    <!-- ================================================================ -->
+    <div class="regles-layout__droite">
+
+      <section class="ui-section">
+        <div class="ui-section__header">
+          <h2 class="ui-section__title">Rubriques</h2>
+          <p class="ui-section__subtitle">
+            Catalogue du classeur, en lecture seule : cet écran n'écrit pas les
+            rubriques, seulement la règle d'affichage.
+          </p>
+        </div>
+        <app-fiche-rubriques [fiche]="ficheChoisie"></app-fiche-rubriques>
+      </section>
+
+      <section class="ui-section">
+        <div class="ui-section__header">
+          <h2 class="ui-section__title">Règle d'affichage</h2>
+          <p *ngIf="ficheChoisie && ficheChoisie.cellule" class="ui-section__subtitle">
+            Écrite en
+            <span class="regles-mono">{{ ficheChoisie.cellule }}</span>
+            dans le classeur.
+          </p>
+        </div>
+
+        <p *ngIf="!ficheChoisie" class="ui-state ui-state--empty">
+          Choisir une fiche dans la liste.
+        </p>
+
+        <ng-container *ngIf="ficheChoisie">
+
+          <!-- Les trois règles, telles que le serveur les écrit -->
+          <div *ngIf="regles.length > 0" class="ui-notice ui-notice--info">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            <ul class="regles-rappel">
+              <li *ngFor="let phrase of regles">{{ phrase }}</li>
+            </ul>
+          </div>
+
+          <div *ngIf="isLoadingChamps || isLoadingRegle" class="ui-state" aria-live="polite">
+            <div class="ui-spinner" aria-hidden="true"></div>
+            <span>Chargement de la règle et des champs citables…</span>
+          </div>
+
+          <div *ngIf="regleError" class="ui-notice ui-notice--danger" role="alert">
+            <i class="pi pi-times-circle" aria-hidden="true"></i>
+            <span>{{ regleError }}</span>
+          </div>
+
+          <!-- Une règle qu'on ne sait pas relire ne se réécrit pas ici -->
+          <div *ngIf="lectureSeule" class="ui-notice ui-notice--warn">
+            <i class="pi pi-lock" aria-hidden="true"></i>
+            <span>
+              <strong>Lecture seule.</strong>
+              <span *ngIf="lue && lue.raison">{{ lue.raison }}</span>
+              <span *ngIf="!lue || !lue.raison">
+                Cette règle n'entre pas dans le vocabulaire de l'écran.
+              </span>
+              Elle se lit, elle ne se réécrit pas ici : la corriger passe par le
+              classeur.
+            </span>
+          </div>
+
+          <p *ngIf="lue && lue.verdict" class="regles-phrase">
+            <span>Verdict de la règle en place :</span>
+            <strong>{{ motVerdictCode(lue.verdict) }}</strong>
+            <span *ngIf="lue.verdict_raison">— {{ lue.verdict_raison }}</span>
+          </p>
+
+          <p *ngIf="!ficheChoisie.cellule" class="ui-notice ui-notice--warn">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            <span>
+              Cette fiche n'a <strong>pas de colonne de condition</strong> dans la
+              méthode. Une règle peut être écrite et vérifiée ici, mais pas
+              publiée : l'ajouter demanderait un terme de plus dans la
+              concaténation de l'indicateur, donc un changement de structure —
+              et la structure reste dans le classeur.
+            </span>
+          </p>
+
+          <!-- Le mode : deux choix, pas plus -->
+          <div class="ui-segmented" role="group" aria-label="Mode de la règle">
+            <button *ngFor="let m of modes" type="button"
+                    class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--wrap"
+                    [disabled]="lectureSeule"
+                    [attr.aria-pressed]="mode === m.code"
+                    (click)="choisirMode(m.code)">
+              {{ m.libelle }}
+            </button>
+          </div>
+
+          <p *ngIf="modes.length === 0 && !isLoadingChamps" class="regles-raison">
+            Les modes n'ont pas été reçus du serveur : la règle ne peut pas être
+            composée.
+          </p>
+
+          <!-- Le tableau de lignes -->
+          <p *ngIf="lignes.length === 0 && !lectureSeule" class="ui-state ui-state--empty">
+            Cette règle n'a aucune ligne. Une fiche sans règle est parfois
+            voulue — elle se laisse alors sans règle, pas avec une règle vide.
+          </p>
+
+          <table *ngIf="lignes.length > 0" class="regles-table">
+            <caption class="ui-sr-only">
+              Les lignes de la règle : un champ, un opérateur, une valeur.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Champ</th>
+                <th scope="col">Opérateur</th>
+                <th scope="col">Valeur</th>
+                <th scope="col"><span class="ui-sr-only">Retirer la ligne</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let ligne of lignes; let i = index"
+                  [class.regles-table__ligne--fautive]="aUnRefus(i)">
+
+                <td>
+                  <select class="regles-select"
+                          [attr.aria-label]="'Champ de la ligne ' + (i + 1)"
+                          [disabled]="lectureSeule"
+                          (change)="setChamp(i, $event)">
+                    <option *ngFor="let champ of champs" [value]="champ.ref"
+                            [selected]="ligne.champ_ref === champ.ref || ligne.champ_ref === champ.input_ref">
+                      {{ champ.nom || champ.ref }}
+                    </option>
+                  </select>
+
+                  <p class="regles-table__meta">
+                    <span *ngIf="estConsolide(ligne)" class="ui-badge ui-badge--info">
+                      <i class="pi pi-sync" aria-hidden="true"></i>
+                      valeur consolidée
+                    </span>
+                    <span *ngIf="estConsolide(ligne)" class="regles-table__note">
+                      la saisie brute n'est pas lue : c'est la valeur consolidée
+                      qui est comparée
+                    </span>
+                    <span *ngIf="repliDe(ligne)" class="regles-table__note">
+                      repli de la méthode : « {{ repliDe(ligne) }} » — une saisie
+                      vide déclenche donc cette valeur
+                    </span>
+                    <span *ngIf="champInconnu(ligne)" class="regles-table__note">
+                      champ inconnu dans cette méthode :
+                      <span class="regles-mono">{{ ligne.champ_ref }}</span>
+                    </span>
+                  </p>
+                </td>
+
+                <td>
+                  <select class="regles-select"
+                          [attr.aria-label]="'Opérateur de la ligne ' + (i + 1)"
+                          [disabled]="lectureSeule"
+                          (change)="setOperateur(i, $event)">
+                    <option *ngFor="let op of operateurs" [value]="op.code"
+                            [selected]="ligne.operateur === op.code">
+                      {{ op.libelle }}
+                    </option>
+                  </select>
+                </td>
+
+                <td>
+                  <!-- La valeur se choisit dans une liste, jamais en champ
+                       libre : un libellé approchant ne lèverait jamais la
+                       condition, et rien ne le dirait. -->
+                  <select *ngIf="!domaineInconnu(ligne)" class="regles-select"
+                          [attr.aria-label]="'Valeur de la ligne ' + (i + 1)"
+                          [disabled]="lectureSeule"
+                          (change)="setValeur(i, $event)">
+                    <option value="" [selected]="ligne.valeur === ''">
+                      — choisir une valeur —
+                    </option>
+                    <option *ngFor="let valeur of domaineDe(ligne)" [value]="valeur"
+                            [selected]="ligne.valeur === valeur">
+                      {{ libelleValeur(champDe(ligne), valeur) }}
+                    </option>
+                  </select>
+
+                  <input *ngIf="domaineInconnu(ligne)" type="text" class="regles-input"
+                         [attr.aria-label]="'Valeur de la ligne ' + (i + 1)"
+                         [value]="ligne.valeur"
+                         [disabled]="lectureSeule"
+                         (change)="setValeur(i, $event)" />
+
+                  <p class="regles-table__meta">
+                    <span *ngIf="domaineInconnu(ligne)" class="regles-table__alerte">
+                      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                      Domaine non déclaré : la valeur doit être tapée, et le
+                      serveur ne pourra pas la vérifier — ni démontrer que la
+                      règle n'est pas vraie partout.
+                    </span>
+                    <span *ngIf="phraseReecriture(ligne)" class="regles-table__alerte">
+                      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                      {{ phraseReecriture(ligne) }}
+                    </span>
+                    <span *ngIf="aUnRefus(i)" class="regles-table__alerte">
+                      <i class="pi pi-times-circle" aria-hidden="true"></i>
+                      Cette ligne est en cause dans un refus ci-dessous.
+                    </span>
+                  </p>
+                </td>
+
+                <td class="regles-table__action">
+                  <button type="button" class="ui-btn ui-btn--icon ui-btn--danger"
+                          [disabled]="lectureSeule"
+                          [attr.aria-label]="'Retirer la ligne ' + (i + 1)"
+                          (click)="supprimerLigne(i)">
+                    <i class="pi pi-trash" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="ui-actions ui-actions--start">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    [disabled]="lectureSeule || champs.length === 0"
+                    (click)="ajouterLigne()">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              ajouter une ligne
+            </button>
+            <span *ngIf="champs.length === 0 && !isLoadingChamps" class="regles-raison">
+              Aucun champ citable n'a été reçu pour cette méthode.
+            </span>
+          </div>
+
+          <!-- Le motif, avant tout -->
+          <div class="regles-motif">
+            <label class="regles-label" for="regles-motif">Motif de la modification</label>
+            <textarea id="regles-motif" class="regles-textarea" rows="2"
+                      [disabled]="lectureSeule"
+                      [(ngModel)]="motif"
+                      placeholder="Pourquoi cette règle change"></textarea>
+            <p class="regles-raison">
+              Obligatoire : une modification sans motif ne se relit pas six mois
+              plus tard, et ne s'annule pas en connaissance de cause.
+            </p>
+          </div>
+
+          <!-- Les trois gestes -->
+          <div class="ui-actions">
+            <button type="button" class="ui-btn ui-btn--secondary" [disabled]="true">
+              Évaluer sur le groupe
+            </button>
+            <span class="regles-raison">
+              « Évaluer sur le groupe » n'est pas implémenté : cela demande un
+              recalcul du parc entier. Aucun compte de bâtiments n'est affiché
+              ici plutôt qu'un chiffre inventé.
+            </span>
+            <span class="ui-actions__spacer"></span>
+            <button type="button" class="ui-btn ui-btn--secondary"
+                    [disabled]="lectureSeule || isCompiling"
+                    [attr.aria-busy]="isCompiling"
+                    (click)="verifier()">
+              Vérifier
+            </button>
+            <button type="button" class="ui-btn ui-btn--primary"
+                    [disabled]="!peutPublier"
+                    [attr.aria-busy]="isPublishing"
+                    (click)="publier()">
+              Publier
+            </button>
+          </div>
+
+          <p *ngIf="raisonNonPubliable" class="regles-raison">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            {{ raisonNonPubliable }}
+          </p>
+
+          <div *ngIf="compilError" class="ui-notice ui-notice--danger" role="alert">
+            <i class="pi pi-times-circle" aria-hidden="true"></i>
+            <span>{{ compilError }}</span>
+          </div>
+
+          <div *ngIf="publishError" class="ui-notice ui-notice--danger" role="alert">
+            <i class="pi pi-times-circle" aria-hidden="true"></i>
+            <span>{{ publishError }}</span>
+          </div>
+
+          <!-- ========================================================== -->
+          <!-- Ce que la vérification a rendu                             -->
+          <!-- ========================================================== -->
+          <ng-container *ngIf="compilee">
+
+            <div *ngFor="let refus of compilee.refus" class="ui-notice ui-notice--danger"
+                 role="alert">
+              <i class="pi pi-times-circle" aria-hidden="true"></i>
+              <span>
+                <strong>{{ refus.titre }}</strong>
+                <span *ngIf="refus.ligne !== undefined"> (ligne {{ refus.ligne + 1 }})</span><br />
+                {{ refus.consequence }}<br />
+                <em>{{ refus.geste }}</em>
+              </span>
+            </div>
+
+            <div *ngFor="let avertissement of compilee.avertissements"
+                 class="ui-notice ui-notice--warn">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              <span>
+                <strong>{{ avertissement.titre }}</strong>
+                <span *ngIf="avertissement.ligne !== undefined"> (ligne {{ avertissement.ligne + 1 }})</span><br />
+                {{ avertissement.consequence }}<br />
+                <em>{{ avertissement.geste }}</em>
+              </span>
+            </div>
+
+            <p *ngIf="compilee.verdict" class="regles-phrase">
+              <span [ngClass]="tonVerdictCompile()">{{ motVerdictCompile() }}</span>
+              <span *ngIf="compilee.mode_libelle" class="regles-table__note">
+                {{ compilee.mode_libelle }}<span *ngIf="compilee.seuil !== null">, seuil {{ compilee.seuil }}</span>
+              </span>
+            </p>
+
+            <p *ngIf="compilee.raison" class="regles-phrase">{{ compilee.raison }}</p>
+
+            <p *ngIf="compilee.verdict && !compilee.exact" class="regles-raison">
+              Ce verdict n'est pas démontré : le domaine d'au moins un champ
+              n'est pas déclaré.
+            </p>
+
+            <!-- L'exemple qui enseigne la règle : la formule produite -->
+            <details *ngIf="compilee.formule_excel || compilee.formule_condition_excel"
+                     class="regles-formule">
+              <summary>Formule produite (lecture seule)</summary>
+              <p *ngIf="compilee.formule_excel" class="regles-formule__code">
+                {{ compilee.formule_excel }}
+              </p>
+              <p *ngIf="!compilee.formule_excel && compilee.formule_condition_excel"
+                 class="regles-formule__code">
+                {{ compilee.formule_condition_excel }}
+              </p>
+              <p class="regles-raison">
+                C'est le serveur qui l'a produite, et elle n'est pas modifiable
+                ici : « n'est pas » s'écrit en inversant les branches d'un SI, et
+                jamais avec NON, absent du compilateur SQL.
+              </p>
+            </details>
+
+            <details *ngIf="compilee.formule_numeros_excel" class="regles-formule">
+              <summary>La même règle dans la convention sans HTML</summary>
+              <p class="regles-formule__code">{{ compilee.formule_numeros_excel }}</p>
+              <p class="regles-raison">
+                Même règle, écrite dans la convention « numéros » : la colonne
+                transporte le numéro de la fiche au lieu d'un bloc HTML, et le
+                rendu lit les rubriques du catalogue.
+              </p>
+            </details>
+
+            <p *ngIf="compilee.cellule_existante" class="regles-raison">
+              Publier remplacerait la condition écrite en
+              <span class="regles-mono">{{ compilee.cellule_existante }}</span>.
+            </p>
+
+          </ng-container>
+
+          <!-- ========================================================== -->
+          <!-- Ce que la publication a fait                               -->
+          <!-- ========================================================== -->
+          <ng-container *ngIf="publiee">
+            <div class="ui-notice ui-notice--success">
+              <i class="pi pi-check-circle" aria-hidden="true"></i>
+              <span>
+                Règle publiée en
+                <span class="regles-mono">{{ publiee.cellule }}</span>
+                pour la fiche {{ publiee.numero }}. La révision est enregistrée
+                avec son motif et son auteur.
+              </span>
+            </div>
+
+            <div class="ui-notice ui-notice--warn">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              <span>{{ publiee.avertissement_reimport }}</span>
+            </div>
+
+            <div class="ui-notice ui-notice--warn">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              <span>{{ publiee.effet_non_calcule }}</span>
+            </div>
+
+            <div *ngFor="let avertissement of publiee.avertissements"
+                 class="ui-notice ui-notice--warn">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              <span>
+                <strong>{{ avertissement.titre }}</strong><br />
+                {{ avertissement.consequence }}<br />
+                <em>{{ avertissement.geste }}</em>
+              </span>
+            </div>
+
+            <div class="ui-actions ui-actions--start">
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                      (click)="chargerInventaire()">
+                Recharger la liste des fiches
+              </button>
+              <span class="regles-raison">
+                La liste de gauche n'est pas rechargée automatiquement : ses
+                verdicts datent du chargement de la page.
+              </span>
+            </div>
+          </ng-container>
+
+          <!-- ========================================================== -->
+          <!-- Le journal des révisions                                   -->
+          <!-- ========================================================== -->
+          <ng-container *ngIf="lue && lue.revisions.length > 0">
+            <h3 class="regles-sous-titre">Révisions de cette règle</h3>
+            <ul class="regles-revisions">
+              <li *ngFor="let revision of lue.revisions">
+                <span class="regles-revisions__date">{{ revision.ecrit_le || 'date inconnue' }}</span>
+                <span class="regles-revisions__auteur">{{ revision.auteur || 'auteur inconnu' }}</span>
+                <span class="regles-revisions__motif">{{ revision.motif }}</span>
+              </li>
+            </ul>
+          </ng-container>
+
+          <p *ngIf="lue && lue.revisions.length === 0" class="regles-raison">
+            Aucune révision enregistrée pour cette règle : elle est telle que le
+            dernier import du classeur l'a écrite.
+          </p>
+
+        </ng-container>
+      </section>
+
+    </div>
+  </div>
+</div>

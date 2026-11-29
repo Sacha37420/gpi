@@ -1,0 +1,60 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "baseUrl": "./",
+    "paths": {
+      "@shared/*": [
+        "src/shared/*"
+      ],
+      "@app/*": [
+        "src/app/*"
+      ],
+      "environments/*": [
+        "src/environments/*"
+      ],
+      "cadriciel/service/application-config.service": [
+        "node_modules/@cadriciel/core"
+      ],
+      "cadriciel/service/user.service": [
+        "node_modules/@cadriciel/core"
+      ],
+      "cadriciel/service/cadriciel.service": [
+        "node_modules/@cadriciel/core"
+      ],
+      "cadriciel/entities/user.model": [
+        "node_modules/@cadriciel/core"
+      ],
+      "cadriciel/guards/auth.guard": [
+        "src/shared/auth/auth.guard"
+      ],
+      "cadriciel/components/app-form/app-form.component": [
+        "src/shared/app-form/app-form.component"
+      ]
+    }
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    }
+  ]
+}

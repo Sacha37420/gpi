@@ -1,0 +1,63 @@
+<div class="at-page">
+  <header class="at-header">
+    <div>
+      <h1>Tâches asynchrones</h1>
+      <p class="muted">Historique des traitements lancés en arrière-plan pour votre compte.</p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--primary" (click)="load()"
+            [disabled]="loading" [attr.aria-busy]="loading">
+      <i class="pi pi-refresh" aria-hidden="true"></i>Rafraîchir
+    </button>
+  </header>
+
+  <div *ngIf="tasks.length === 0 && !loading" class="at-empty">
+    Aucune tâche enregistrée.
+  </div>
+
+  <div *ngIf="tasks.length > 0" class="at-table-wrap">
+    <table class="at-table">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th>Statut</th>
+          <th>Progression</th>
+          <th>Lancée le</th>
+          <th>Mise à jour</th>
+          <th>Erreur</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let task of tasks" [class]="'row-' + task.status.toLowerCase()">
+          <td class="at-desc">{{ task.description }}</td>
+          <td>
+            <span [class]="'at-badge at-badge--' + task.status.toLowerCase()">
+              {{ statusLabel(task.status) }}
+            </span>
+          </td>
+          <td class="at-progress-cell">
+            <ng-container *ngIf="task.status === 'PROGRESS' || task.status === 'SUCCESS'">
+              <div class="at-progress-bar">
+                <div class="at-progress-fill"
+                     [style.width.%]="task.status === 'SUCCESS' ? 100 : task.progress">
+                </div>
+              </div>
+              <span class="at-progress-label">
+                {{ task.status === 'SUCCESS' ? 100 : task.progress }}%
+              </span>
+            </ng-container>
+            <span *ngIf="task.status === 'FAILURE'" class="muted">—</span>
+            <span *ngIf="task.status === 'PENDING'" class="muted">En attente…</span>
+          </td>
+          <td class="at-date">{{ formatDate(task.created_at) }}</td>
+          <td class="at-date">{{ formatDate(task.updated_at) }}</td>
+          <td class="at-error">{{ task.error || '—' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p *ngIf="hasRunningTasks"
+     class="at-autoupdate">
+    ↻ Mise à jour automatique toutes les 3 secondes
+  </p>
+</div>

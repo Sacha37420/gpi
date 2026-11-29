@@ -1,0 +1,134 @@
+{% extends "drf_spectacular/swagger_ui.html" %}
+{# Login Keycloak en REDIRECTION (PKCE, prompt=login) -> vrai login par utilisateur, #}
+{# multi-utilisateurs, compatible Safari (pas de popup/window.opener). #}
+{% block body %}
+<div id="swagger-ui"></div>
+<style>
+  /* Masque le bouton "Authorize" natif : l'auth passe par les boutons Keycloak custom. */
+  .swagger-ui .auth-wrapper { display: none !important; }
+</style>
+<script src="{{ swagger_ui_bundle }}"></script>
+<script src="{{ swagger_ui_standalone }}"></script>
+<script id="kc-config" type="application/json">{"authUrl":"{{ kc_auth_url|escapejs }}","tokenUrl":"{{ kc_token_url|escapejs }}","clientId":"{{ kc_client_id|escapejs }}","scope":"openid profile email","schemaUrl":"{{ schema_url|escapejs }}"}</script>
+{% verbatim %}
+<script>
+(function () {
+  "use strict";
+  var cfg = {};
+  try { cfg = JSON.parse(document.getElementById("kc-config").textContent); } catch (e) {}
+  var REDIRECT_URI = window.location.origin + window.location.pathname;
+  var BTN = "padding:8px 14px;color:#fff;border:0;border-radius:4px;cursor:pointer;font:600 13px sans-serif;";
+
+  function b64url(buf) {
+    var s = "", a = new Uint8Array(buf);
+    for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function randToken(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return b64url(a.buffer); }
+  async function sha256(str) { return await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)); }
+  function csrf() { var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/); return m ? m[1] : null; }
+
+  // prompt=login -> Keycloak REDEMANDE login/mdp à chaque fois => on peut tester
+  // avec des utilisateurs différents (pierre, marie, ...).
+  async function startLogin() {
+    var verifier = randToken(48);
+    sessionStorage.setItem("kc_pkce_verifier", verifier);
+    sessionStorage.setItem("kc_pkce_state", randToken(8));
+    var challenge = b64url(await sha256(verifier));
+    var p = new URLSearchParams({
+      client_id: cfg.clientId, response_type: "code", scope: cfg.scope || "openid profile email",
+      redirect_uri: REDIRECT_URI, code_challenge: challenge, code_challenge_method: "S256",
+      state: sessionStorage.getItem("kc_pkce_state"), prompt: "login"
+    });
+    window.location.href = cfg.authUrl + (cfg.authUrl.indexOf("?") >= 0 ? "&" : "?") + p.toString();
+  }
+
+  async function exchange(code) {
+    var body = new URLSearchParams({
+      grant_type: "authorization_code", code: code, redirect_uri: REDIRECT_URI,
+      client_id: cfg.clientId, code_verifier: sessionStorage.getItem("kc_pkce_verifier") || ""
+    });
+    var r = await fetch(cfg.tokenUrl, {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body
+    });
+    if (!r.ok) throw new Error("token endpoint HTTP " + r.status);
+    return (await r.json()).access_token;
+  }
+
+  function doLogout() {
+    try { ui.authActions.logout(["jwtAuth", "OAuth2"]); } catch (e) {}
+    try { sessionStorage.removeItem("kc_pkce_verifier"); sessionStorage.removeItem("kc_pkce_state"); } catch (e) {}
+    // Ferme la session SSO Keycloak puis revient sur Swagger (déconnexion réelle).
+    var logoutUrl = cfg.authUrl.replace(/\/auth$/, "/logout");
+    var p = new URLSearchParams({ client_id: cfg.clientId, post_logout_redirect_uri: REDIRECT_URI });
+    window.location.href = logoutUrl + (logoutUrl.indexOf("?") >= 0 ? "&" : "?") + p.toString();
+  }
+
+  var ui = SwaggerUIBundle({
+    url: cfg.schemaUrl,
+    dom_id: "#swagger-ui",
+    presets: [SwaggerUIBundle.presets.apis],
+    layout: "BaseLayout",
+    deepLinking: true,
+    persistAuthorization: true,
+    requestInterceptor: function (req) {
+      if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(req.method)) {
+        var t = csrf(); if (t) req.headers["X-CSRFToken"] = t;
+      }
+      return req;
+    },
+    onComplete: function () { afterLoad(); }
+  });
+  window.ui = ui;
+
+  if (cfg.clientId) {
+    ui.initOAuth({
+      clientId: cfg.clientId,
+      scopes: cfg.scope || "openid profile email",
+      usePkceWithAuthorizationCodeGrant: true
+    });
+  }
+
+  function isAuthed() {
+    try { return !!ui.authSelectors.authorized().get("jwtAuth"); } catch (e) { return false; }
+  }
+
+  function buildToolbar() {
+    if (!cfg.authUrl || !cfg.clientId || document.getElementById("kc-toolbar")) return;
+    var bar = document.createElement("div");
+    bar.id = "kc-toolbar";
+    bar.style.cssText = "position:fixed;top:12px;right:12px;z-index:10000;display:flex;gap:8px;";
+    var login = document.createElement("button");
+    login.id = "kc-login";
+    login.textContent = "🔐 Se connecter (Keycloak)";
+    login.style.cssText = BTN + "background:#2a7ae2;";
+    login.addEventListener("click", function () { startLogin(); });
+    var logout = document.createElement("button");
+    logout.id = "kc-logout";
+    logout.textContent = "🚪 Déconnexion";
+    logout.style.cssText = BTN + "background:#a0a0a0;";
+    logout.addEventListener("click", function () { doLogout(); });
+    bar.appendChild(login);
+    bar.appendChild(logout);
+    document.body.appendChild(bar);
+  }
+
+  async function afterLoad() {
+    buildToolbar();
+    var code = new URLSearchParams(window.location.search).get("code");
+    if (code) {
+      try {
+        var token = await exchange(code);
+        if (token) {
+          ui.preauthorizeApiKey("jwtAuth", token);
+          var b = document.getElementById("kc-login");
+          if (b) { b.textContent = "✅ Authentifié"; b.style.background = "#1f9d55"; }
+        }
+      } catch (e) { console.error("[Keycloak] échange de code échoué :", e); }
+      window.history.replaceState({}, document.title, REDIRECT_URI);
+    }
+  }
+})();
+</script>
+{% endverbatim %}
+{% endblock %}

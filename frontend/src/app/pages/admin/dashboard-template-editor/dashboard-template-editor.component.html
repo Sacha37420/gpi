@@ -1,0 +1,948 @@
+<!-- Le sélecteur de groupe est porté par `app-group-settings`, qui relaie la
+     sélection à cet éditeur : un seul sélecteur pour les quatre blocs. -->
+<div class="editor-page">
+
+  <div class="editor-header">
+    <h1>📊 Template de tableau de bord statistique</h1>
+    <!-- Une seule action principale dans cet en-tête : « Sauvegarder ».
+         « Réinitialiser » écrase le template par les valeurs d'usine : c'est
+         destructif, donc rouge. -->
+    <div class="ui-actions">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleGlobalJson()">
+        <i class="pi pi-code" aria-hidden="true"></i>
+        {{ showGlobalJson ? 'Masquer JSON' : 'JSON complet' }}
+      </button>
+      <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="resetToDefault()">
+        <i class="pi pi-undo" aria-hidden="true"></i>
+        Réinitialiser
+      </button>
+      <!-- `aria-busy` : le socle dessine le rotateur. L'ancien
+           `spinner-border` de Bootstrap n'est défini nulle part et rendait un
+           bloc de 0×0 — l'enregistrement n'avait aucun retour visible. -->
+      <button type="button" class="ui-btn ui-btn--primary"
+              (click)="saveTemplate()"
+              [attr.aria-busy]="isSaving"
+              [disabled]="isSaving || filterService.group_id === -1">
+        <i class="pi pi-save" aria-hidden="true"></i>
+        Sauvegarder
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="saveSuccess" class="alert alert-success mt-2">✅ Template sauvegardé</div>
+  <div *ngIf="saveError"   class="alert alert-danger  mt-2">❌ {{ saveError }}</div>
+
+  <!-- Le chemin JSON de chaque fautif : c'est la seule chose qui permette de
+       corriger un refus du gardien. -->
+  <ul *ngIf="saveDetails.length" class="alert alert-danger mt-2 mb-0">
+    <li *ngFor="let detail of saveDetails"><code>{{ detail }}</code></li>
+  </ul>
+
+  <!-- Ce que le gardien absorbe : enregistré, mais probablement pas voulu. -->
+  <ul *ngIf="saveWarnings.length" class="alert alert-warning mt-2 mb-0">
+    <li *ngFor="let avertissement of saveWarnings">{{ avertissement }}</li>
+  </ul>
+
+  <div *ngIf="filterService.group_id === -1" class="alert alert-warning mt-2">
+    Sélectionnez un groupe pour charger et sauvegarder son template.
+  </div>
+
+  <div *ngIf="isLoading" class="text-center py-4">
+    <div class="spinner-border"></div>
+    <p class="mt-2">Chargement…</p>
+  </div>
+
+  <!-- JSON global -->
+  <div *ngIf="showGlobalJson" class="global-json-panel mt-3">
+    <h5>JSON complet</h5>
+    <textarea class="json-editor" [(ngModel)]="globalJsonRaw" rows="20"></textarea>
+    <div *ngIf="globalJsonError" class="text-danger mt-1 small">{{ globalJsonError }}</div>
+    <div class="mt-2 ui-actions ui-actions--start">
+      <button type="button" class="ui-btn ui-btn--primary" (click)="applyGlobalJson()">Appliquer</button>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="showGlobalJson = false">Annuler</button>
+    </div>
+  </div>
+
+  <div class="editor-body" *ngIf="!isLoading">
+
+    <!-- ── Gauche : liste éléments ── -->
+    <div class="elements-panel">
+      <div class="panel-header">Éléments ({{ template.elements.length }})</div>
+
+      <div class="elements-list">
+        <!-- La rangée reste un `div` : elle contient trois commandes, et un
+             bouton ne peut pas en contenir d'autres. `role`/`tabindex` lui
+             donnent le clavier et le curseur, le clic reste inchangé. -->
+        <div *ngFor="let el of sortedElements"
+             class="element-item" [class.selected]="el.id === selectedId"
+             role="button" tabindex="0"
+             [attr.aria-pressed]="el.id === selectedId"
+             (click)="selectElement(el)"
+             (keydown.enter)="selectElement(el)"
+             (keydown.space)="selectElement(el); $event.preventDefault()">
+          <span class="element-label">{{ getElementLabel(el) }}</span>
+          <!-- Sans cet arrêt, la touche Entrée sur « Supprimer » remonterait à
+               la rangée et la sélectionnerait aussi. -->
+          <div class="element-actions" (keydown)="$event.stopPropagation()">
+            <button type="button" class="ui-btn ui-btn--icon" aria-label="Monter l'élément"
+                    (click)="moveUp(el);   $event.stopPropagation()">
+              <i class="pi pi-arrow-up" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="ui-btn ui-btn--icon" aria-label="Descendre l'élément"
+                    (click)="moveDown(el); $event.stopPropagation()">
+              <i class="pi pi-arrow-down" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="ui-btn ui-btn--icon ui-btn--danger" aria-label="Supprimer l'élément"
+                    (click)="removeElement(el.id); $event.stopPropagation()">
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ajout -->
+      <div class="add-element">
+        <div class="panel-header small-header">Ajouter</div>
+        <div class="element-type-grid">
+          <button *ngFor="let t of ELEMENT_TYPES" type="button"
+                  class="ui-btn ui-btn--secondary ui-btn--sm" (click)="addElement(t.type)">
+            {{ t.label }}
+          </button>
+        </div>
+
+        <!--
+          Les éléments de module, séparés : poser l'un d'eux OUVRE UN ACCÈS EN
+          LECTURE, et c'est la seule conséquence de ce paramétrage qui ne se
+          voie pas à l'écran.
+        -->
+        <div class="panel-header small-header panel-header--module">
+          Résultats des modules métier
+        </div>
+        <p class="ui-notice ui-notice--warn module-avertissement">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          Poser un de ces éléments <strong>ouvre la lecture du module à tous les membres du
+          groupe, sur tout le parc</strong>. Ils portent sur la population des
+          <strong>deux filtres</strong> : sans le second, ils n'affichent rien et le disent.
+        </p>
+        <div class="element-type-grid">
+          <button *ngFor="let t of MODULE_ELEMENT_TYPES" type="button"
+                  class="ui-btn ui-btn--secondary ui-btn--sm"
+                  [title]="'Ouvre la lecture de « ' + t.module + ' » pour tout le groupe'"
+                  (click)="addModuleElement(t.type, t.module)">
+            {{ t.label }}
+          </button>
+        </div>
+        <!--
+          Ce qui n'est PAS dans cette liste, et pourquoi : la question se pose
+          nécessairement à qui cherche « distribution des besoins ».
+        -->
+        <p class="text-muted small module-avertissement">
+          Les besoins, degrés-heures et températures maximales du bilan thermique sont des
+          colonnes du parc : montrez-les avec « Tableau stats », « Box charts » ou
+          « Distribution », comme n'importe quelle colonne.
+        </p>
+      </div>
+
+      <!-- Paramètres autorisés par kind -->
+      <div class="card-props">
+        <div class="panel-header small-header">
+          Paramètres — Kind {{ filterService.kind_id !== -1 ? filterService.kind_id : '…' }}
+        </div>
+
+        <ng-container *ngIf="filterService.kind_id === -1 || numericIndicators.length === 0">
+          <div class="text-muted small p-1">
+            {{ filterService.kind_id === -1 ? 'Sélectionnez un kind.' : 'Aucun indicateur numérique pour ce kind.' }}
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="filterService.kind_id !== -1 && numericIndicators.length > 0">
+          <div class="prop-row mb-2">
+            <label>Restreindre la liste</label>
+            <input type="checkbox"
+                   [checked]="isKindFilterEnabled()"
+                   (change)="toggleKindFilter($any($event.target).checked)">
+          </div>
+
+          <ng-container *ngIf="isKindFilterEnabled()">
+            <div class="ui-actions ui-actions--start mb-2">
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="selectAllKindParams()">Tous</button>
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="clearAllKindParams()">Aucun</button>
+            </div>
+            <div class="param-checklist">
+              <label *ngFor="let col of numericIndicators" class="param-check-row">
+                <input type="checkbox"
+                       [checked]="isKindParamSelected(col)"
+                       (change)="toggleKindParam(col)">
+                <span class="small">{{ col }}</span>
+              </label>
+            </div>
+            <div class="text-muted small mt-1">
+              {{ getKindParams().length }} / {{ numericIndicators.length }} sélectionné(s)
+            </div>
+          </ng-container>
+
+          <div *ngIf="!isKindFilterEnabled()" class="text-muted small">
+            Tous les {{ numericIndicators.length }} indicateurs numériques seront utilisés.
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- Props dashboard -->
+      <div class="card-props" (input)="schedulePreviewSync()" (change)="schedulePreviewSync()">
+        <div class="panel-header small-header">Propriétés du tableau de bord</div>
+        <div class="prop-row"><label>Largeur max (px)</label>
+          <input type="number" [(ngModel)]="template.dashboard.max_width_px" class="form-control form-control-sm"></div>
+        <div class="prop-row"><label>Colonnes grille</label>
+          <input type="number" [(ngModel)]="template.dashboard.grid_cols"   class="form-control form-control-sm"></div>
+        <div class="prop-row"><label>Espacement (px)</label>
+          <input type="number" [(ngModel)]="template.dashboard.gap_px"      class="form-control form-control-sm"></div>
+        <div class="prop-row"><label>Fond</label>
+          <input type="color"  [(ngModel)]="template.dashboard.background_color" class="form-control form-control-sm form-control-color"></div>
+      </div>
+    </div>
+
+    <!-- ── Centre : propriétés de l'élément ── -->
+    <div class="properties-panel">
+      <div *ngIf="!selectedElement" class="no-selection">
+        Sélectionnez un élément pour éditer ses propriétés
+      </div>
+
+      <div *ngIf="selectedElement" class="element-editor">
+        <div class="tabs">
+          <button type="button" class="tab" [class.active]="activeTab === 'props'"
+                  [attr.aria-pressed]="activeTab === 'props'"
+                  (click)="activeTab = 'props'">Propriétés</button>
+          <button type="button" class="tab" [class.active]="activeTab === 'json'"
+                  [attr.aria-pressed]="activeTab === 'json'"
+                  (click)="activeTab = 'json'; elementJsonRaw = JSON.stringify(selectedElement, null, 2)">JSON</button>
+        </div>
+
+        <!-- JSON brut -->
+        <div *ngIf="activeTab === 'json'" class="json-tab">
+          <textarea class="json-editor" [ngModel]="elementJsonRaw"
+                    (ngModelChange)="onElementJsonChange($event)" rows="25"></textarea>
+          <div *ngIf="elementJsonError" class="text-danger small mt-1">{{ elementJsonError }}</div>
+        </div>
+
+        <!-- Propriétés -->
+        <div *ngIf="activeTab === 'props'" class="props-tab"
+             (input)="schedulePreviewSync()" (change)="schedulePreviewSync()">
+
+          <!-- Position commune -->
+          <fieldset class="prop-group">
+            <legend>Position</legend>
+            <div class="prop-row"><label>Col. départ</label>
+              <input type="number" [(ngModel)]="selectedElement.position.col"      class="form-control form-control-sm"></div>
+            <div class="prop-row"><label>Largeur (cols)</label>
+              <input type="number" [(ngModel)]="selectedElement.position.col_span" class="form-control form-control-sm"></div>
+            <div class="prop-row"><label>Ordre</label>
+              <input type="number" [(ngModel)]="selectedElement.position.order"    class="form-control form-control-sm"></div>
+          </fieldset>
+
+          <!-- ── Paramètres (shared by radar/box/pie/stat) ── -->
+          <fieldset class="prop-group" *ngIf="selectedElement.type !== 'html'">
+            <legend>Paramètres source</legend>
+            <div class="prop-row">
+              <label>Mode</label>
+              <select class="form-select form-select-sm"
+                      [ngModel]="isParamsAuto(asBox(selectedElement))"
+                      (ngModelChange)="setParamsAuto(asBox(selectedElement), $event)">
+                <option [ngValue]="true">Automatique (pattern regex)</option>
+                <option [ngValue]="false">Liste explicite</option>
+              </select>
+            </div>
+
+            <!-- Auto : pattern -->
+            <div *ngIf="isParamsAuto(asBox(selectedElement))" class="prop-row">
+              <label>Pattern</label>
+              <input type="text" [(ngModel)]="asBox(selectedElement).auto_pattern"
+                     class="form-control form-control-sm" placeholder="ex: ^NOTE ou .*">
+            </div>
+
+            <!-- Explicit : picker -->
+            <ng-container *ngIf="!isParamsAuto(asBox(selectedElement))">
+              <div class="selected-params mb-2">
+                <div *ngFor="let p of paramsList(asBox(selectedElement)); let i = index" class="param-chip">
+                  <span>{{ p }}</span>
+                  <button type="button" class="ui-btn ui-btn--icon ui-btn--danger"
+                          [attr.aria-label]="'Retirer le paramètre ' + p"
+                          (click)="removeParam(asBox(selectedElement), i)">
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <p *ngIf="!asBox(selectedElement).parameters.length" class="text-muted small">
+                  Aucun paramètre. Ajoutez depuis la liste.
+                </p>
+              </div>
+
+              <input type="text" [(ngModel)]="colSearch"
+                     class="form-control form-control-sm mb-1" placeholder="Rechercher…">
+
+              <div class="col-picker-list">
+                <!-- Un vrai bouton : la rangée ne contient que du texte, rien
+                     n'oblige à simuler le clavier avec `tabindex`. -->
+                <button *ngFor="let col of filteredColumns" type="button"
+                        class="col-pick-item"
+                        [class.selected]="isParamSelected(asBox(selectedElement), col.name)"
+                        [attr.aria-pressed]="isParamSelected(asBox(selectedElement), col.name)"
+                        (click)="addParamFromCol(asBox(selectedElement), col.name)">
+                  <span [class]="'src-badge src-' + col.source">{{ col.source === 'indicator' ? 'Ind.' : 'Saisie' }}</span>
+                  <span class="col-pick-name">{{ col.name }}</span>
+                  <span class="col-pick-type">{{ col.type }}</span>
+                  <span *ngIf="isParamSelected(asBox(selectedElement), col.name)" class="col-check">✓</span>
+                </button>
+                <p *ngIf="isLoadingCols" class="text-muted small p-2">
+                  <span class="spinner-border spinner-border-sm"></span> Chargement…
+                </p>
+                <p *ngIf="!isLoadingCols && !availableColumns.length" class="text-muted small p-2">
+                  Sélectionnez un kind pour voir les colonnes.
+                </p>
+              </div>
+            </ng-container>
+          </fieldset>
+
+          <!-- ── Radar global spécifique ── -->
+          <ng-container *ngIf="selectedElement.type === 'radar_global'">
+            <fieldset class="prop-group">
+              <legend>Radar</legend>
+              <div class="prop-row"><label>Titre</label>
+                <input type="text" [(ngModel)]="asRadar(selectedElement).title" class="form-control form-control-sm" placeholder="(optionnel)"></div>
+              <div class="prop-row"><label>Hauteur (px)</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).height_px" class="form-control form-control-sm"></div>
+              <div class="prop-row"><label>Plage min</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).radial_range[0]" class="form-control form-control-sm"></div>
+              <div class="prop-row"><label>Plage max</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).radial_range[1]" class="form-control form-control-sm"></div>
+              <div class="prop-row"><label>Décimales axe radial</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).radial_decimals" class="form-control form-control-sm" min="0" max="4" placeholder="1"></div>
+              <div class="prop-row"><label>Taille police axes (px)</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).axis_font_size" class="form-control form-control-sm" min="8" max="24" placeholder="12"></div>
+              <div class="prop-row"><label>Troncature libellés (0=off)</label>
+                <input type="number" [(ngModel)]="asRadar(selectedElement).label_max_length" class="form-control form-control-sm" min="0" placeholder="0"></div>
+              <div class="prop-row"><label>Tri des axes</label>
+                <select [(ngModel)]="asRadar(selectedElement).axis_sort" class="form-select form-select-sm">
+                  <option value="none">Ordre d'origine</option>
+                  <option value="alpha">Alphabétique</option>
+                  <option value="mean_asc">Moyenne ↑ (meilleurs en premier)</option>
+                  <option value="mean_desc">Moyenne ↓ (moins bons en premier)</option>
+                </select>
+              </div>
+              <div class="prop-row"><label>Bouton export PNG</label>
+                <input type="checkbox"
+                       [ngModel]="asRadar(selectedElement).show_export !== false"
+                       (ngModelChange)="asRadar(selectedElement).show_export = $event"></div>
+            </fieldset>
+
+            <!-- Légende radar -->
+            <fieldset class="prop-group">
+              <legend>Légende</legend>
+              <div class="prop-row"><label>Afficher</label>
+                <input type="checkbox"
+                       [ngModel]="getLegend(asRadar(selectedElement)).show !== false"
+                       (ngModelChange)="getLegend(asRadar(selectedElement)).show = $event"></div>
+              <div class="prop-row"><label>Position</label>
+                <select [(ngModel)]="getLegend(asRadar(selectedElement)).position" class="form-select form-select-sm">
+                  <option value="bottom">Bas (défaut)</option>
+                  <option value="right">Droite</option>
+                  <option value="top">Haut</option>
+                </select>
+              </div>
+            </fieldset>
+
+            <!-- Grille radar -->
+            <fieldset class="prop-group">
+              <legend>Grille</legend>
+              <div style="font-weight:600;font-size:0.85em;margin-bottom:4px;color:#555;">Grille angulaire</div>
+              <div class="prop-row"><label>Afficher</label>
+                <input type="checkbox"
+                       [ngModel]="asRadar(selectedElement).grid?.angular?.show !== false"
+                       (ngModelChange)="(asRadar(selectedElement).grid = asRadar(selectedElement).grid || {}); (asRadar(selectedElement).grid!.angular = asRadar(selectedElement).grid!.angular || {}); asRadar(selectedElement).grid!.angular!.show = $event"></div>
+              <div class="prop-row"><label>Couleur</label>
+                <input type="text"
+                       [ngModel]="asRadar(selectedElement).grid?.angular?.color ?? 'rgba(0,0,0,0.15)'"
+                       (ngModelChange)="(asRadar(selectedElement).grid = asRadar(selectedElement).grid || {}); (asRadar(selectedElement).grid!.angular = asRadar(selectedElement).grid!.angular || {}); asRadar(selectedElement).grid!.angular!.color = $event"
+                       class="form-control form-control-sm" placeholder="rgba(0,0,0,0.15)"></div>
+              <div style="font-weight:600;font-size:0.85em;margin-bottom:4px;margin-top:8px;color:#555;">Grille radiale</div>
+              <div class="prop-row"><label>Afficher</label>
+                <input type="checkbox"
+                       [ngModel]="asRadar(selectedElement).grid?.radial?.show !== false"
+                       (ngModelChange)="(asRadar(selectedElement).grid = asRadar(selectedElement).grid || {}); (asRadar(selectedElement).grid!.radial = asRadar(selectedElement).grid!.radial || {}); asRadar(selectedElement).grid!.radial!.show = $event"></div>
+              <div class="prop-row"><label>Couleur</label>
+                <input type="text"
+                       [ngModel]="asRadar(selectedElement).grid?.radial?.color ?? 'rgba(0,0,0,0.15)'"
+                       (ngModelChange)="(asRadar(selectedElement).grid = asRadar(selectedElement).grid || {}); (asRadar(selectedElement).grid!.radial = asRadar(selectedElement).grid!.radial || {}); asRadar(selectedElement).grid!.radial!.color = $event"
+                       class="form-control form-control-sm" placeholder="rgba(0,0,0,0.15)"></div>
+            </fieldset>
+
+            <!-- Zones de fond radar dashboard -->
+            <fieldset class="prop-group">
+              <legend>Zones de fond colorées</legend>
+              <div *ngFor="let z of getRadarZones(asRadar(selectedElement)); let i = index"
+                   style="border:1px solid #e0e0e0;border-radius:6px;padding:8px 10px;margin-bottom:8px;background:#fafafa;">
+                <div class="prop-row"><label>r min</label>
+                  <input type="number" [(ngModel)]="z.rMin" step="0.1" class="form-control form-control-sm"></div>
+                <div class="prop-row"><label>r max</label>
+                  <input type="number" [(ngModel)]="z.rMax" step="0.1" class="form-control form-control-sm"></div>
+                <div class="prop-row"><label>Couleur (rgba…)</label>
+                  <input type="text" [(ngModel)]="z.color" class="form-control form-control-sm" placeholder="rgba(46,204,113,0.3)"></div>
+                <div class="ui-actions mt-1">
+                  <button type="button" class="ui-btn ui-btn--danger ui-btn--sm"
+                          (click)="removeRadarZone(asRadar(selectedElement), i)">
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                    Supprimer
+                  </button>
+                </div>
+              </div>
+              <p *ngIf="getRadarZones(asRadar(selectedElement)).length === 0" class="text-muted small mb-2">
+                Aucune zone. Les zones colorées apparaissent en arrière-plan du radar.
+              </p>
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--block"
+                      (click)="addRadarZone(asRadar(selectedElement))">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Ajouter une zone
+              </button>
+            </fieldset>
+
+            <!-- ── Transformations de libellés (mode auto) ── -->
+            <fieldset class="prop-group" *ngIf="isParamsAuto(asRadar(selectedElement))">
+              <legend>
+                Transformations des libellés
+                <small class="text-muted ms-1" style="font-weight:normal;font-size:0.8em;">(appliquées dans l'ordre)</small>
+              </legend>
+
+              <div *ngFor="let t of getRadarTransforms(asRadar(selectedElement)); let i = index"
+                   style="border:1px solid #e0e0e0;border-radius:6px;padding:8px 10px;margin-bottom:8px;background:#fafafa;">
+                <div class="prop-row">
+                  <label>Chercher</label>
+                  <input type="text" [(ngModel)]="t.find"
+                         class="form-control form-control-sm"
+                         [placeholder]="t.is_regex ? 'Regex (ex: ^NOTE\\s*)' : 'Texte exact à remplacer'">
+                </div>
+                <div class="prop-row">
+                  <label>Remplacer par</label>
+                  <input type="text" [(ngModel)]="t.replace"
+                         class="form-control form-control-sm"
+                         placeholder="(vide = supprimer)">
+                </div>
+                <div class="prop-row">
+                  <label>Regex</label>
+                  <input type="checkbox" [(ngModel)]="t.is_regex">
+                  <span class="text-muted ms-1" style="font-size:0.8em;">$1, $2… pour les groupes</span>
+                </div>
+                <div class="ui-actions mt-1">
+                  <button type="button" class="ui-btn ui-btn--danger ui-btn--sm"
+                          (click)="removeRadarTransform(asRadar(selectedElement), i)">
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                    Supprimer
+                  </button>
+                </div>
+              </div>
+
+              <p *ngIf="getRadarTransforms(asRadar(selectedElement)).length === 0"
+                 class="text-muted small mb-2">Aucune transformation. Les noms de colonnes sont utilisés tels quels.</p>
+
+              <!-- Aperçu live sur le premier paramètre d'exemple -->
+              <ng-container *ngIf="getRadarTransforms(asRadar(selectedElement)).length > 0">
+                <ng-container *ngIf="previewRadarTransform(asRadar(selectedElement)) as prev">
+                  <div style="font-size:0.82em;color:#555;background:#f0f4ff;border-radius:4px;padding:5px 8px;margin-bottom:8px;">
+                    Aperçu :
+                    <code>{{ prev.from }}</code>
+                    →
+                    <strong>{{ prev.to }}</strong>
+                  </div>
+                </ng-container>
+              </ng-container>
+
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--block"
+                      (click)="addRadarTransform(asRadar(selectedElement))">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Ajouter une transformation
+              </button>
+            </fieldset>
+            <fieldset class="prop-group">
+              <legend>Datasets</legend>
+              <ng-container *ngFor="let key of ['no_filter', 'principal_filter', 'secondary_filter']">
+                <div class="dataset-row">
+                  <label class="fw-600 mb-1">{{ key === 'no_filter' ? 'Parc entier' : key === 'principal_filter' ? 'Mots-clés' : 'Indicateurs' }}</label>
+                  <div class="prop-row">
+                    <label>Afficher</label>
+                    <input type="checkbox" [(ngModel)]="$any(asRadar(selectedElement).datasets)[key].show">
+                  </div>
+                  <div class="prop-row" *ngIf="$any(asRadar(selectedElement).datasets)[key].show">
+                    <label>Libellé</label>
+                    <input type="text" [(ngModel)]="$any(asRadar(selectedElement).datasets)[key].label"
+                           class="form-control form-control-sm">
+                  </div>
+                  <div class="prop-row" *ngIf="$any(asRadar(selectedElement).datasets)[key].show">
+                    <label>Couleur</label>
+                    <input type="color" [(ngModel)]="$any(asRadar(selectedElement).datasets)[key].color"
+                           class="form-control form-control-sm form-control-color">
+                  </div>
+                </div>
+              </ng-container>
+            </fieldset>
+          </ng-container>
+
+          <!-- ── Box chart spécifique ── -->
+          <ng-container *ngIf="selectedElement.type === 'box_chart'">
+            <fieldset class="prop-group">
+              <legend>Box chart</legend>
+              <div class="prop-row"><label>Titre</label>
+                <input type="text" [(ngModel)]="asBox(selectedElement).title" class="form-control form-control-sm" placeholder="(optionnel)"></div>
+              <div class="prop-row"><label>Hauteur (px)</label>
+                <input type="number" [(ngModel)]="asBox(selectedElement).height_px" class="form-control form-control-sm"></div>
+              <div class="prop-row"><label>Afficher la moyenne</label>
+                <input type="checkbox"
+                       [ngModel]="asBox(selectedElement).boxmean !== false"
+                       (ngModelChange)="asBox(selectedElement).boxmean = $event"></div>
+              <div class="prop-row"><label>Orientation</label>
+                <select [(ngModel)]="asBox(selectedElement).orientation" class="form-select form-select-sm">
+                  <option value="v">Verticale (défaut)</option>
+                  <option value="h">Horizontale</option>
+                </select>
+              </div>
+              <div class="prop-row"><label>Bouton export PNG</label>
+                <input type="checkbox"
+                       [ngModel]="asBox(selectedElement).show_export !== false"
+                       (ngModelChange)="asBox(selectedElement).show_export = $event"></div>
+            </fieldset>
+            <fieldset class="prop-group">
+              <legend>Légende</legend>
+              <div class="prop-row"><label>Afficher</label>
+                <input type="checkbox"
+                       [ngModel]="getLegend(asBox(selectedElement)).show !== false"
+                       (ngModelChange)="getLegend(asBox(selectedElement)).show = $event"></div>
+              <div class="prop-row"><label>Position</label>
+                <select [(ngModel)]="getLegend(asBox(selectedElement)).position" class="form-select form-select-sm">
+                  <option value="right">Droite (défaut)</option>
+                  <option value="bottom">Bas</option>
+                  <option value="top">Haut</option>
+                </select>
+              </div>
+            </fieldset>
+            <fieldset class="prop-group">
+              <legend>Datasets</legend>
+              <ng-container *ngFor="let key of ['no_filter', 'principal_filter', 'secondary_filter']">
+                <div class="dataset-row">
+                  <label class="fw-600">{{ key === 'no_filter' ? 'Parc entier' : key === 'principal_filter' ? 'Mots-clés' : 'Indicateurs' }}</label>
+                  <div class="prop-row">
+                    <label>Afficher</label>
+                    <input type="checkbox" [(ngModel)]="$any(asBox(selectedElement).datasets)[key].show">
+                  </div>
+                  <div *ngIf="$any(asBox(selectedElement).datasets)[key].show">
+                    <div class="prop-row">
+                      <label>Libellé</label>
+                      <input type="text" [(ngModel)]="$any(ensureBoxDatasetLabels(asBox(selectedElement)))[key]"
+                             class="form-control form-control-sm" [placeholder]="key === 'no_filter' ? 'Parc entier' : key === 'principal_filter' ? 'Mots-clés' : 'Indicateurs'">
+                    </div>
+                    <div class="prop-row">
+                      <label>Couleur</label>
+                      <input type="color" [(ngModel)]="$any(asBox(selectedElement).datasets)[key].color"
+                             class="form-control form-control-sm form-control-color">
+                    </div>
+                  </div>
+                </div>
+              </ng-container>
+            </fieldset>
+          </ng-container>
+
+          <!-- ── Pie chart spécifique ── -->
+          <ng-container *ngIf="selectedElement.type === 'pie_chart'">
+            <fieldset class="prop-group">
+              <legend>Camembert</legend>
+              <div class="prop-row"><label>Titre</label>
+                <input type="text" [(ngModel)]="asPie(selectedElement).title" class="form-control form-control-sm" placeholder="(optionnel)"></div>
+              <div class="prop-row"><label>Hauteur (px)</label>
+                <input type="number" [(ngModel)]="asPie(selectedElement).height_px" class="form-control form-control-sm"></div>
+              <div class="prop-row"><label>Affichage valeurs</label>
+                <select [(ngModel)]="asPie(selectedElement).textinfo" class="form-select form-select-sm">
+                  <option value="label+percent">Label + % (défaut)</option>
+                  <option value="percent">% uniquement</option>
+                  <option value="value">Valeur</option>
+                  <option value="label+value">Label + valeur</option>
+                  <option value="label+value+percent">Tout</option>
+                  <option value="none">Rien</option>
+                </select>
+              </div>
+              <div class="prop-row"><label>Mode donut (0=camembert)</label>
+                <input type="number" [(ngModel)]="asPie(selectedElement).hole"
+                       class="form-control form-control-sm" min="0" max="0.9" step="0.05" placeholder="0"></div>
+              <div class="prop-row"><label>Bouton export PNG</label>
+                <input type="checkbox"
+                       [ngModel]="asPie(selectedElement).show_export !== false"
+                       (ngModelChange)="asPie(selectedElement).show_export = $event"></div>
+            </fieldset>
+            <fieldset class="prop-group">
+              <legend>Légende</legend>
+              <div class="prop-row"><label>Afficher</label>
+                <input type="checkbox"
+                       [ngModel]="getLegend(asPie(selectedElement)).show !== false"
+                       (ngModelChange)="getLegend(asPie(selectedElement)).show = $event"></div>
+              <div class="prop-row"><label>Position</label>
+                <select [(ngModel)]="getLegend(asPie(selectedElement)).position" class="form-select form-select-sm">
+                  <option value="bottom">Bas (défaut)</option>
+                  <option value="right">Droite</option>
+                  <option value="top">Haut</option>
+                </select>
+              </div>
+            </fieldset>
+            <fieldset class="prop-group">
+              <legend>Couleurs des catégories</legend>
+              <div *ngFor="let cat of PIE_CATEGORIES" class="prop-row">
+                <label>{{ cat }}</label>
+                <input type="color"
+                       [ngModel]="getPieCategoryColor(asPie(selectedElement), cat)"
+                       (ngModelChange)="setPieCategoryColor(asPie(selectedElement), cat, $event)"
+                       class="form-control form-control-sm form-control-color">
+              </div>
+            </fieldset>
+            <fieldset class="prop-group">
+              <legend>Datasets à afficher</legend>
+              <div class="prop-row"><label>Parc entier</label>
+                <input type="checkbox" [(ngModel)]="asPie(selectedElement).datasets.no_filter"></div>
+              <div class="prop-row"><label>Mots-clés</label>
+                <input type="checkbox" [(ngModel)]="asPie(selectedElement).datasets.principal_filter"></div>
+              <div class="prop-row"><label>Indicateurs</label>
+                <input type="checkbox" [(ngModel)]="asPie(selectedElement).datasets.secondary_filter"></div>
+            </fieldset>
+          </ng-container>
+
+          <!-- ── Stat summary spécifique ── -->
+          <ng-container *ngIf="selectedElement.type === 'stat_summary'">
+            <fieldset class="prop-group">
+              <legend>Tableau statistique</legend>
+              <div class="prop-row"><label>Titre</label>
+                <input type="text" [(ngModel)]="asStat(selectedElement).title" class="form-control form-control-sm" placeholder="(optionnel)"></div>
+            </fieldset>
+            <fieldset class="prop-group">
+              <legend>Champs à afficher</legend>
+              <div class="prop-row" *ngFor="let f of ALL_STAT_FIELDS">
+                <label>{{ getFieldLabel(f) }}</label>
+                <input type="checkbox"
+                       [checked]="hasStatField(asStat(selectedElement), f)"
+                       (change)="toggleStatField(asStat(selectedElement), f)">
+              </div>
+            </fieldset>
+            <fieldset class="prop-group">
+              <legend>Datasets</legend>
+              <div class="prop-row"><label>Parc entier</label>
+                <input type="checkbox" [(ngModel)]="asStat(selectedElement).datasets.no_filter"></div>
+              <div class="prop-row"><label>Mots-clés</label>
+                <input type="checkbox" [(ngModel)]="asStat(selectedElement).datasets.principal_filter"></div>
+              <div class="prop-row"><label>Indicateurs</label>
+                <input type="checkbox" [(ngModel)]="asStat(selectedElement).datasets.secondary_filter"></div>
+            </fieldset>
+          </ng-container>
+
+          <!-- ── Distribution spécifique ── -->
+          <ng-container *ngIf="selectedElement.type === 'dist_chart'">
+            <fieldset class="prop-group">
+              <legend>Distribution</legend>
+              <div class="prop-row"><label>Titre</label>
+                <input type="text" [(ngModel)]="asDist(selectedElement).title" class="form-control form-control-sm" placeholder="(optionnel)"></div>
+              <div class="prop-row"><label>Hauteur (px)</label>
+                <input type="number" [(ngModel)]="asDist(selectedElement).height_px" class="form-control form-control-sm"></div>
+              <div class="prop-row"><label>Nombre de bins</label>
+                <input type="number" [(ngModel)]="asDist(selectedElement).bins" min="2" max="200" class="form-control form-control-sm"></div>
+              <div class="prop-row"><label>Label axe X</label>
+                <input type="text" [(ngModel)]="asDist(selectedElement).x_label" class="form-control form-control-sm" placeholder="Intervalles"></div>
+              <div class="prop-row"><label>Label axe Y</label>
+                <input type="text" [(ngModel)]="asDist(selectedElement).y_label" class="form-control form-control-sm" placeholder="Nombre d'éléments"></div>
+              <div class="prop-row"><label>Afficher exclus (-1)</label>
+                <input type="checkbox"
+                       [ngModel]="asDist(selectedElement).show_excluded !== false"
+                       (ngModelChange)="asDist(selectedElement).show_excluded = $event"></div>
+              <div class="prop-row"><label>Couleurs catégories</label>
+                <input type="checkbox"
+                       [ngModel]="!!asDist(selectedElement).use_category_colors"
+                       (ngModelChange)="asDist(selectedElement).use_category_colors = $event"></div>
+              <div class="prop-row"><label>Bouton export PNG</label>
+                <input type="checkbox"
+                       [ngModel]="asDist(selectedElement).show_export !== false"
+                       (ngModelChange)="asDist(selectedElement).show_export = $event"></div>
+            </fieldset>
+            <fieldset class="prop-group">
+              <legend>Légende</legend>
+              <div class="prop-row"><label>Afficher</label>
+                <input type="checkbox"
+                       [ngModel]="getLegend(asDist(selectedElement)).show !== false"
+                       (ngModelChange)="getLegend(asDist(selectedElement)).show = $event"></div>
+              <div class="prop-row"><label>Position</label>
+                <select [(ngModel)]="getLegend(asDist(selectedElement)).position" class="form-select form-select-sm">
+                  <option value="bottom">Bas (défaut)</option>
+                  <option value="top">Haut</option>
+                  <option value="right">Droite</option>
+                </select>
+              </div>
+            </fieldset>
+
+            <!-- Mode couleurs catégories -->
+            <ng-container *ngIf="asDist(selectedElement).use_category_colors">
+              <fieldset class="prop-group">
+                <legend>Seuils des catégories</legend>
+                <div class="prop-row"><label>Très bons ≤</label>
+                  <input type="number" step="0.1"
+                         [(ngModel)]="ensureDistThresholds(asDist(selectedElement)).tres_bons"
+                         class="form-control form-control-sm"></div>
+                <div class="prop-row"><label>Bons ≤</label>
+                  <input type="number" step="0.1"
+                         [(ngModel)]="ensureDistThresholds(asDist(selectedElement)).bons"
+                         class="form-control form-control-sm"></div>
+                <div class="prop-row"><label>Mauvais ≤</label>
+                  <input type="number" step="0.1"
+                         [(ngModel)]="ensureDistThresholds(asDist(selectedElement)).mauvais"
+                         class="form-control form-control-sm"></div>
+              </fieldset>
+              <fieldset class="prop-group">
+                <legend>Couleurs des catégories</legend>
+                <div *ngFor="let cat of DIST_CATEGORIES" class="prop-row">
+                  <label>{{ cat }}</label>
+                  <input type="color"
+                         [ngModel]="ensureDistCategoryColors(asDist(selectedElement))[cat] ?? '#cccccc'"
+                         (ngModelChange)="ensureDistCategoryColors(asDist(selectedElement))[cat] = $event"
+                         class="form-control form-control-sm form-control-color">
+                </div>
+              </fieldset>
+            </ng-container>
+
+            <!-- Mode couches par filtre (défaut) -->
+            <ng-container *ngIf="!asDist(selectedElement).use_category_colors">
+              <fieldset class="prop-group">
+                <legend>Libellés des couches</legend>
+                <div class="prop-row"><label>Parc entier</label>
+                  <input type="text" [(ngModel)]="ensureDistDatasetLabels(asDist(selectedElement))['no_filter']"
+                         class="form-control form-control-sm" placeholder="Hors filtres"></div>
+                <div class="prop-row"><label>Filtre principal</label>
+                  <input type="text" [(ngModel)]="ensureDistDatasetLabels(asDist(selectedElement))['principal_filter']"
+                         class="form-control form-control-sm" placeholder="Sélection mots-clés"></div>
+                <div class="prop-row"><label>Sélection complète</label>
+                  <input type="text" [(ngModel)]="ensureDistDatasetLabels(asDist(selectedElement))['secondary_filter']"
+                         class="form-control form-control-sm" placeholder="Sélection complète"></div>
+              </fieldset>
+              <fieldset class="prop-group">
+                <legend>Couleurs des couches</legend>
+                <div class="prop-row"><label>Parc entier (haut)</label>
+                  <input type="color" [(ngModel)]="$any(asDist(selectedElement).colors).no_filter"
+                         class="form-control form-control-sm form-control-color"></div>
+                <div class="prop-row"><label>Filtre principal (milieu)</label>
+                  <input type="color" [(ngModel)]="$any(asDist(selectedElement).colors).principal_filter"
+                         class="form-control form-control-sm form-control-color"></div>
+                <div class="prop-row"><label>Sélection complète (bas)</label>
+                  <input type="color" [(ngModel)]="$any(asDist(selectedElement).colors).secondary_filter"
+                         class="form-control form-control-sm form-control-color"></div>
+              </fieldset>
+            </ng-container>
+          </ng-container>
+
+          <!-- ── HTML libre ── -->
+          <ng-container *ngIf="selectedElement.type === 'html'">
+            <fieldset class="prop-group">
+              <legend>Contenu HTML</legend>
+              <textarea class="json-editor" rows="10"
+                        [(ngModel)]="asHtml(selectedElement).content"></textarea>
+            </fieldset>
+          </ng-container>
+
+          <!-- ══ Réglages des éléments de module ═══════════════════════════
+               Aucun ne nomme une colonne du parc : ni `field`, ni
+               `parameters`. Ces deux noms sont réécrits en énumération fermée
+               de colonnes avant d'être proposés à l'assistant IA
+               (`fermer_les_champs`), et un élément de module qui en porterait
+               un verrait son réglage remplacé par un nom de colonne.
+          ═════════════════════════════════════════════════════════════════ -->
+          <ng-container *ngIf="estElementDeModule(selectedElement)">
+            <fieldset class="prop-group">
+              <legend>{{ libelleDeModule(selectedElement.type) }}</legend>
+
+              <p class="ui-notice ui-notice--warn">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                Cet élément ouvre la lecture de son module à tous les membres du groupe, sur
+                tout le parc. Le retirer referme cet accès.
+              </p>
+
+              <div class="prop-row">
+                <label>Titre</label>
+                <input type="text" [(ngModel)]="asModuleEl(selectedElement).title"
+                       (ngModelChange)="syncPreview()" class="form-control form-control-sm">
+              </div>
+              <div class="prop-row">
+                <label>Hauteur (px)</label>
+                <input type="number" [(ngModel)]="asModuleEl(selectedElement).height_px"
+                       (ngModelChange)="syncPreview()"
+                       class="form-control form-control-sm" min="80" max="2000">
+              </div>
+
+              <!-- La population n'est pas modifiable sur les trois éléments de
+                   performance réelle : un parc porte des relevés de capteurs
+                   sur une poignée de bâtiments, et une distribution « sur le
+                   parc » décrirait surtout des bâtiments sans compteur. -->
+              <div class="prop-row" *ngIf="selectedElement.type !== 'bt_meteo_dist'">
+                <label>Population</label>
+                <span class="text-muted small">
+                  Filtre final (les deux filtres) — seule population admise
+                </span>
+              </div>
+              <div class="prop-row" *ngIf="selectedElement.type === 'bt_meteo_dist'">
+                <label>Population</label>
+                <select [(ngModel)]="asModuleEl(selectedElement).population"
+                        (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                  <option value="filtre_final">Filtre final (les deux filtres)</option>
+                  <option value="filtre_principal">Filtre principal</option>
+                  <option value="parc">Parc entier</option>
+                </select>
+              </div>
+
+              <!-- ── Récapitulatif du contrôle qualité ── -->
+              <ng-container *ngIf="selectedElement.type === 'pr_dqc_recap'">
+                <div class="prop-row prop-row--stack">
+                  <label>Vérifications montrées</label>
+                  <small class="text-muted">Aucune cochée = les dix.</small>
+                  <label class="prop-check" *ngFor="let v of VERIFICATIONS_QUALITE">
+                    <input type="checkbox"
+                           [checked]="coche(selectedElement, 'verifications', v)"
+                           (change)="basculer(selectedElement, 'verifications', v, $any($event.target).checked)">
+                    {{ v }}
+                  </label>
+                </div>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).montrer_fiabilite"
+                         (ngModelChange)="syncPreview()">
+                  Montrer « ce qu'il reste de fiable »
+                </label>
+                <p class="ui-notice ui-notice--warn"
+                   *ngIf="asModuleEl(selectedElement).montrer_fiabilite === false">
+                  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                  C'est la ligne qui donne son sens au tableau : sans elle, on compte des
+                  échecs sans savoir ce qui reste exploitable.
+                </p>
+                <label class="prop-check">
+                  <input type="checkbox" [(ngModel)]="asModuleEl(selectedElement).montrer_par_type"
+                         (ngModelChange)="syncPreview()">
+                  Détailler par type de compteur
+                </label>
+              </ng-container>
+
+              <!-- ── Distribution des gains ── -->
+              <ng-container *ngIf="selectedElement.type === 'pr_gains_dist'">
+                <div class="prop-row prop-row--stack">
+                  <label>Grandeurs</label>
+                  <small class="text-muted">Au moins une : la dernière ne se décoche pas.</small>
+                  <label class="prop-check" *ngFor="let g of GRANDEURS_GAINS">
+                    <input type="checkbox"
+                           [checked]="coche(selectedElement, 'grandeurs', g.cle)"
+                           (change)="basculer(selectedElement, 'grandeurs', g.cle, $any($event.target).checked)">
+                    {{ g.label }}
+                  </label>
+                </div>
+              </ng-container>
+
+              <!-- ── Distribution des degrés-heures ── -->
+              <ng-container *ngIf="selectedElement.type === 'pr_dh_dist'">
+                <div class="prop-row">
+                  <label>Mode</label>
+                  <select [(ngModel)]="asModuleEl(selectedElement).mode"
+                          (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                    <option value="chauffage">Chauffage</option>
+                    <option value="refroidissement">Refroidissement</option>
+                    <option value="les_deux">Les deux</option>
+                  </select>
+                </div>
+                <div class="prop-row prop-row--stack">
+                  <label>Statistiques</label>
+                  <small class="text-muted">
+                    Chacune porte sur les sondes d'un bâtiment, jamais sur leur somme.
+                  </small>
+                  <label class="prop-check" *ngFor="let s of STATS_DH">
+                    <input type="checkbox"
+                           [checked]="coche(selectedElement, 'statistiques', s.cle)"
+                           (change)="basculer(selectedElement, 'statistiques', s.cle, $any($event.target).checked)">
+                    {{ s.label }}
+                  </label>
+                </div>
+              </ng-container>
+
+              <!-- ── Distribution des indicateurs météo ── -->
+              <ng-container *ngIf="selectedElement.type === 'bt_meteo_dist'">
+                <div class="prop-row prop-row--stack">
+                  <label>Grandeurs</label>
+                  <label class="prop-check" *ngFor="let g of GRANDEURS_METEO">
+                    <input type="checkbox"
+                           [checked]="coche(selectedElement, 'grandeurs', g.cle)"
+                           (change)="basculer(selectedElement, 'grandeurs', g.cle, $any($event.target).checked)">
+                    {{ g.label }}
+                  </label>
+                </div>
+              </ng-container>
+
+              <!-- ── Communs aux trois distributions ── -->
+              <ng-container *ngIf="selectedElement.type !== 'pr_dqc_recap'">
+                <div class="prop-row">
+                  <label>Affichage</label>
+                  <select [(ngModel)]="asModuleEl(selectedElement).affichage"
+                          (ngModelChange)="syncPreview()" class="form-select form-select-sm">
+                    <option value="tableau">Tableau (quartiles)</option>
+                    <option value="boites">Boîtes à moustaches</option>
+                    <option value="histogramme">Histogramme</option>
+                  </select>
+                </div>
+                <div class="prop-row" *ngIf="asModuleEl(selectedElement).affichage === 'histogramme'">
+                  <label>Classes</label>
+                  <input type="number" [(ngModel)]="asModuleEl(selectedElement).bins"
+                         (ngModelChange)="syncPreview()"
+                         class="form-control form-control-sm" min="2" max="200">
+                </div>
+                <!-- Aucun des trois affichages n'applique les catégories de
+                     note (1,5 / 2,5 / 3,5) : ces grandeurs sont en unités
+                     physiques, et ces seuils rangeraient tout le parc dans une
+                     seule classe tout en ayant l'air juste. -->
+                <p class="text-muted small">
+                  Ces grandeurs sont en unités physiques : aucun des trois affichages
+                  n'applique les catégories de note.
+                </p>
+              </ng-container>
+
+              <!-- Le recoupement par le contrôle qualité : le cœur du réglage. -->
+              <ng-container *ngIf="selectedElement.type === 'pr_gains_dist'
+                                   || selectedElement.type === 'pr_dh_dist'">
+                <label class="prop-check">
+                  <input type="checkbox"
+                         [(ngModel)]="asModuleEl(selectedElement).exclure_dqc_invalide"
+                         (ngModelChange)="syncPreview()">
+                  Compter incomplets les bâtiments qui échouent au contrôle qualité
+                </label>
+                <p class="text-muted small">
+                  Un bâtiment dont un capteur échoue <strong>sur les années de sa propre
+                  analyse</strong> est compté à part, hors classes et hors quartiles, plutôt
+                  que zéro — qui tirerait la moyenne du parc vers le bas. Rien n'est écrit
+                  dans le parc.
+                </p>
+                <p class="ui-notice ui-notice--warn"
+                   *ngIf="asModuleEl(selectedElement).exclure_dqc_invalide === false">
+                  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                  Sans ce recoupement, la distribution compte comme fiables des bâtiments
+                  dont les capteurs n'ont pas été vérifiés sur la période de leur analyse.
+                </p>
+              </ng-container>
+            </fieldset>
+          </ng-container>
+
+        </div><!-- /props-tab -->
+      </div><!-- /element-editor -->
+    </div><!-- /properties-panel -->
+
+    <!-- ── Aperçu ── -->
+    <div class="preview-panel">
+      <div class="panel-header">Aperçu (données fictives — 3 paramètres)</div>
+      <div class="preview-scroll">
+        <app-dashboard-panel
+          *ngIf="previewVisible"
+          [template]="previewTemplate"
+          [data]="previewData"
+          [panelId]="9999"
+          [apercu]="true">
+        </app-dashboard-panel>
+      </div>
+    </div>
+
+  </div><!-- /editor-body -->
+</div><!-- /editor-page -->

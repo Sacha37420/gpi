@@ -1,0 +1,194 @@
+/**
+ * Mise en page du rapport de parc.
+ *
+ * Deux contraintes dictent presque tout ici :
+ *
+ * - **chaque `<section>` doit pouvoir être rastérisée seule** (lot 7) : elle ne
+ *   chevauche rien, ne flotte pas, et `break-inside: avoid` demande au moteur
+ *   d'impression de ne pas la couper. C'est ce qui remplacera l'image unique
+ *   tranchée à l'aveugle, où un graphique se retrouvait coupé en deux ;
+ * - **le document doit rester lisible imprimé**, donc une colonne, des titres
+ *   qui ne s'orphelinent pas, et des tableaux à bordures fines plutôt que des
+ *   aplats de couleur qui mangent l'encre.
+ */
+
+.rapport {
+  max-width: 1400px;
+  margin: 0 auto;
+  background: #fff;
+  color: #222;
+}
+
+// ── Couverture ───────────────────────────────────────────────────────────────
+
+.rapport-couverture {
+  padding: 64px 32px 48px;
+  border-bottom: 2px solid #e1e5ea;
+  text-align: center;
+  break-inside: avoid;
+
+  &__image {
+    max-width: 320px;
+    max-height: 160px;
+    object-fit: contain;
+    margin-bottom: 24px;
+  }
+
+  &__titre {
+    margin: 0 0 12px;
+    font-size: 2rem;
+    line-height: 1.2;
+  }
+
+  &__sous-titre {
+    margin: 0 0 8px;
+    font-size: 1.1rem;
+    color: #556;
+  }
+
+  &__parc {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #667;
+  }
+}
+
+// ── Sommaire ─────────────────────────────────────────────────────────────────
+
+.rapport-sommaire {
+  padding: 24px 32px;
+  border-bottom: 1px solid #e1e5ea;
+  break-inside: avoid;
+
+  h2 { margin: 0 0 12px; font-size: 1.25rem; }
+
+  ol { margin: 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+
+  /** Une fiche de bâtiment : second niveau, sous la section qui la désigne. */
+  &__fiche {
+    margin-left: 20px;
+    font-size: 0.9rem;
+    list-style-type: '– ';
+  }
+
+  a { color: #2c6fb3; text-decoration: none; &:hover { text-decoration: underline; } }
+}
+
+// ── Sections ─────────────────────────────────────────────────────────────────
+
+.rapport-section {
+  padding: 32px;
+  border-bottom: 1px solid #eef1f4;
+  // Le moteur d'impression ne coupe pas une section s'il peut l'éviter ; la
+  // rastérisation par section du lot 7 fait la même chose pour le PDF.
+  break-inside: avoid;
+
+  &__titre {
+    margin: 0 0 16px;
+    font-size: 1.4rem;
+    // Un titre seul en bas de page est la coupure la plus désagréable.
+    break-after: avoid;
+  }
+
+  h3 { margin: 24px 0 8px; font-size: 1.1rem; break-after: avoid; }
+  h4 { margin: 16px 0 6px; font-size: 1rem; break-after: avoid; }
+}
+
+.rapport-texte {
+  line-height: 1.6;
+
+  p { margin: 0 0 12px; }
+  em { color: #445; }
+}
+
+.rapport-bloc { margin-bottom: 24px; }
+
+/** Une remarque du document sur lui-même : ce qui manque, et pourquoi. */
+.rapport-note {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #667;
+}
+
+// ── Tableaux ─────────────────────────────────────────────────────────────────
+
+.rapport-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  th, td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #e7ebef;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: 600;
+    color: #445;
+    border-bottom: 2px solid #d7dde3;
+    white-space: nowrap;
+  }
+
+  tbody tr:nth-child(even) { background: #fafbfc; }
+}
+
+// ── Fiches des bâtiments critiques ───────────────────────────────────────────
+
+/**
+ * Une fiche du document : **sa propre section**, à côté de celle qui la
+ * désigne et non dedans.
+ *
+ * C'est la fiche qui est l'unité insécable, et c'est elle que l'export
+ * rastérise : une section qui porterait huit cartes d'identité ferait une image
+ * de trente mille pixels de haut — au-delà de ce que les navigateurs savent
+ * produire, et sans erreur pour le dire. Elle hérite donc du `break-inside:
+ * avoid` de `.rapport-section`, et n'a qu'à s'en distinguer visuellement : pas
+ * de trait de séparation en haut, un décalage qui la rattache à la section
+ * précédente.
+ */
+.rapport-section--fiche {
+  padding-top: 16px;
+  border-bottom: 0;
+
+  // Un trait ENTRE deux fiches, et aucun avant la première : celle-ci suit
+  // immédiatement le tableau qui la désigne, et les séparer les délierait.
+  & + & { border-top: 1px solid #eef1f4; }
+
+  .rapport-fiche__titre {
+    // `h3` de la section porte déjà des marges ; on reprend la même famille
+    // pour que la hiérarchie du document reste lisible de haut en bas.
+    margin: 0 0 12px;
+    font-size: 1.05rem;
+    color: #334;
+    break-after: avoid;
+  }
+}
+
+// ── États vides ──────────────────────────────────────────────────────────────
+
+.ui-state {
+  margin: 8px 0;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+
+  &--empty {
+    background: #f6f8fa;
+    border: 1px dashed #cfd6dd;
+    color: #5a6673;
+  }
+}
+
+// ── Pied ─────────────────────────────────────────────────────────────────────
+
+.rapport-pied {
+  padding: 16px 32px 32px;
+  font-size: 0.85rem;
+  color: #667;
+  text-align: center;
+}

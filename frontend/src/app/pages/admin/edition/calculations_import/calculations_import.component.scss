@@ -1,0 +1,382 @@
+/* Styles pour la page d'import des calculs */
+
+.file-info {
+  margin-top: 5px;
+  small {
+    color: #666;
+    font-style: italic;
+  }
+}
+
+.help-section {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 20px;
+  margin: 20px 0;
+  
+  p {
+    margin: 0 0 10px 0;
+    font-weight: bold;
+  }
+  
+  ul {
+    margin: 0;
+    padding-left: 20px;
+    
+    li {
+      margin-bottom: 5px;
+    }
+  }
+}
+
+.processing-indicator {
+  text-align: center;
+  padding: 30px;
+  background: #e3f2fd;
+  border: 2px solid #1976d2;
+  border-radius: 10px;
+  margin: 20px 0;
+  
+  /* Le rotateur est `.ui-spinner` (socle) : il était ici un emoji ⏳ mis en
+     rotation, donc rendu par la police couleur du système. */
+  .ui-spinner {
+    margin: 0 auto 10px;
+  }
+
+  p {
+    margin: 5px 0;
+    
+    &:first-of-type {
+      font-size: 1.2em;
+    }
+  }
+}
+
+/* Styles pour les résultats d'import */
+.import-results, .recalculation-results {
+  background: #fff;
+  border: 2px solid #28a745;
+  border-radius: 10px;
+  margin: 20px 0;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  
+  .results-header {
+    background: #28a745;
+    color: white;
+    padding: 15px;
+    border-radius: 8px 8px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    
+    h2 {
+      margin: 0;
+      font-size: 1.3em;
+    }
+    
+    /* Le bouton de fermeture est un `.ui-btn--icon` du socle ; il reprend la
+       couleur de l'en-tête coloré qui le porte. */
+    .ui-btn--icon,
+    .ui-btn--icon:hover {
+      color: inherit;
+    }
+  }
+  
+  .results-content {
+    padding: 20px;
+  }
+}
+
+.result-summary {
+  margin-bottom: 20px;
+  
+  h3 {
+    margin: 0 0 15px 0;
+    color: #28a745;
+  }
+  
+  p {
+    margin: 8px 0;
+  }
+}
+
+.stats {
+  display: flex;
+  gap: 20px;
+  margin: 15px 0;
+  flex-wrap: wrap;
+  
+  .stat-item {
+    text-align: center;
+    padding: 15px;
+    border-radius: 8px;
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    min-width: 120px;
+    
+    &.success {
+      background: #d4edda;
+      border-color: #c3e6cb;
+      color: #155724;
+    }
+    
+    &.error {
+      background: #f8d7da;
+      border-color: #f1aeb5;
+      color: #721c24;
+    }
+    
+    &.total {
+      background: #e2e3e5;
+      border-color: #d6d8db;
+      color: #383d41;
+    }
+    
+    .stat-number {
+      display: block;
+      font-size: 2em;
+      font-weight: bold;
+      line-height: 1;
+    }
+    
+    .stat-label {
+      display: block;
+      font-size: 0.9em;
+      margin-top: 5px;
+    }
+  }
+}
+
+.result-details {
+  margin: 20px 0;
+  
+  details {
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 10px;
+    
+    summary {
+      cursor: pointer;
+      font-weight: bold;
+      padding: 5px;
+      
+      &:hover {
+        background: #f8f9fa;
+      }
+    }
+  }
+  
+  h4 {
+    margin: 15px 0 10px 0;
+    color: #495057;
+  }
+  
+  .items-list {
+    columns: 2;
+    column-gap: 30px;
+    margin: 0;
+    padding-left: 20px;
+    
+    li {
+      margin-bottom: 5px;
+      break-inside: avoid;
+    }
+  }
+}
+
+/* Les barres d'actions sont des `.ui-actions` (socle) et les boutons des
+   `.ui-btn`. Ce fichier portait un cinquième système (`btn-primary` #007bff,
+   `btn-secondary`, `btn-warning`, `btn-cancel`) — dont `btn-danger`, employé
+   deux fois dans le gabarit, qui n'y a JAMAIS été défini : le bouton
+   « Supprimer définitivement » d'une confirmation irréversible s'affichait
+   donc en bouton natif nu. `btn-cancel` ne s'appliquait pas non plus, son
+   bouton vivant dans `.progress-header` et non dans `.action-buttons`. */
+
+/* Styles pour la barre de progression */
+.recalculation-progress {
+  background: #fff3cd;
+  border: 2px solid #ffc107;
+  border-radius: 10px;
+  margin: 20px 0;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  
+  .progress-header {
+    background: #ffc107;
+    color: #212529;
+    padding: 15px;
+    border-radius: 8px 8px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    
+    h3 {
+      margin: 0;
+      font-size: 1.3em;
+    }
+  }
+  
+  .progress-content {
+    padding: 20px;
+  }
+}
+
+.progress-bar-container {
+  margin-bottom: 20px;
+  
+  .progress-bar {
+    width: 100%;
+    height: 25px;
+    background: #e9ecef;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid #dee2e6;
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #28a745, #20c997);
+      transition: width 0.3s ease;
+      position: relative;
+      
+      &::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        right: 0;
+        background: linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.2) 25%,
+          transparent 25%,
+          transparent 50%,
+          rgba(255, 255, 255, 0.2) 50%,
+          rgba(255, 255, 255, 0.2) 75%,
+          transparent 75%,
+          transparent
+        );
+        background-size: 20px 20px;
+        animation: progress-animation 1s linear infinite;
+      }
+    }
+  }
+  
+  .progress-text {
+    text-align: center;
+    margin-top: 10px;
+    font-weight: bold;
+    color: #495057;
+  }
+}
+
+@keyframes progress-animation {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 20px 0;
+  }
+}
+
+.progress-message {
+  text-align: center;
+  margin: 15px 0;
+  
+  p {
+    margin: 0;
+    font-style: italic;
+    color: #6c757d;
+  }
+}
+
+.progress-stats {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 15px;
+  flex-wrap: wrap;
+  
+  span {
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-size: 0.9em;
+    font-weight: bold;
+    
+    &.stat-success {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    &.stat-error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    &.stat-remaining {
+      background: #fff3cd;
+      color: #856404;
+    }
+  }
+}
+
+/* Styles de table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+  
+  th, td {
+    border: 1px solid #dee2e6;
+    padding: 12px;
+    text-align: left;
+    
+    &:text-align-center {
+      text-align: center;
+    }
+  }
+  
+  th {
+    background: #f8f9fa;
+    font-weight: bold;
+  }
+  
+  input, select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    
+    /* Pas de `:focus { outline: none }` ici : l'anneau de focus est posé une
+       fois pour toutes par `_a11y.scss`, sur `:focus-visible`. */
+    &:disabled {
+      background: #e9ecef;
+      cursor: not-allowed;
+    }
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .stats {
+    flex-direction: column;
+    
+    .stat-item {
+      min-width: auto;
+    }
+  }
+  
+  .progress-stats {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .results-header {
+    flex-direction: column;
+    text-align: center;
+
+    .ui-btn {
+      margin-top: 10px;
+    }
+  }
+}

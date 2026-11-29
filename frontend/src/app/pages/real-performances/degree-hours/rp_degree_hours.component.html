@@ -1,0 +1,197 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-1">Degrés-heures (DH)</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    Calcule les degrés-heures de chauffage ou de refroidissement à partir des relevés
+    de capteurs de température, par intégration trapézoïdale.
+  </p>
+
+  <app-group-kind-selector
+      [disableWithPot]="true"
+      (selectionReady)="onSelectionReady($event)"
+      (groupChanged)="onGroupChanged($event)"
+      (kindChanged)="onKindChanged($event)"
+      (filtersChanged)="onFiltersChanged()">
+  </app-group-kind-selector>
+
+  <div *ngIf="!groupId" class="p-message p-message-warn mb-4">Aucun groupe sélectionné.</div>
+
+  <ng-container *ngIf="groupId">
+
+    <!-- ── 1. Sélection des capteurs ─────────────────────────────────────── -->
+    <div class="card mb-4">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="font-semibold">1. Capteurs à utiliser</h3>
+        <div class="ui-actions">
+          <button type="button" (click)="selectAll()" class="ui-btn ui-btn--tertiary">Tout sélectionner</button>
+          <button type="button" (click)="clearAll()" class="ui-btn ui-btn--tertiary">Tout désélectionner</button>
+        </div>
+      </div>
+
+      <div *ngIf="isLoadingMeters" class="text-gray-400 text-sm">Chargement…</div>
+      <div *ngIf="metersError" class="text-red-500 text-sm">{{ metersError }}</div>
+
+      <div *ngIf="!isLoadingMeters && allMeters.length === 0 && !metersError"
+           class="text-gray-400 text-sm">
+        Aucun capteur de température (temperature / dju / djf) dans ce groupe.
+      </div>
+
+      <div *ngIf="allMeters.length > 0" class="grid grid-cols-1 gap-1 max-h-64 overflow-y-auto">
+        <label *ngFor="let m of allMeters"
+               class="flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-gray-50 text-sm"
+               [class.bg-blue-50]="selectedMeterIds.has(m.meter_id)">
+          <input type="checkbox"
+                 [checked]="selectedMeterIds.has(m.meter_id)"
+                 (change)="toggleMeter(m.meter_id)"
+                 class="accent-blue-600" />
+          <span class="font-mono text-xs text-gray-500 w-24 shrink-0">
+            {{ meterTypeLabel[m.meter_type] ?? m.meter_type }}
+          </span>
+          <span>{{ locationLabel(m) }}</span>
+          <span *ngIf="m.meter_ref" class="text-gray-400 text-xs ml-1">({{ m.meter_ref }})</span>
+          <span class="ml-auto text-gray-400 text-xs">{{ m.reading_count }} relevés</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- ── 2. Paramètres ─────────────────────────────────────────────────── -->
+    <div class="card mb-4">
+      <h3 class="font-semibold mb-3">2. Paramètres</h3>
+      <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+
+        <div>
+          <label class="block text-sm font-medium mb-1">Début</label>
+          <input type="date" [(ngModel)]="dtFrom" class="p-inputtext w-full text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Fin</label>
+          <input type="date" [(ngModel)]="dtTo" class="p-inputtext w-full text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">T réf. (°C)</label>
+          <input type="number" [(ngModel)]="tRef" step="0.5" class="p-inputtext w-full text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">Mode</label>
+          <select [(ngModel)]="mode" class="p-inputtext w-full text-sm">
+            <option value="heating">Chauffage (T &lt; T réf.)</option>
+            <option value="cooling">Refroidissement (T &gt; T réf.)</option>
+          </select>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Bouton ─────────────────────────────────────────────────────────── -->
+    <div class="mb-4 flex items-center gap-3">
+      <button type="button" (click)="run()" [disabled]="!canRun"
+              [attr.aria-busy]="isRunning"
+              class="ui-btn ui-btn--primary">
+        Calculer les DH
+      </button>
+      <small *ngIf="!canRun && !isRunning && groupId" class="text-orange-500">
+        Sélectionnez au moins un capteur et une période.
+      </small>
+      <small *ngIf="runError" class="text-red-500">{{ runError }}</small>
+    </div>
+
+    <!-- ── Compteurs exclus ─────────────────────────────────────────────── -->
+    <div *ngIf="excludedMeters.length > 0" class="card mb-4 border border-orange-200 bg-orange-50">
+      <h3 class="font-semibold text-orange-700 mb-2">
+        {{ excludedMeters.length }} capteur(s) exclu(s) — qualité insuffisante
+      </h3>
+      <p class="text-xs text-orange-600 mb-2">
+        Ces capteurs ont échoué au contrôle qualité pour le mode
+        {{ result!.mode === 'heating' ? 'chauffage (période froide)' : 'refroidissement (période chaude)' }}
+        et n'ont pas été utilisés dans le calcul.
+      </p>
+      <ul class="space-y-1">
+        <li *ngFor="let ex of excludedMeters" class="text-sm">
+          <span class="font-medium text-orange-800">{{ meterLocationById(ex.meter_id) }}</span>
+          <ul class="ml-4 list-disc text-xs text-orange-600">
+            <li *ngFor="let r of ex.reasons">{{ r }}</li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <!-- ── Résultats ─────────────────────────────────────────────────────── -->
+    <ng-container *ngIf="result">
+
+      <!-- Total global -->
+      <div class="card mb-4 bg-blue-50 border border-blue-200">
+        <div class="flex flex-wrap gap-6 items-center">
+          <div>
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Total DH</p>
+            <p class="text-2xl font-bold text-blue-700">{{ result.total_dh | number:'1.0-0' }} DH</p>
+          </div>
+          <div>
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Mode</p>
+            <p class="font-medium">{{ result.mode === 'heating' ? 'Chauffage' : 'Refroidissement' }}</p>
+          </div>
+          <div>
+            <p class="text-xs text-gray-500 uppercase tracking-wide">T référence</p>
+            <p class="font-medium">{{ result.t_ref }} °C</p>
+          </div>
+          <div>
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Période</p>
+            <p class="font-medium">{{ result.dt_from | slice:0:10 }} → {{ result.dt_to | slice:0:10 }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mensuel global -->
+      <div class="card mb-4">
+        <h3 class="font-semibold mb-3">DH mensuels — global</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-gray-100">
+                <th class="text-left p-2">Mois</th>
+                <th class="text-right p-2">DH</th>
+                <th class="p-2 w-48">Proportion</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let month of sortedMonths" class="border-t">
+                <td class="p-2 font-mono">{{ month }}</td>
+                <td class="p-2 text-right font-medium">{{ result!.monthly[month] | number:'1.0-1' }}</td>
+                <td class="p-2">
+                  <div class="h-2 bg-gray-200 rounded overflow-hidden">
+                    <div class="h-2 bg-blue-400 rounded"
+                         [style.width.%]="result!.total_dh > 0 ? (result!.monthly[month] / result!.total_dh * 100) : 0">
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Détail par capteur -->
+      <div *ngIf="result.per_meter.length > 1" class="card mb-4">
+        <h3 class="font-semibold mb-3">Détail par capteur</h3>
+        <div *ngFor="let pm of result.per_meter" class="mb-4 border-b pb-4 last:border-0 last:pb-0">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <span class="font-medium">{{ pm.id_site }}<span *ngIf="pm.id_batiment"> / {{ pm.id_batiment }}</span></span>
+              <span class="text-gray-500 text-xs ml-2">({{ pm.reading_count }} relevés)</span>
+            </div>
+            <span class="font-bold text-blue-700">{{ pm.total_dh | number:'1.0-0' }} DH</span>
+          </div>
+          <div class="grid grid-cols-6 gap-1">
+            <div *ngFor="let month of perMeterMonths(pm)"
+                 class="text-center p-1 bg-blue-50 rounded text-xs">
+              <div class="text-gray-500">{{ month | slice:5:7 }}/{{ month | slice:2:4 }}</div>
+              <div class="font-medium text-blue-700">{{ pm.monthly[month] | number:'1.0-0' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </ng-container>
+
+  </ng-container>
+</div>

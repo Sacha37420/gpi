@@ -1,0 +1,21 @@
+node_modules
+backend
+db
+docker
+kubernetes
+
+# Contexte de build du frontend (racine du dépôt). Rien de ce qui suit n'est
+# lu par un build : un node_modules de poste écraserait celui de `npm ci`, et
+# un .env serait recopié par processor.ts dans assets/config.json.
+**/node_modules
+**/.angular
+**/__pycache__
+**/.env
+**/.env.*
+.ai_wrapper
+.aiw
+.aiw-backups
+.aiw-downloads
+.aiw-scripts
+.doc
+recette

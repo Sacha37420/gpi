@@ -1,0 +1,327 @@
+<!-- Sélection du parc et de la méthode d'évaluation -->
+<app-group-kind-selector
+    (selectionReady)="onSelectionReady($event)"
+    (groupChanged)="onGroupChanged($event)"
+    (kindChanged)="onKindChanged($event)"
+    (filtersChanged)="onFiltersChanged()">
+</app-group-kind-selector>
+
+<h1>Analyse statistique Frontend (calcul côté client)</h1>
+<div style="height:20px"></div>
+
+<!-- Les conteneurs Bootstrap `container` / `row` / `col-*` ont été retirés :
+     Bootstrap n'est pas une dépendance du projet, ces classes ne produisaient
+     donc aucune grille. Les enlever ne change rien à l'affichage — et rend
+     visible le fait qu'aucune colonne n'existait réellement ici. -->
+
+<!-- Filtres hérités (lecture seule) -->
+<div class="card">
+    <div class="card-header">
+        <h4>🔍 Tableau de bord statistique Frontend</h4>
+        <small class="text-muted">Calcul des statistiques côté client avec récupération enregistrement par enregistrement</small>
+    </div>
+    <div class="card-body">
+        <!-- Informations héritées -->
+        <div class="mb-3">
+            <div class="alert alert-info">
+                <p class="mb-1"><strong>{{getCurrentGroup()}}</strong></p>
+                <p class="mb-0"><strong>{{getCurrentKind()}}</strong></p>
+            </div>
+        </div>
+
+        <!-- Chargement des paramètres : `spinner-border` rendait un div de 0×0,
+             la page n'avait donc aucun indicateur de chargement visible. -->
+        <div *ngIf="isLoadingParameters" class="ui-state">
+            <div class="ui-spinner"></div>
+            <span>Chargement des paramètres disponibles...</span>
+        </div>
+
+        <!-- Paramètres disponibles -->
+        <div class="mb-3" *ngIf="!isLoadingParameters && (availableParameters.length > 0 || calculatedParameters.length > 0)">
+            <label class="form-label">Paramètres à analyser :</label>
+
+            <!-- Paramètres analysés (numériques seulement) -->
+            <div *ngIf="availableParameters.length > 0" class="mb-2">
+                <small class="text-muted d-block">📊 Indicateurs numériques analysés ({{availableParameters.length}}):</small>
+                <div class="d-flex flex-wrap gap-1">
+                    <span *ngFor="let param of availableParameters"
+                          class="badge bg-primary text-white"
+                          style="font-size: 0.85rem;">
+                        {{param}}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Informations sur les paramètres disponibles -->
+            <div *ngIf="filterService.kind_id !== -1" class="small text-muted">
+                <div *ngIf="inputParameters.length > 0">
+                    📝 {{inputParameters.length}} paramètres d'entrée disponibles
+                </div>
+                <div *ngIf="calculatedParameters.length > 0">
+                    🧮 {{calculatedParameters.length}} valeurs calculées au total
+                    ({{availableParameters.length}} numériques<span *ngIf="nonNumericCalculatedCount > 0">, {{nonNumericCalculatedCount}} non-numériques exclus</span>)
+                </div>
+            </div>
+
+            <!-- Cas spécial kind_id = -1 -->
+            <div *ngIf="filterService.kind_id === -1" class="small text-info">
+                🌐 Mode croisement tous types : analyse des indicateurs finaux communs
+            </div>
+        </div>
+
+        <!-- État des filtres partagés -->
+        <div class="mb-3" *ngIf="hasActiveFilters()">
+            <div class="alert alert-info">
+                <h6 class="mb-2">🔍 Filtres actifs ({{getTotalFiltersCount()}})</h6>
+
+                <!-- Filtres principaux -->
+                <div *ngIf="filterService.filtrePrincipal.length > 0" class="mb-2">
+                    <strong>Filtres principaux:</strong>
+                    <div *ngFor="let filter of filterService.filtrePrincipal" class="ms-2">
+                        <small>• {{filter.filter_name}}: {{filter.filter_value.join(', ')}}</small>
+                    </div>
+                </div>
+
+                <!-- Filtres secondaires -->
+                <div *ngIf="filterService.filtreSecondaire.length > 0">
+                    <strong>Filtres secondaires:</strong>
+                    <div *ngFor="let filter of filterService.filtreSecondaire" class="ms-2">
+                        <small>• {{filter.filter_name}}: {{filter.min}} - {{filter.max}}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- État et actions -->
+        <div class="d-flex flex-column gap-2">
+            <div *ngIf="!hasInheritedFilters" class="alert alert-warning">
+                <strong>⚠️ Configuration manquante</strong><br>
+                Veuillez configurer le group_id et kind_id dans les autres pages (Table, Map) pour voir les analyses.
+            </div>
+
+            <!-- Progression -->
+            <div *ngIf="isLoading" class="alert alert-info">
+                <div class="flex items-center gap-2 mb-2">
+                    <div class="ui-spinner ui-spinner--sm"></div>
+                    <strong>{{progress.header}}</strong>
+                </div>
+                <div class="progress" style="height: 20px;">
+                    <div class="progress-bar" role="progressbar"
+                         [style.width.%]="progress.value"
+                         [attr.aria-valuenow]="progress.value"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                        {{progress.value}}%
+                    </div>
+                </div>
+                <small class="text-muted mt-1 d-block">{{progress.text}}</small>
+            </div>
+
+            <div class="ui-actions ui-actions--start">
+                <!-- Indicateur de chargement automatique -->
+                <div *ngIf="isLoading || isLoadingParameters" class="flex items-center gap-2">
+                    <div class="ui-spinner ui-spinner--sm"></div>
+                    <span>Analyse en cours...</span>
+                </div>
+
+                <!-- Bouton pour lancer l'analyse : action principale de la page -->
+                <button type="button"
+                        class="ui-btn ui-btn--primary"
+                        (click)="analyzeStatistics()"
+                        [disabled]="isLoading || isLoadingParameters || !hasInheritedFilters"
+                        *ngIf="!isLoading">
+                    <i class="pi pi-search" aria-hidden="true"></i>
+                    Lancer l'analyse frontend
+                </button>
+
+                <!-- « Effacer les graphiques » ne détruit aucune donnée : secondaire,
+                     pas destructif. -->
+                <button type="button"
+                        class="ui-btn ui-btn--secondary"
+                        (click)="clearCharts()"
+                        [disabled]="getAnalyzedParameters().length === 0">
+                    <i class="pi pi-trash" aria-hidden="true"></i>
+                    Effacer graphiques
+                </button>
+            </div>
+        </div>
+
+        <!-- Message d'erreur -->
+        <div *ngIf="errorMessage" class="alert alert-danger mt-3">
+            {{errorMessage}}
+        </div>
+    </div>
+</div>
+
+<!-- Résumé des statistiques -->
+<div *ngIf="getAnalyzedParameters().length > 0" class="card mt-4">
+    <div class="card-header">
+        <h4>📊 Résumé de l'analyse</h4>
+    </div>
+    <div class="card-body">
+        <div class="text-center p-3 bg-light rounded">
+            <h5 class="text-primary">Total enregistrements</h5>
+            <p class="h4">{{getTotalRecordsCount()}}</p>
+            <small class="text-muted">sans filtre</small>
+        </div>
+        <div class="text-center p-3 bg-light rounded" *ngIf="getPrincipalFilteredCount() > 0">
+            <h5 class="text-success">Après filtre principal</h5>
+            <p class="h4">{{getPrincipalFilteredCount()}}</p>
+            <small class="text-muted">enregistrements</small>
+        </div>
+        <div class="text-center p-3 bg-light rounded" *ngIf="getSecondaireFilteredCount() > 0">
+            <h5 class="text-warning">Après filtre secondaire</h5>
+            <p class="h4">{{getSecondaireFilteredCount()}}</p>
+            <small class="text-muted">enregistrements</small>
+        </div>
+
+        <div class="mt-3 text-center">
+            <span class="badge bg-info">
+                Paramètres analysés: {{getAnalyzedParameters().length}}
+            </span>
+            <span class="badge bg-secondary ms-2">
+                Calcul: Frontend (côté client)
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Conteneur pour les graphiques Plotly -->
+<div *ngIf="getAnalyzedParameters().length > 0" class="card mt-4">
+    <div class="card-header">
+        <h4>📈 Graphiques comparatifs</h4>
+        <small class="text-muted">Radar chart normalisé et boxplots par paramètre</small>
+    </div>
+    <div class="card-body">
+        <!-- Note explicative pour les graphiques -->
+        <div class="alert alert-info mb-4">
+            <h6 class="mb-2">📊 Guide de lecture des graphiques</h6>
+
+            <div>
+                <p class="mb-1"><strong>🔵 Sans filtre (Bleu)</strong></p>
+                <small class="text-muted">
+                    Ensemble complet des données, tous bâtiments confondus.
+                </small>
+            </div>
+
+            <div>
+                <p class="mb-1"><strong>🟢 Filtre principal (Vert)</strong></p>
+                <small class="text-muted">
+                    Données après application des filtres de recherche textuels.
+                </small>
+            </div>
+
+            <div class="mt-2">
+                <p class="mb-1"><strong>🔴 Filtre secondaire (Rouge)</strong></p>
+                <small class="text-muted">
+                    Résultat final après application des filtres de plage numérique.
+                </small>
+            </div>
+
+            <div class="mt-2">
+                <small class="text-muted">
+                    <strong>Note:</strong> Les statistiques (min, max, moyenne, médiane, Q1, Q3) sont calculées
+                    côté client après récupération de tous les enregistrements.
+                </small>
+            </div>
+        </div>
+
+        <!-- Container pour les graphiques Plotly -->
+        <div #plotlyContainer id="plotly-charts"></div>
+    </div>
+</div>
+
+<!-- Détails des statistiques -->
+<div *ngIf="getAnalyzedParameters().length > 0" class="card mt-4">
+    <div class="card-header">
+        <h4>📋 Détails des statistiques</h4>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th rowspan="2">Paramètre</th>
+                        <th rowspan="2">Niveau</th>
+                        <th colspan="6" class="text-center bg-light">Statistiques classiques</th>
+                        <th colspan="2" class="text-center bg-light">Comptages</th>
+                        <th colspan="5" class="text-center bg-info text-white">Catégories de performance</th>
+                    </tr>
+                    <tr>
+                        <th>Min</th>
+                        <th>Q1</th>
+                        <th>Médiane</th>
+                        <th>Moyenne</th>
+                        <th>Q3</th>
+                        <th>Max</th>
+                        <th>N (valides)</th>
+                        <th>N (total)</th>
+                        <th class="bg-secondary text-white" title="Valeurs = -1">🔘 Incomplets</th>
+                        <th class="bg-success text-white" title="Valeurs ≤ 1.5">🟢 Très bons</th>
+                        <th class="bg-warning text-dark" title="1.5 < valeurs ≤ 2.5">🟡 Bons</th>
+                        <th style="background-color: #f39c12; color: white;" title="2.5 < valeurs ≤ 3.5">🟠 Mauvais</th>
+                        <th class="bg-danger text-white" title="Valeurs > 3.5">🔴 Très mauvais</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <ng-container *ngFor="let param of getAnalyzedParameters()">
+                        <!-- Sans filtre -->
+                        <tr class="table-primary">
+                            <td><strong>{{param}}</strong></td>
+                            <td>Sans filtre</td>
+                            <td>{{statisticsData[param].no_filter.min.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].no_filter.q1.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].no_filter.median.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].no_filter.mean.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].no_filter.q3.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].no_filter.max.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].no_filter.valid_count}}</td>
+                            <td>{{statisticsData[param].no_filter.count}}</td>
+                            <td class="bg-secondary bg-opacity-25">{{statisticsData[param].no_filter.categories.incomplets}}</td>
+                            <td class="bg-success bg-opacity-25">{{statisticsData[param].no_filter.categories.tres_bons}}</td>
+                            <td class="bg-warning bg-opacity-25">{{statisticsData[param].no_filter.categories.bons}}</td>
+                            <td style="background-color: rgba(243, 156, 18, 0.25);">{{statisticsData[param].no_filter.categories.mauvais}}</td>
+                            <td class="bg-danger bg-opacity-25">{{statisticsData[param].no_filter.categories.tres_mauvais}}</td>
+                        </tr>
+                        <!-- Filtre principal -->
+                        <tr class="table-success" *ngIf="statisticsData[param].principal_filter">
+                            <td></td>
+                            <td>Filtre principal</td>
+                            <td>{{statisticsData[param].principal_filter!.min.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].principal_filter!.q1.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].principal_filter!.median.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].principal_filter!.mean.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].principal_filter!.q3.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].principal_filter!.max.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].principal_filter!.valid_count}}</td>
+                            <td>{{statisticsData[param].principal_filter!.count}}</td>
+                            <td class="bg-secondary bg-opacity-25">{{statisticsData[param].principal_filter!.categories.incomplets}}</td>
+                            <td class="bg-success bg-opacity-25">{{statisticsData[param].principal_filter!.categories.tres_bons}}</td>
+                            <td class="bg-warning bg-opacity-25">{{statisticsData[param].principal_filter!.categories.bons}}</td>
+                            <td style="background-color: rgba(243, 156, 18, 0.25);">{{statisticsData[param].principal_filter!.categories.mauvais}}</td>
+                            <td class="bg-danger bg-opacity-25">{{statisticsData[param].principal_filter!.categories.tres_mauvais}}</td>
+                        </tr>
+                        <!-- Filtre secondaire -->
+                        <tr class="table-danger" *ngIf="statisticsData[param].secondaire_filter">
+                            <td></td>
+                            <td>Filtre secondaire</td>
+                            <td>{{statisticsData[param].secondaire_filter!.min.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].secondaire_filter!.q1.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].secondaire_filter!.median.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].secondaire_filter!.mean.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].secondaire_filter!.q3.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].secondaire_filter!.max.toFixed(2)}}</td>
+                            <td>{{statisticsData[param].secondaire_filter!.valid_count}}</td>
+                            <td>{{statisticsData[param].secondaire_filter!.count}}</td>
+                            <td class="bg-secondary bg-opacity-25">{{statisticsData[param].secondaire_filter!.categories.incomplets}}</td>
+                            <td class="bg-success bg-opacity-25">{{statisticsData[param].secondaire_filter!.categories.tres_bons}}</td>
+                            <td class="bg-warning bg-opacity-25">{{statisticsData[param].secondaire_filter!.categories.bons}}</td>
+                            <td style="background-color: rgba(243, 156, 18, 0.25);">{{statisticsData[param].secondaire_filter!.categories.mauvais}}</td>
+                            <td class="bg-danger bg-opacity-25">{{statisticsData[param].secondaire_filter!.categories.tres_mauvais}}</td>
+                        </tr>
+                    </ng-container>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

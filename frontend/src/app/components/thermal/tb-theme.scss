@@ -1,0 +1,110 @@
+/* Bilan thermique — variables CSS « Foyer » attendues par les composants repris
+   du dépôt bilan-thermique (mesh-viewer, env-scene), reliées aux jetons PrimeNG
+   de pyabcd.
+
+   Posées sur une classe et non sur :root : `--accent`, `--card`, `--border` ou
+   `--text` sont des noms trop courants pour être définis globalement dans une
+   application qui a déjà les siens. `mesh-viewer` porte cette classe sur son
+   hôte et y lit ses couleurs ; une page peut aussi la poser sur son conteneur
+   pour ses propres éléments.
+
+   Feuille globale, déclarée dans le tableau `styles` d'angular.json — et non
+   importée depuis src/styles.scss : un `@import` Sass y lève un avertissement
+   de dépréciation à chaque build (retrait prévu en Dart Sass 3.0). */
+.tb-theme {
+  /* Suivent le thème clair/sombre de pyabcd. */
+  --accent: var(--p-primary-color);
+  --card: var(--p-content-background);
+  --border: var(--p-content-border-color);
+  --text: var(--p-text-color);
+  --text-mute: var(--p-text-muted-color);
+  --radius-md: var(--p-border-radius-md, 8px);
+
+  /* États : objet sélectionné, végétation, terrain. Valeurs du module
+     d'origine (thème clair) — PrimeNG n'a pas de jeton sémantique équivalent
+     dont la valeur soit garantie lisible par three.js. */
+  --danger: #e14b4b;
+  --success: #1fa463;
+  --success-tint: #e4f6ec;
+
+  /* Teintes de façade par matériau (BD TOPO) et de végétation par essence.
+     Couleurs de DONNÉE, comme l'orthophoto drapée à côté d'elles : identiques
+     dans les deux thèmes, volontairement. */
+  --mat-pierre: #cbbd9c;
+  --mat-brique: #b2634a;
+  --mat-beton: #9b9c98;
+  --mat-enduit: #d8d0bf;
+  --mat-bois: #8a6a4a;
+  --mat-inconnu: #a6a9b1;
+  --veg-feuillu: #3f8f3a;
+  --veg-conifere: #17592a;
+
+  /* Familles de parois du bâtiment étudié (page Bâtiment, lot 3). Couleurs de
+     donnée elles aussi : identiques dans les deux thèmes. */
+  --fam-mur: #d8c9a8;
+  --fam-mitoyen: #8c8f96;
+  --fam-vitrage: #3b8fd4;
+  --fam-toiture: #b2634a;
+  --fam-sol: #6b5b4b;
+  /* Lot 12 (D24) : appendice — hors du volume chauffé. Une teinte qu'aucune
+     paroi n'emploie, pour qu'un classement d'office se voie toujours. */
+  --fam-appendice: #9b6fc7;
+  /* Lot 16 : protection solaire posée (casquette, joue, lames) — un appendice
+     aussi, mais voulu : une teinte à part, pour ne pas le confondre avec une
+     partie classée d'office. */
+  --fam-protection: #2f7d7a;
+
+  /* Flux par triangle (page Calcul, lot 6) : une palette séquentielle par
+     bascule, une seule teinte du pâle au foncé — bleus pour le flux sortant en
+     hiver, orangés pour le flux entrant en été (ColorBrewer « Blues » et
+     « Oranges »). Depuis le lot 10, les indices 0 à 4 sont les ARRÊTS d'un
+     dégradé continu de 0 à la borne haute de la légende (interpolation
+     linéaire entre arrêts, `tb_legend.fluxColor`, le même trajet que le
+     linear-gradient de la légende) ; l'indice 5 reste la couleur « au-delà »,
+     hors dégradé. Le mitoyen (adiabatique, aucun flux calculé) est un gris
+     sans teinte, hors palette, pour ne pas se lire comme un flux nul ;
+     l'environnement, un gris plus pâle encore, en retrait. */
+  --flux-w-0: #deebf7;
+  --flux-w-1: #9ecae1;
+  --flux-w-2: #6baed6;
+  --flux-w-3: #4292c6;
+  --flux-w-4: #2171b5;
+  --flux-w-5: #08306b;
+  --flux-s-0: #fee6ce;
+  --flux-s-1: #fdae6b;
+  --flux-s-2: #fd8d3c;
+  --flux-s-3: #f16913;
+  --flux-s-4: #d94801;
+  --flux-s-5: #7f2704;
+  --flux-mitoyen: #8c8f96;
+  /* Lot 12 : appendice — aucun flux vers l'air par construction, comme le
+     mitoyen, mais dans la teinte des appendices de la page Bâtiment. */
+  --flux-appendice: #9b6fc7;
+  --flux-context: #d4d6db;
+  --flux-context-ground: #e9ecef;
+  --flux-context-veg: #c9d6c4;
+}
+
+/* Thème sombre de pyabcd (`.app-dark` sur <html>, app.config.ts) : mêmes
+   rampes, pas retournées mais reprises — la classe basse est proche du fond,
+   la classe haute la plus lumineuse, pour que « foncé = peu » ne s'inverse
+   pas en « lumineux = peu » sur fond noir. */
+.app-dark .tb-theme {
+  --flux-w-0: #1c3557;
+  --flux-w-1: #234d7d;
+  --flux-w-2: #2c67a6;
+  --flux-w-3: #3f86c9;
+  --flux-w-4: #6aa9e0;
+  --flux-w-5: #b3d4f5;
+  --flux-s-0: #4a2511;
+  --flux-s-1: #6e3412;
+  --flux-s-2: #9a4813;
+  --flux-s-3: #c96218;
+  --flux-s-4: #ec8a3c;
+  --flux-s-5: #fbc48e;
+  --flux-mitoyen: #6b6e75;
+  --flux-appendice: #7d58a6;
+  --flux-context: #3b3f46;
+  --flux-context-ground: #2a2e34;
+  --flux-context-veg: #34433a;
+}

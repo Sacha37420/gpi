@@ -1,0 +1,443 @@
+<div class="ui-page ui-page--wide">
+
+  <header class="ui-page__header">
+    <div class="ui-page__heading">
+      <h1 class="ui-page__title">Formules de calcul</h1>
+      <p class="ui-page__subtitle">
+        Lecture seule : la méthode de calcul d'un indicateur, telle qu'elle a été
+        importée. Aucune formule n'est modifiable ici — le classeur reste la source.
+      </p>
+    </div>
+    <div class="ui-page__actions">
+      <!-- Deux états, pas deux actions : `aria-pressed` porte l'état et le style
+           en découle. Jamais `--primary` sur un segment. -->
+      <div class="ui-segmented" role="group" aria-label="Vue de l'arbre">
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                [attr.aria-pressed]="vue === 'structure'"
+                (click)="choisirVue('structure')">
+          <i class="pi pi-sitemap" aria-hidden="true"></i>
+          Structure
+        </button>
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                [attr.aria-pressed]="vue === 'chemin'"
+                (click)="choisirVue('chemin')">
+          <i class="pi pi-directions" aria-hidden="true"></i>
+          Chemin pris
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <app-group-kind-selector
+      [showBatCount]="false"
+      [showPotMode]="false"
+      [showFilters]="false"
+      [showAdvancedFilters]="false"
+      [showExport]="false"
+      (groupChanged)="onGroupChanged($event)"
+      (selectionReady)="onSelectionReady($event)"
+      (kindChanged)="onKindChanged($event)">
+  </app-group-kind-selector>
+
+  <div class="ui-toolbar">
+    <div class="ui-toolbar__group">
+      <label class="fv-label" for="fv-bat">Bâtiment</label>
+      <select id="fv-bat" class="fv-field fv-field--inline"
+              [ngModel]="batId"
+              (ngModelChange)="onBatChanged($event)"
+              [disabled]="groupId === -1 || isLoadingBatiments">
+        <option [ngValue]="null">— aucun : mode structure —</option>
+        <option *ngFor="let id of batiments" [ngValue]="id">Bâtiment {{ id }}</option>
+      </select>
+      <span *ngIf="isLoadingBatiments" class="ui-spinner ui-spinner--sm"
+            role="status" aria-label="Chargement du parc"></span>
+      <span *ngIf="batiments.length >= batLimit" class="fv-muted">
+        {{ batLimit }} premiers enregistrements du parc
+      </span>
+    </div>
+    <div class="ui-toolbar__group" *ngIf="kindId === -1">
+      <span class="ui-badge">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        Toutes les méthodes : liste agrégée des indicateurs
+      </span>
+    </div>
+  </div>
+
+  <div *ngIf="batimentsError" class="ui-notice ui-notice--danger">
+    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+    {{ batimentsError }}
+  </div>
+
+  <!-- Bandeaux de page : ce que l'arbre ne montre pas, il doit le dire. -->
+  <div *ngIf="phraseModeStructure as phrase" class="ui-notice ui-notice--info">
+    <i class="pi pi-info-circle" aria-hidden="true"></i>
+    {{ phrase }}
+  </div>
+
+  <ng-container *ngIf="tree as arbre">
+    <div *ngIf="arbre.depth_limited.reached" class="ui-notice ui-notice--warn">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>
+        <strong>Arbre incomplet.</strong> La profondeur maximale a été atteinte côté
+        serveur : une partie de cette formule n'est pas servie, et ce qui est affiché
+        ne la décrit pas entièrement.
+        <ng-container *ngIf="cellulesTronquees">
+          Cellules où la troncature a frappé : {{ cellulesTronquees }}.
+        </ng-container>
+        <ng-container *ngIf="!cellulesTronquees">
+          La troncature a frappé dans une expression, sans cellule nommée à citer.
+        </ng-container>
+      </span>
+    </div>
+
+    <div *ngIf="arbre.cycles.length > 0" class="ui-notice ui-notice--danger">
+      <i class="pi pi-refresh" aria-hidden="true"></i>
+      <span>
+        <strong>Boucle de références.</strong>
+        {{ arbre.cycles.length }} cellule(s) s'appellent elles-mêmes, directement ou
+        par une chaîne de références : {{ cycles }}. Ce n'est pas une répétition — le
+        calcul ne peut pas aboutir sur cette branche.
+      </span>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="valeurs as v">
+    <div *ngIf="!v.calcule" class="ui-notice ui-notice--warn">
+      <i class="pi pi-clock" aria-hidden="true"></i>
+      <span>
+        Cette méthode n'a jamais tourné pour ce bâtiment : toutes les absences valent
+        « jamais calculé ». Ce n'est pas une absence de donnée.
+      </span>
+    </div>
+    <div *ngFor="let avertissement of v.avertissements" class="ui-notice ui-notice--warn">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      {{ avertissement }}
+    </div>
+    <div *ngIf="v.masquees > 0" class="ui-notice ui-notice--info">
+      <i class="pi pi-eye-slash" aria-hidden="true"></i>
+      {{ v.masquees }} valeur(s) masquée(s) par le réglage du groupe : elles ne sont
+      pas rendues. Une absence silencieuse serait un mensonge, celle-ci est comptée.
+    </div>
+  </ng-container>
+
+  <div *ngIf="valeursError" class="ui-notice ui-notice--danger">
+    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+    {{ valeursError }}
+  </div>
+
+  <!-- Légende : elle décrit EXACTEMENT ce qui est rendu ci-dessous, pas une
+       intention. Elle annonçait cinq natures dont une pastille blanche pour les
+       constantes — qui sont rendues en texte gris, sans pastille — et omettait
+       les signaux les plus déroutants de l'écran. -->
+  <section class="ui-section">
+    <div class="ui-section__header">
+      <h2 class="ui-section__title">Légende des signes</h2>
+      <button type="button" class="ui-btn ui-btn--tertiary"
+              [attr.aria-expanded]="legendeVisible"
+              (click)="basculerLegende()">
+        <i [ngClass]="chevron(legendeVisible)" aria-hidden="true"></i>
+        {{ legendeVisible ? 'Masquer' : 'Afficher' }}
+      </button>
+    </div>
+
+    <dl *ngIf="legendeVisible" class="fv-legend">
+      <dt>
+        <span class="ui-badge ui-badge--info">
+          <i class="pi pi-pencil" aria-hidden="true"></i>saisie
+        </span>
+      </dt>
+      <dd>Donnée d'entrée du parc, telle que le classeur la déclare.</dd>
+
+      <dt>
+        <span class="ui-badge">
+          <i class="pi pi-cog" aria-hidden="true"></i>étape
+        </span>
+      </dt>
+      <dd>
+        Variable intermédiaire de la méthode. Dépliable : sa formule n'est servie
+        qu'une seule fois, et résolue au dépliage.
+      </dd>
+
+      <dt>
+        <span class="ui-badge ui-badge--success">
+          <i class="pi pi-flag" aria-hidden="true"></i>indicateur
+        </span>
+      </dt>
+      <dd>Résultat nommé de la méthode. Dépliable.</dd>
+
+      <dt>
+        <span class="ui-badge ui-badge--warn">
+          <i class="pi pi-sliders-h" aria-hidden="true"></i>consolidation
+        </span>
+      </dt>
+      <dd>
+        Cellule qui s'interpose entre une saisie et le calcul : elle passe la saisie,
+        lui substitue un repli, ou la réécrit. Les cas sont rendus en français et dans
+        l'ordre. Quand le serveur n'a pas reconnu la règle, l'écran l'écrit et ne
+        déduit aucun cas.
+      </dd>
+
+      <dt><span class="fv-constant">2,70</span></dt>
+      <dd>
+        Constante : texte gris en police à largeur fixe, <strong>sans pastille</strong>.
+      </dd>
+
+      <dt>
+        <span class="ui-badge">
+          <i class="pi pi-table" aria-hidden="true"></i>table
+        </span>
+      </dt>
+      <dd>
+        Plage du classeur, avec ses dimensions. Son contenu n'est
+        <strong>jamais</strong> déplié dans l'arbre : il se consulte dans
+        « Tables citées », en bas de page.
+      </dd>
+
+      <dt>
+        <span class="ui-badge">
+          <i class="pi pi-arrow-up" aria-hidden="true"></i>déjà détaillée plus haut
+        </span>
+      </dt>
+      <dd>
+        La même cellule, rencontrée une seconde fois : rien n'est répété. Dépliable à
+        la demande, mais jamais par « Tout déplier ».
+      </dd>
+
+      <dt>
+        <span class="ui-badge ui-badge--danger">
+          <i class="pi pi-refresh" aria-hidden="true"></i>boucle
+        </span>
+      </dt>
+      <dd>
+        La cellule s'appelle elle-même. Ce n'est <strong>pas</strong> une répétition :
+        l'arbre s'arrête là et le calcul ne peut pas aboutir.
+      </dd>
+
+      <dt>
+        <span class="ui-badge ui-badge--warn">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>formule tronquée
+        </span>
+      </dt>
+      <dd>
+        La profondeur maximale a été atteinte côté serveur : la suite de la branche
+        n'est pas servie. Ce qui est affiché est incomplet.
+      </dd>
+
+      <dt>
+        <span class="ui-badge ui-badge--danger">
+          <i class="pi pi-question-circle" aria-hidden="true"></i>cellule non résolue
+        </span>
+      </dt>
+      <dd>
+        Citée par la formule, rattachée à rien par l'import. Ce n'est pas une valeur
+        absente : c'est une référence sans objet.
+      </dd>
+
+      <dt>
+        <span class="ui-badge ui-badge--warn">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>repli Python
+        </span>
+      </dt>
+      <dd>
+        Cette fonction est absente du compilateur SQL. Sa seule présence fait basculer
+        le kind entier — tous bâtiments, toutes colonnes — sur le moteur Python.
+      </dd>
+
+      <dt>
+        <span class="ui-badge ui-badge--danger">
+          <i class="pi pi-times-circle" aria-hidden="true"></i>non évaluable
+        </span>
+      </dt>
+      <dd>
+        Aucun moteur n'implémente cette fonction : la cellule échoue au calcul. Elle
+        s'importe, s'affiche et se ré-exporte pourtant sans un mot.
+      </dd>
+
+      <dt>
+        <span class="ui-badge ui-badge--success">
+          <i class="pi pi-check" aria-hidden="true"></i>branche prise
+        </span>
+        <span class="ui-badge">
+          <i class="pi pi-ban" aria-hidden="true"></i>branche non prise
+        </span>
+      </dt>
+      <dd>
+        Mode « chemin pris » uniquement : la branche que la condition a retenue, et
+        celle qu'elle a écartée — repliée, en liseré pointillé et en texte dégradé.
+      </dd>
+
+      <dt>
+        <span class="ui-badge ui-badge--warn">
+          <i class="pi pi-question-circle" aria-hidden="true"></i>indéterminé
+        </span>
+      </dt>
+      <dd>
+        Le verdict n'est pas établi : l'écran n'évalue rien, il ne compare que des
+        valeurs déjà résolues par le serveur. Aucune branche n'est alors marquée, et
+        la raison est écrite sous la condition.
+      </dd>
+
+      <dt>
+        <span class="ui-badge ui-badge--info">
+          <i class="pi pi-pencil" aria-hidden="true"></i>saisi
+        </span>
+        <span class="ui-badge ui-badge--warn">
+          <i class="pi pi-undo" aria-hidden="true"></i>repli
+        </span>
+        <span class="ui-badge ui-badge--warn">
+          <i class="pi pi-sync" aria-hidden="true"></i>réécrit
+        </span>
+      </dt>
+      <dd>
+        Nature de la valeur, en mode « chemin pris » : <em>saisi</em>, <em>repli</em>,
+        <em>réécrit</em>, <em>calculé</em>, <em>projeté</em>, <em>rien</em>,
+        <em>rien, après repli</em>, <em>jamais calculé</em>, <em>masquée</em>. Le mot
+        <strong>remplace</strong> le nombre quand la valeur est absente.
+      </dd>
+
+      <dt><span class="fv-muted">· enrichissement</span></dt>
+      <dd>
+        L'origine, en suffixe de ligne et jamais en pastille : par quelle porte la
+        valeur a été écrite — <em>manuelle</em>, <em>document</em>,
+        <em>cartographie</em>, <em>import</em>, <em>enrichissement</em>,
+        <em>bilan thermique</em>, <em>performance réelle</em>, ou
+        <em>origine inconnue</em>. La nature dit où le calcul a pris la valeur,
+        l'origine dit qui l'a écrite : « origine inconnue » n'est pas une saisie
+        attestée. Les deux cas les moins intuitifs — valeur arbitrée entre deux
+        sources, valeur décrivant un groupe de bâtiments — sont écrits en phrases
+        sous le nœud, et non réduits à un glyphe.
+      </dd>
+    </dl>
+  </section>
+
+  <div class="fv-columns">
+
+    <!-- Sélecteur d'indicateur : largeur fixe, comme le panneau des compteurs de rp_view -->
+    <section class="ui-section fv-aside">
+      <div class="ui-section__header">
+        <h2 class="ui-section__title">Indicateur</h2>
+      </div>
+
+      <div class="fv-stack">
+        <label class="fv-label" for="fv-recherche">Rechercher</label>
+        <input id="fv-recherche" type="text" class="fv-field"
+               placeholder="Nom d'indicateur ou de méthode"
+               [ngModel]="searchTerm"
+               (ngModelChange)="onRechercheChanged($event)" />
+
+        <div *ngIf="isLoadingList" class="ui-state">
+          <span class="ui-spinner" role="status" aria-label="Chargement"></span>
+          Chargement des indicateurs…
+        </div>
+        <div *ngIf="listError" class="ui-state ui-state--error">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          {{ listError }}
+        </div>
+
+        <ng-container *ngIf="!isLoadingList && !listError">
+          <p *ngIf="filteredIndicators.length === 0" class="ui-state ui-state--empty">
+            Aucun indicateur trouvé.
+          </p>
+
+          <ul *ngIf="filteredIndicators.length > 0" class="fv-picklist">
+            <!-- La sélection passe par un VRAI bouton à l'intérieur du `<li>`, et non
+                 par `role="button"` posé sur le `<li>` : ce rôle remplace celui
+                 d'élément de liste, et un lecteur d'écran cesse alors d'annoncer la
+                 liste et son nombre d'entrées. Le bouton apporte nativement la
+                 tabulation, Entrée et Espace, et `aria-pressed` est valide sur un
+                 bouton — contrairement à `aria-selected`, qui ne l'est que sous un
+                 `listbox`/`grid`/`tree`. L'anneau de focus vient de `_a11y.scss`. -->
+            <li *ngFor="let item of filteredIndicators">
+              <button type="button" class="fv-pick"
+                      [attr.aria-pressed]="selectedIndicatorId === item.id"
+                      (click)="selectIndicator(item)">
+                {{ item.name }}
+                <span class="fv-pick__meta">
+                  {{ item.excel_simple_name }}<ng-container *ngIf="item.kindName"> — {{ item.kindName }}</ng-container>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </ng-container>
+      </div>
+    </section>
+
+    <!-- Formule : prend tout l'espace restant (min-w-0 pour laisser le défilement
+         horizontal à l'arbre plutôt que de pousser toute la page) -->
+    <section class="ui-section fv-main">
+      <div class="ui-section__header">
+        <h2 class="ui-section__title">
+          {{ selectedIndicatorName || 'Formule' }}
+        </h2>
+        <div class="ui-actions" *ngIf="tree">
+          <span class="ui-badge">
+            <i class="pi pi-sitemap" aria-hidden="true"></i>
+            {{ tree.node_count }} nœuds
+          </span>
+          <span *ngIf="isLoadingValeurs" class="ui-spinner ui-spinner--sm"
+                role="status" aria-label="Chargement des valeurs"></span>
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                  (click)="expandAllNodes()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            Tout déplier
+          </button>
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                  (click)="collapseAllNodes()">
+            <i class="pi pi-minus" aria-hidden="true"></i>
+            Tout replier
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="!selectedIndicatorId" class="ui-state ui-state--empty">
+        Sélectionnez un indicateur dans la liste pour afficher sa formule.
+      </div>
+
+      <div *ngIf="isLoadingTree" class="ui-state">
+        <span class="ui-spinner" role="status" aria-label="Chargement"></span>
+        Chargement de la formule…
+      </div>
+
+      <div *ngIf="treeError" class="ui-state ui-state--error">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        {{ treeError }}
+      </div>
+
+      <ng-container *ngIf="tree as arbre">
+        <div class="fv-tree">
+          <app-formula-node-view [node]="arbre.root" [ctx]="ctx"
+                                 [expandAll]="expandAllSignal"></app-formula-node-view>
+        </div>
+
+        <!-- Quatrième vue, et gratuite : le texte Excel canonique régénéré depuis
+             l'AST. Elle clôt la question « la vue ment-elle ? ». -->
+        <div class="fv-stack" *ngIf="arbre.excel_formula as texte">
+          <button type="button" class="ui-btn ui-btn--tertiary"
+                  [attr.aria-expanded]="excelVisible"
+                  (click)="basculerExcel()">
+            <i [ngClass]="chevron(excelVisible)" aria-hidden="true"></i>
+            Formule Excel d'origine (texte régénéré)
+          </button>
+          <pre *ngIf="excelVisible" class="fv-code">{{ texte }}</pre>
+        </div>
+      </ng-container>
+    </section>
+  </div>
+
+  <!-- Tables citées : le contenu des plages, servi UNE fois, hors de l'arbre. -->
+  <ng-container *ngIf="tree as arbre">
+    <section class="ui-section" *ngIf="aDesCatalogues">
+      <div class="ui-section__header">
+        <h2 class="ui-section__title">Tables citées</h2>
+        <p class="ui-section__subtitle">
+          Les plages du classeur citées par cette formule. Servies une seule fois et sur
+          toutes leurs colonnes — y compris les rubriques que plus aucune formule ne cite.
+        </p>
+      </div>
+      <app-formula-catalog-view *ngFor="let entree of arbre.catalogs | keyvalue"
+                                [nom]="entree.key"
+                                [catalog]="entree.value"></app-formula-catalog-view>
+    </section>
+  </ng-container>
+
+</div>

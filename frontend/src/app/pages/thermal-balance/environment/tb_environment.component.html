@@ -1,0 +1,360 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-4">Bilan thermique — Environnement</h2>
+
+  <app-tb-study-selector></app-tb-study-selector>
+
+  <ng-container *ngIf="selection.opened() as opened">
+
+    <!-- ── Génération ─────────────────────────────────────────────────── -->
+    <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+      <div class="font-semibold mb-1">Environnement 3D</div>
+      <p class="text-xs text-gray-500 mb-3">
+        Bâtiments voisins, arbres et relief qui masquent le soleil, reconstruits autour du point moyen
+        du bâtiment. Quand la plateforme l'autorise et que la zone est couverte, à partir du relevé
+        LiDAR HD de l'IGN : emprises BD TOPO recalées sur le nuage, toitures relevées, arbres et terrain
+        mesurés. Sinon, à partir de la BD TOPO (repli OpenStreetMap) : hauteurs issues des attributs,
+        toits plats, arbres à hauteur forfaitaire. Le compte rendu dit lequel a servi.
+      </p>
+
+      <div *ngIf="opened.study.latitude === null" class="p-2 rounded bg-orange-50 text-orange-800 text-xs">
+        Ce bâtiment n'a pas de point moyen : l'environnement ne peut pas être placé. Renseignez les
+        coordonnées d'au moins une de ses lignes.
+      </div>
+
+      <div *ngIf="opened.study.latitude !== null" class="flex flex-wrap items-end gap-4">
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Rayon (m)</span>
+          <input type="number" step="10" [min]="radiusBounds[0]" [max]="radiusBounds[1]"
+                 [(ngModel)]="radius" class="p-inputtext text-sm w-28" [disabled]="jobActive || busy" />
+        </label>
+        <label class="flex items-center gap-2">
+          <input type="checkbox" [(ngModel)]="includeVegetation" [disabled]="jobActive || busy" />
+          <span>Végétation</span>
+        </label>
+        <label class="flex items-center gap-2">
+          <input type="checkbox" [(ngModel)]="includeTerrain" [disabled]="jobActive || busy" />
+          <span>Relief du terrain</span>
+        </label>
+        <button type="button" class="ui-btn ui-btn--primary" (click)="generate()"
+                [disabled]="jobActive || busy || loading || radius < radiusBounds[0] || radius > radiusBounds[1]">
+          {{ env ? 'Régénérer' : 'Générer' }}
+        </button>
+      </div>
+      <div class="text-xs text-gray-500 mt-1" *ngIf="opened.study.latitude !== null">
+        De {{ radiusBounds[0] }} à {{ radiusBounds[1] }} m : au-delà, un voisin de 20 m sous-tend moins de 5°
+        au-dessus de l'horizon. Une seule génération à la fois sur la plateforme.
+      </div>
+      <div *ngIf="opened.study.needs_review && env" class="text-xs text-orange-700 mt-2">
+        L'étude est à revoir : régénérer l'environnement autour du point moyen actuel lève cet état.
+      </div>
+
+      <!-- Avancement -->
+      <div *ngIf="job as j" class="mt-3">
+        <ng-container *ngIf="j.status === 'PENDING' || j.status === 'RUNNING'">
+          <div class="flex items-center gap-3">
+            <div class="h-2 bg-gray-200 rounded w-64 overflow-hidden">
+              <div class="h-2 bg-blue-500" [style.width.%]="j.progress"></div>
+            </div>
+            <span class="text-xs text-gray-600">{{ j.progress }} % — {{ j.message || 'en attente' }}</span>
+          </div>
+        </ng-container>
+        <div *ngIf="j.status === 'ERROR'" class="p-2 rounded bg-red-50 text-red-700 text-xs">
+          <div class="font-semibold">Génération en échec ({{ j.updated_at | date:'dd/MM/yyyy HH:mm' }})</div>
+          <div class="whitespace-pre-line">{{ j.message }}</div>
+        </div>
+      </div>
+    </section>
+
+    <div *ngIf="error" class="text-red-500 text-sm mb-2">{{ error }}</div>
+    <div *ngIf="message" class="text-green-700 text-sm mb-2">{{ message }}</div>
+    <div *ngIf="loading && !env" class="text-gray-400 text-xs mb-2">Chargement de la scène…</div>
+
+    <!-- ── Scène ──────────────────────────────────────────────────────── -->
+    <section *ngIf="env as e" class="border border-gray-200 rounded p-3 mb-4 text-sm">
+
+      <!-- Compte rendu de génération -->
+      <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-600 mb-2">
+        <span class="px-2 rounded" [class.bg-green-100]="e.generation.source === 'lidar'"
+              [class.bg-gray-100]="e.generation.source !== 'lidar'">
+          {{ e.generation.source === 'lidar' ? 'LiDAR HD × BD TOPO' : 'Repli BD TOPO / OpenStreetMap' }}
+        </span>
+        <span *ngIf="e.generation.lidar?.acquisition?.length">
+          relevé LiDAR du {{ e.generation.lidar!.acquisition!.join(', ') }}
+        </span>
+        <span *ngIf="globalShift !== null">emprises BD TOPO recalées de {{ globalShift | number:'1.1-1' }} m</span>
+        <span>Rayon {{ e.generation.radius_m }} m</span>
+        <span *ngIf="e.georef_lat !== null" class="font-mono">
+          origine {{ e.georef_lat | number:'1.6-6' }}, {{ e.georef_lon | number:'1.6-6' }}
+        </span>
+        <span *ngIf="e.georef_ground_z !== null">z = 0 à {{ e.georef_ground_z | number:'1.1-1' }} m NGF</span>
+        <span *ngIf="e.generation.generated_at">générée le {{ e.generation.generated_at | date:'dd/MM/yyyy HH:mm' }}</span>
+      </div>
+      <div *ngIf="movedSinceGeneration as moved" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-2">
+        Le point moyen du bâtiment s'est déplacé de {{ moved | number:'1.0-0' }} m depuis cette génération.
+        La scène ne suit pas : son repère est fixé à la génération. Régénérez-la pour la recentrer.
+      </div>
+      <div *ngIf="e.generation.review_cleared" class="text-xs text-gray-500 mb-2">
+        Cette génération a levé l'état « à revoir » de l'étude, dont le motif était :
+        <span class="whitespace-pre-line">{{ e.generation.review_cleared }}</span>
+      </div>
+
+      <ul class="tb-theme flex flex-wrap gap-x-5 gap-y-1 text-xs mb-2">
+        <li class="flex items-center gap-1">
+          <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--danger)"></span>
+          {{ clickMode === 'compose' ? 'Sélection en cours' : 'Objet consulté' }}
+          <strong *ngIf="clickMode === 'compose'">{{ workingIds.length }}</strong>
+        </li>
+        <li class="flex items-center gap-1">
+          <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--accent)"></span>
+          Bâtiment étudié validé <strong>{{ studiedIds.length }}</strong>
+        </li>
+        <li class="flex items-center gap-1">
+          <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--mat-inconnu)"></span>
+          Bâtiments <strong>{{ count('building', 'active') }}</strong>
+        </li>
+        <li class="flex items-center gap-1">
+          <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--success)"></span>
+          Végétation <strong>{{ count('vegetation', 'active') }}</strong>
+        </li>
+        <li class="flex items-center gap-1">
+          <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--success-tint)"></span>
+          Terrain <strong>{{ count('terrain', 'active') }}</strong>
+        </li>
+        <li class="flex items-center gap-1">
+          <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--border)"></span>
+          Retirés <strong>{{ removedObjects.length }}</strong>
+        </li>
+      </ul>
+
+      <div class="flex flex-wrap items-center gap-4 mb-2 text-xs">
+        <span class="font-medium text-gray-700">Un clic dans la vue :</span>
+        <label class="flex items-center gap-1">
+          <input type="radio" name="tbClickMode" [checked]="clickMode === 'compose'" (change)="setClickMode('compose')" />
+          compose le bâtiment étudié
+        </label>
+        <label class="flex items-center gap-1">
+          <input type="radio" name="tbClickMode" [checked]="clickMode === 'inspect'" (change)="setClickMode('inspect')" />
+          consulte un obstacle (pour le retirer ou le restaurer)
+        </label>
+        <label class="flex items-center gap-1 ml-auto">
+          <input type="checkbox" [(ngModel)]="showTexture" />
+          orthophoto
+        </label>
+      </div>
+      <div class="text-xs text-gray-500 mb-2">Un glisser fait tourner la vue, la molette zoome.</div>
+
+      <div class="w-full border border-gray-200 rounded overflow-hidden" style="height: 32rem">
+        <app-env-scene
+          [env]="e"
+          [selectedIds]="sceneSelectedIds"
+          [pickable]="true"
+          [showTexture]="showTexture"
+          (objectClick)="onObjectClick($event)"
+        />
+      </div>
+      <app-tb-sources class="mt-1" [keys]="sourceKeys"></app-tb-sources>
+
+      <!-- Composition du bâtiment étudié (D2) -->
+      <div *ngIf="clickMode === 'compose'" class="mt-3">
+        <div class="font-semibold mb-1">Bâtiment étudié</div>
+
+        <ng-container *ngIf="proposal as p">
+          <div *ngIf="p.mode === 'contains'" class="text-xs text-gray-600">
+            Proposé : le bâtiment #{{ p.seed_id }}, dont l'emprise contient le point moyen<span
+              *ngIf="p.object_ids.length > 1">, et {{ p.object_ids.length - 1 }} bâtiment(s) accolé(s) de proche en
+              proche (à moins de {{ p.tolerance_m }} m)</span>.
+          </div>
+          <div *ngIf="p.mode === 'nearest'" class="p-2 rounded bg-orange-50 text-orange-800 text-xs">
+            Aucune emprise ne contient le point moyen — c'est souvent un point d'adresse posé sur la voie.
+            Le bâtiment le plus proche, #{{ p.seed_id }} à {{ p.seed_distance_m | number:'1.0-1' }} m, est proposé
+            <span *ngIf="p.object_ids.length > 1">avec {{ p.object_ids.length - 1 }} accolé(s)</span> :
+            vérifiez que c'est bien lui.
+          </div>
+          <div *ngIf="p.mode === 'none'" class="p-2 rounded bg-orange-50 text-orange-800 text-xs">
+            Aucun bâtiment à moins de {{ p.nearest_max_m }} m du point moyen<span *ngIf="p.seed_distance_m !== null">
+              (le plus proche est à {{ p.seed_distance_m | number:'1.0-0' }} m)</span> : désignez le bâtiment dans la vue.
+          </div>
+          <div *ngIf="p.capped" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mt-1">
+            La proposition s'arrête à {{ p.max_objects }} objets : {{ p.left_out_ids.length }} bâtiment(s) accolé(s)
+            laissé(s) de côté. Ajoutez-les au clic s'ils font partie du bâtiment.
+          </div>
+        </ng-container>
+
+        <div class="text-xs text-gray-600 mt-2">
+          Cliquez un bâtiment pour l'ajouter à la sélection ou l'en retirer. Plusieurs emprises sont réunies en
+          <strong>un seul</strong> volume : les murs qui les séparent disparaissent, et un ressaut de toiture entre
+          deux parties devient un mur extérieur au-dessus du toit le plus bas. Elles doivent se toucher.
+        </div>
+        <div class="text-xs mt-1">
+          Sélection : <span class="font-mono">{{ workingIds.length ? '#' + workingIds.join(', #') : 'aucune' }}</span>
+          <span *ngIf="building && !selectionDirty" class="text-green-700"> — validée</span>
+          <span *ngIf="building && selectionDirty" class="text-orange-700"> — différente du bâtiment validé</span>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mt-2">
+          <button type="button" class="ui-btn ui-btn--primary" (click)="validateSelection()"
+                  [disabled]="busy || jobActive || !workingIds.length || (building !== null && !selectionDirty)">
+            Valider le bâtiment étudié
+          </button>
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="resetToProposal()"
+                  [disabled]="busy || !proposal || selectionIsProposal">
+            Revenir à la proposition
+          </button>
+          <button *ngIf="building" type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                  (click)="resetToValidated()" [disabled]="busy || !selectionDirty">
+            Revenir au bâtiment validé
+          </button>
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="clearSelection()"
+                  [disabled]="busy || !workingIds.length">
+            Tout désélectionner
+          </button>
+        </div>
+      </div>
+
+      <!-- Fiche de l'objet consulté -->
+      <div *ngIf="clickMode === 'inspect'" class="mt-3">
+        <div *ngIf="!focused" class="text-xs text-gray-500">Cliquez un objet dans la vue pour le consulter.</div>
+        <div *ngIf="focused as obj" class="border border-gray-200 rounded p-2">
+          <div class="font-semibold">
+            {{ objectLabel(obj) }}
+            <span class="text-xs font-normal text-gray-500">
+              — {{ obj.status === 'active' ? 'obstacle' : obj.status === 'removed' ? 'retiré' : 'bâtiment étudié' }}
+            </span>
+          </div>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 text-xs mt-1">
+            <dt class="text-gray-500">Provenance</dt><dd>{{ originLabel(obj.origin) }}</dd>
+            <ng-container *ngIf="obj.reason"><dt class="text-gray-500">Remarque</dt><dd>{{ obj.reason }}</dd></ng-container>
+            <ng-container *ngIf="num(obj, 'height_m') !== null">
+              <dt class="text-gray-500">Hauteur</dt>
+              <dd>{{ num(obj, 'height_m') | number:'1.1-1' }} m<span *ngIf="obj.info['approx_height']"> (estimée)</span></dd>
+            </ng-container>
+            <ng-container *ngIf="num(obj, 'base_z') !== null">
+              <dt class="text-gray-500">Pied</dt><dd>{{ num(obj, 'base_z') | number:'1.1-1' }} m</dd>
+            </ng-container>
+            <ng-container *ngIf="text(obj, 'roof') && obj.kind === 'building'">
+              <dt class="text-gray-500">Toiture</dt><dd>{{ text(obj, 'roof') }}</dd>
+            </ng-container>
+            <ng-container *ngIf="shiftLabel(obj) as shift">
+              <dt class="text-gray-500">Recalage BD TOPO</dt><dd>{{ shift }}</dd>
+            </ng-container>
+            <ng-container *ngIf="num(obj, 'lidar_cover') !== null">
+              <dt class="text-gray-500">Emprise couverte par le toit LiDAR</dt>
+              <dd>
+                {{ num(obj, 'lidar_cover')! * 100 | number:'1.0-0' }} %
+                <span *ngIf="num(obj, 'lidar_cover_before') !== null">
+                  (avant recalage : {{ num(obj, 'lidar_cover_before')! * 100 | number:'1.0-0' }} %)
+                </span>
+              </dd>
+            </ng-container>
+            <ng-container *ngIf="text(obj, 'usage')">
+              <dt class="text-gray-500">Usage BD TOPO</dt><dd>{{ text(obj, 'usage') }}</dd>
+            </ng-container>
+            <ng-container *ngIf="text(obj, 'bdtopo_id')">
+              <dt class="text-gray-500">Identifiant BD TOPO</dt><dd class="font-mono">{{ text(obj, 'bdtopo_id') }}</dd>
+            </ng-container>
+            <ng-container *ngIf="obj.kind === 'vegetation' && obj.origin === 'lidar'">
+              <dt class="text-gray-500">Essence (CoSIA)</dt><dd>{{ text(obj, 'essence') ?? 'inconnue' }}</dd>
+              <ng-container *ngIf="text(obj, 'forme')">
+                <dt class="text-gray-500">Forme</dt><dd>{{ text(obj, 'forme') }}</dd>
+              </ng-container>
+              <ng-container *ngIf="num(obj, 'crown_base_m') !== null">
+                <dt class="text-gray-500">Bas du houppier</dt><dd>{{ num(obj, 'crown_base_m') | number:'1.1-1' }} m</dd>
+              </ng-container>
+              <ng-container *ngIf="num(obj, 'k_measured') !== null">
+                <dt class="text-gray-500">Transparence mesurée</dt>
+                <dd>
+                  {{ num(obj, 'k_measured')! * 100 | number:'1.0-0' }} %
+                  <span *ngIf="num(obj, 'k_bare') !== null"> — relevé hors feuillage, valeur « en feuilles » appliquée</span>
+                </dd>
+              </ng-container>
+            </ng-container>
+            <ng-container *ngIf="obj.k !== null">
+              <dt class="text-gray-500">Transparence</dt><dd>{{ obj.k * 100 | number:'1.0-0' }} %</dd>
+            </ng-container>
+            <ng-container *ngIf="num(obj, 'distance_m') !== null">
+              <dt class="text-gray-500">Distance au centre</dt><dd>{{ num(obj, 'distance_m') | number:'1.0-0' }} m</dd>
+            </ng-container>
+          </dl>
+          <div class="flex gap-2 mt-2">
+            <button *ngIf="obj.status === 'active'" type="button" class="ui-btn ui-btn--danger ui-btn--sm"
+                    (click)="setStatus([obj.id], 'removed')" [disabled]="busy || jobActive">
+              Retirer des obstacles
+            </button>
+            <button *ngIf="obj.status === 'removed'" type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    (click)="setStatus([obj.id], 'active')" [disabled]="busy || jobActive">
+              Restaurer
+            </button>
+            <span *ngIf="obj.status === 'studied'" class="text-xs text-gray-500">
+              Il fait partie du bâtiment étudié : modifiez la sélection en mode « compose ».
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <details *ngIf="removedObjects.length" class="mt-3">
+        <summary class="text-xs text-gray-600 cursor-pointer">Objets retirés ({{ removedObjects.length }})</summary>
+        <ul class="text-xs mt-1">
+          <li *ngFor="let o of removedObjects" class="flex items-center gap-2 py-0.5">
+            <span>{{ objectLabel(o) }}</span>
+            <button type="button" class="ui-btn ui-btn--tertiary" (click)="setStatus([o.id], 'active')"
+                    [disabled]="busy || jobActive">Restaurer</button>
+          </li>
+        </ul>
+      </details>
+
+      <details *ngIf="e.generation.warnings?.length" class="mt-2">
+        <summary class="text-xs text-gray-600 cursor-pointer">
+          Compte rendu de génération ({{ e.generation.warnings!.length }} remarque(s))
+        </summary>
+        <ul class="list-disc ml-5 text-xs mt-1">
+          <li *ngFor="let w of e.generation.warnings">{{ w }}</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- ── Bâtiment validé ────────────────────────────────────────────── -->
+    <section *ngIf="building as b" class="border border-gray-200 rounded p-3 mb-4 text-sm">
+      <div class="font-semibold mb-1">Enveloppe du bâtiment étudié</div>
+      <div *ngIf="b.summary as s" class="flex flex-wrap gap-x-8 gap-y-2">
+        <div>
+          <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Objets</div>
+          <div class="font-mono">#{{ b.object_ids.join(', #') }}</div>
+        </div>
+        <div>
+          <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Volume</div>
+          <div>{{ s.volume_m3 | number:'1.0-0' }} m³ <span class="text-xs text-green-700">enveloppe fermée</span></div>
+        </div>
+        <div>
+          <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Surfaces</div>
+          <div class="text-xs">
+            murs {{ s.areas_m2.mur | number:'1.0-0' }} m²
+            <span *ngIf="s.areas_m2.mur_mitoyen > 0">· mitoyens {{ s.areas_m2.mur_mitoyen | number:'1.0-0' }} m²</span>
+            · toiture {{ s.areas_m2.toiture | number:'1.0-0' }} m² · plancher {{ s.areas_m2.sol | number:'1.0-0' }} m²
+            <span *ngIf="(s.areas_m2.appendice ?? 0) > 0">· appendices {{ s.areas_m2.appendice | number:'1.0-0' }} m² (hors enveloppe)</span>
+          </div>
+          <div class="text-xs text-gray-500">{{ s.walls }} paroi(s) verticale(s), {{ s.n_triangles }} triangles</div>
+        </div>
+      </div>
+      <div *ngIf="thinParts as t" class="mt-2 text-xs">
+        <div *ngIf="t.parts.length" class="p-2 rounded bg-purple-50 text-purple-900">
+          {{ t.parts.length }} partie(s) classée(s) d'office hors du volume chauffé (appendices :
+          <span *ngFor="let p of t.parts; let last = last">{{ p.kind === 'basse' ? 'partie basse' : 'élément mince' }},
+            {{ p.area_m2 | number:'1.0-1' }} m²{{ last ? '' : ' ; ' }}</span>) — seuils e_min {{ t.e_min_m }} m,
+          h_min {{ t.h_min_m }} m. Elles ombrent sans échanger avec l'air intérieur ; à revoir, et à rendre au
+          volume chauffé si besoin, à l'étape
+          <a routerLink="/app/thermal-balance/building" class="ui-link">Bâtiment</a>.
+        </div>
+        <div *ngIf="t.control && t.control.triangles > 0" class="p-2 rounded bg-orange-50 text-orange-800 mt-1">
+          Contrôle par rayons : {{ t.control.area_m2 | number:'1.0-1' }} m² de parois encore plus minces que
+          e_min, laissées dans le volume chauffé (détail à l'étape Bâtiment).
+        </div>
+      </div>
+      <div class="text-xs text-gray-500 mt-2">
+        Un mur longé par un bâtiment voisin est marqué mitoyen, sur toute sa hauteur et sans comparer la hauteur
+        du voisin ; le calcul le traite en adiabatique (aucun échange, aucun soleil, aucune baie). Vitrages, parois et ventilation se règlent à
+        l'étape Bâtiment<span *ngIf="b.configured"> (configuration appliquée, reconstruite à chaque changement
+        de cette enveloppe)</span> ; l'ombrage sera recalculé au calcul.
+      </div>
+    </section>
+  </ng-container>
+</div>

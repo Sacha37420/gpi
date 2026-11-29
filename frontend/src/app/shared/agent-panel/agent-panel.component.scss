@@ -1,0 +1,490 @@
+// Panneau d'agents. Sa place dans la page vient de `.ui-with-panel` (socle) ; ce
+// fichier ne règle que son intérieur. La colonne suit la largeur posée ici : c'est
+// ce qui rend la place au contenu quand le panneau est replié.
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  box-sizing: border-box;
+  width: 27.1429rem; // 380px
+  max-width: 100%;
+  height: 100%;
+  padding: var(--app-space-3);
+  color: var(--p-text-color);
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-elevation-1);
+
+  .ui-notice {
+    margin: 0;
+    padding: var(--app-space-2) var(--app-space-3);
+    font-size: var(--app-text-xs);
+  }
+}
+
+// ── Languette, panneau replié ──────────────────────────────────────────────
+
+.ap-languette {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  align-items: center;
+  min-width: 2.2857rem; // 32px : plancher de cible tactile
+  padding: var(--app-space-3) var(--app-space-2);
+  font-size: var(--app-text-xs);
+  font-weight: var(--app-weight-semibold);
+  color: var(--p-text-color);
+  cursor: pointer;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-elevation-1);
+
+  &:hover {
+    background: var(--p-content-hover-background);
+  }
+}
+
+.ap-languette__texte {
+  writing-mode: vertical-rl;
+}
+
+// ── Structure ──────────────────────────────────────────────────────────────
+
+.ap__entete {
+  display: flex;
+  gap: var(--app-space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ap__titre {
+  display: flex;
+  gap: var(--app-space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--app-text-base);
+  font-weight: var(--app-weight-semibold);
+}
+
+.ap__mention {
+  margin: 0;
+  font-size: var(--app-text-xs);
+  color: var(--p-text-muted-color);
+}
+
+// Défile seulement si la fenêtre est trop basse pour tout contenir ; en temps
+// normal, c'est la conversation qui défile.
+.ap__corps {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ap__reglages {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  align-items: flex-start;
+}
+
+.ap__champ {
+  display: flex;
+  gap: var(--app-space-2);
+  align-items: center;
+  width: 100%;
+}
+
+.ap__etiquette {
+  flex: none;
+  font-size: var(--app-text-xs);
+  font-weight: var(--app-weight-semibold);
+}
+
+.ap__select,
+.ap__zone {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--app-space-1) var(--app-space-2);
+  font: inherit;
+  font-size: var(--app-text-sm);
+  color: var(--p-text-color);
+  background: var(--p-content-background);
+  border: 1px solid var(--app-neutral-border);
+  border-radius: var(--app-radius-sm);
+
+  &:disabled {
+    color: var(--p-text-muted-color);
+    cursor: not-allowed;
+    background: var(--app-neutral-subtle);
+    border-style: dashed;
+  }
+}
+
+.ap__zone {
+  display: block;
+  resize: vertical;
+}
+
+.ap__petit {
+  margin: 0;
+  font-size: var(--app-text-xs);
+  color: var(--p-text-muted-color);
+}
+
+.ap__petit--alerte {
+  color: var(--app-warn-text);
+}
+
+.ap__occupe {
+  display: flex;
+  flex: none;
+  gap: var(--app-space-2);
+  align-items: center;
+  font-size: var(--app-text-xs);
+  color: var(--p-text-muted-color);
+}
+
+.ap__saisie {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--app-space-1);
+}
+
+.ap-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+// ── Fil de la conversation ─────────────────────────────────────────────────
+
+.ap__fil {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: var(--app-space-3);
+  min-height: 12rem;
+  padding: var(--app-space-2);
+  overflow-y: auto;
+  background: var(--app-neutral-subtle);
+  border-radius: var(--app-radius-md);
+}
+
+.ap__accueil {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  font-size: var(--app-text-sm);
+
+  p {
+    margin: 0;
+  }
+}
+
+.ap__exemples {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.ap-msg {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  max-width: 100%;
+  font-size: var(--app-text-sm);
+}
+
+// L'auteur est écrit, et le côté change : la teinte n'est pas le seul signal.
+.ap-msg--user {
+  align-self: flex-end;
+  max-width: 90%;
+  padding: var(--app-space-2) var(--app-space-3);
+  color: var(--p-highlight-color);
+  background: var(--p-highlight-background);
+  border-radius: var(--app-radius-md);
+}
+
+.ap-msg--assistant {
+  width: 100%;
+}
+
+.ap-msg__auteur {
+  font-size: var(--app-text-xs);
+  font-weight: var(--app-weight-semibold);
+}
+
+// `pre-wrap` : les sauts de ligne du modèle s'affichent sans passer par du HTML.
+.ap-msg__texte {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ap-conso {
+  margin: 0;
+  font-size: var(--app-text-xs);
+  color: var(--p-text-muted-color);
+  overflow-wrap: anywhere;
+}
+
+// ── Étapes ─────────────────────────────────────────────────────────────────
+
+.ap-etapes {
+  font-size: var(--app-text-xs);
+
+  summary {
+    font-weight: var(--app-weight-medium);
+    color: var(--p-text-muted-color);
+  }
+
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2);
+    padding: 0;
+    margin: var(--app-space-2) 0 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1) var(--app-space-2);
+    align-items: center;
+  }
+}
+
+.ap-etapes__libelle {
+  overflow-wrap: anywhere;
+}
+
+.ap-code {
+  max-height: 14rem;
+  padding: var(--app-space-2);
+  margin: var(--app-space-1) 0 0;
+  overflow: auto;
+  font-family: var(--app-font-family-mono);
+  font-size: var(--app-text-xs);
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--app-radius-sm);
+}
+
+// ── Cartes de proposition ──────────────────────────────────────────────────
+
+.ap-carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  padding: var(--app-space-3);
+  font-size: var(--app-text-xs);
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--app-radius-md);
+}
+
+.ap-carte__titre {
+  margin: 0;
+  font-size: var(--app-text-sm);
+  font-weight: var(--app-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.ap-carte__texte {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ap-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  margin: 0;
+
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--app-space-2);
+  }
+
+  dt {
+    font-weight: var(--app-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Un retrait doit se voir : fond, liseré, icône et graisse, pas la seule couleur.
+.ap-retire {
+  padding: var(--app-space-1) var(--app-space-2);
+  font-weight: var(--app-weight-semibold);
+  color: var(--app-danger-text);
+  background: var(--app-danger-subtle);
+  border: 1px solid var(--app-danger-border);
+  border-radius: var(--app-radius-sm);
+}
+
+.ap-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  padding-left: var(--app-space-4);
+  margin: 0;
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+
+.ap-points--alerte {
+  color: var(--app-warn-text);
+}
+
+.ap-points--erreur {
+  color: var(--app-danger-text);
+}
+
+.ap-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  th,
+  td {
+    padding: var(--app-space-1);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--p-content-border-color);
+  }
+
+  th {
+    font-weight: var(--app-weight-semibold);
+  }
+
+  .pi {
+    margin: 0 var(--app-space-1);
+    font-size: 0.8em;
+  }
+}
+
+.ap-table__nom {
+  display: block;
+  font-weight: var(--app-weight-semibold);
+}
+
+.ap-table__avant {
+  color: var(--p-text-muted-color);
+}
+
+.ap-table__retrait {
+  color: var(--app-danger-text);
+}
+
+.ap-choix {
+  display: flex;
+  gap: var(--app-space-2);
+  align-items: center;
+  font-weight: var(--app-weight-medium);
+  cursor: pointer;
+}
+
+.ap-badge {
+  align-self: flex-start;
+}
+
+.ap-rnb {
+  display: flex;
+  gap: var(--app-space-1);
+  align-items: baseline;
+  margin: 0;
+}
+
+.ap-rnb--panne {
+  font-weight: var(--app-weight-semibold);
+  color: var(--app-warn-text);
+}
+
+.ap-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.ap-resultat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  align-items: flex-start;
+  padding-top: var(--app-space-2);
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+.ap-ignoree {
+  display: flex;
+  gap: var(--app-space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--p-text-muted-color);
+}
+
+.ap-lot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+}
+
+// Même seuil que `.ui-with-panel` : le panneau passe sous le contenu et prend sa
+// largeur. La conversation garde une hauteur bornée, sans quoi la page s'allongerait
+// à chaque message.
+@media screen and (max-width: 1099.98px) {
+  .ap {
+    width: 100%;
+    height: auto;
+  }
+
+  .ap__corps {
+    overflow-y: visible;
+  }
+
+  .ap__fil {
+    flex: none;
+    max-height: 32rem;
+  }
+
+  .ap-languette {
+    flex-direction: row;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .ap-languette__texte {
+    writing-mode: horizontal-tb;
+  }
+}

@@ -1,0 +1,1653 @@
+{
+  "version": 1,
+  "installed_at": "2026-09-09T15:27:06+00:00",
+  "updated_at": "2026-10-08T10:56:42+00:00",
+  "payload_dir": ".ai_wrapper",
+  "created": [
+    {
+      "path": ".ai_wrapper/exemples/LISEZMOI.md",
+      "sha256": "78e06c791943c1302f27bb90bd903cd13c43ed7ccc4cd98b7e312afe774bd043"
+    },
+    {
+      "path": ".ai_wrapper/exemples/analyse/ENB2012_data.xlsx",
+      "sha256": "7a251266acf9362502a16acabe010cf1763283cd526d7b648b0c14a9164ba23e"
+    },
+    {
+      "path": ".ai_wrapper/exemples/cartographie/communes_35_ille_et_vilaine.geojson",
+      "sha256": "2e334c99787201c84b19b78615f0075642f933d4ea9654dda1c4db00b749a22a"
+    },
+    {
+      "path": ".ai_wrapper/exemples/cartographie/communes_972_martinique.geojson",
+      "sha256": "47e4acec3d6af2f6e16c43422a7e584e1803b54038569d46dec721a0a0b35df5"
+    },
+    {
+      "path": ".ai_wrapper/exemples/preparer.py",
+      "sha256": "8f160360263c3ccb79f1dd26c80dd9094fc75832f5dec18e751ec4d3c1441a94"
+    },
+    {
+      "path": ".ai_wrapper/exemples/thermique/maison_4_semaines.csv",
+      "sha256": "a6c8ac255f71a7cd68f1d6bbe9b33ea7bf1e8056afc2b2939db629469ceb78b2"
+    },
+    {
+      "path": ".ai_wrapper/prompts/FORMAT_IMPORT_PYABCD.md",
+      "sha256": "64b5d07ec215a73a864b0a1bdb6d361a4683238c99c438ee0230f038b5143fb9"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ami4bat/0-ORCHESTRATEUR.md",
+      "sha256": "51ebff29314fdbddf4a589c346ade2227210be5cac1da87c8d96df94b9c9608c"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ami4bat/1-corpus.md",
+      "sha256": "656cd26792475bb430c45906ec01618d820e04fe54f20a09c13cbad1765fa29f"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ami4bat/2-methode.md",
+      "sha256": "1a7de8de94f240760a9c0eb7a2aa89ad84809184066378857a5a9c5877e4a7d7"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ami4bat/3-saisies.md",
+      "sha256": "2c20ef602f0182dfa02766f3809d9dc948052aff4790a2ab5592a8e6beac3cdf"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ami4bat/4-conseils.md",
+      "sha256": "0d1f0c94f33eca5e985d8a2075c00bf253559afad17d7b46c65d2672488fdaff"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ami4bat/5-classeur.md",
+      "sha256": "7d24cf55bdfe3e67a6205c4546bdf2e82c2a4324e800ecd340d8e3e53632ca85"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ami4bat/scratch_rga_row3.py",
+      "sha256": "061712717217f489a5ee7cb99236d730ae4c84175293e85a5ba62d7f717463b9"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ceremai/1-to_do_presentation.md",
+      "sha256": "5f9de33209725614f6c675ede2f399978d7dfc27e7e60d28631418fd78dc1400"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ceremai/1.1-get-cerema-ai-policy.md",
+      "sha256": "e9938212eef99cce024ab38cad686f8bea76d8450a63793fcff0362dfa2f7da9"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ceremai/1.2-get-cerema-ai-basic-tools.md",
+      "sha256": "8f5c7e416af18a0d2224dc0e6a289dce25084698287627027ce277ba73cd983e"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ceremai/1.3-get_pres_templates.md",
+      "sha256": "5eb253e2431c2b7e6e59032320aa79c5eb8229c348892ec35ac7842cf71d9e03"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ceremai/1.4-presentation_decouverte.md",
+      "sha256": "99c0d59fb1285e15064a515f3a68bd043360ff1fd789eb4f2eabaf396ff908ba"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ceremai/1.5-presentation_avancee.md",
+      "sha256": "092e57aefb8d9aece1c2e967878a27092878d736344dcf50468809e7e6797341"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ceremai/1.6-presentation_aiw.md",
+      "sha256": "0546de90eef358f140b86d57eee0a62c686c06af103431a76e9022820ee47ff0"
+    },
+    {
+      "path": ".ai_wrapper/prompts/ceremai/1.7-figures.md",
+      "sha256": "64b83e7b5cafb8d3efae19b1ba5e6674dfd4559cfae15d3ac6bf3d756a614739"
+    },
+    {
+      "path": ".ai_wrapper/prompts/coherence/1-verifier-la-coherence.md",
+      "sha256": "ac722884b8165a78eb58586dabff806a12da7c7073c3aedac90be21fe2a7ba87"
+    },
+    {
+      "path": ".ai_wrapper/prompts/création_methode_calcul/3-construire-methode.md",
+      "sha256": "bb81dd076e78414d01e5353a81cdc32da0dceb5fa2f1aea3e3583ba991f5b667"
+    },
+    {
+      "path": ".ai_wrapper/prompts/initialisation_parc_ami4/1-to_do_initialisation_parc.md",
+      "sha256": "fe3bcf04384e83584500ca496d1d01b6280851f9c8f2c167f787d3c2f23471f9"
+    },
+    {
+      "path": ".ai_wrapper/prompts/legitree/create_legitri_initialisation.md",
+      "sha256": "afb1c4cf4f202979637af645105c9b7c87ced093af62e18352b10c3137242347"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/1-to-do-nettoyage.md",
+      "sha256": "b93a070b4821c9302e8aaeb6ad44f3ab85f0d8bde067547b27d963b120914ba4"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/1.0-analyser.md",
+      "sha256": "e9867c9dbfb3627e39711c8415c02398f1feb08f0f72bed93ff106a846a66f38"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/1.1-reorganiser.md",
+      "sha256": "4648d5e7005b475e09839d3120a50bf4c605e65719e37d79fde3167e740cc9ea"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/1.2-centraliser.md",
+      "sha256": "75393a1dd96b27aff527d58952941477c798f5d315727709c63468289c4646a3"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/1.3-tester.md",
+      "sha256": "2c0f444382e9f849493bcac4391db96735d7cbce398a0b8ae0ac70106ce8e07b"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/gabarit_carte_projet.html",
+      "sha256": "8f8e2dc76280f8b4829b7f5badc4836052e387c998d94d2abb304a19cbd99a22"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/scripts/install.bat.tpl",
+      "sha256": "caa1b6dfc4d1b2bd056a6a1831f44bcf9be5fda3ee1013ecd8338bb1bada93ff"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/scripts/install.sh.tpl",
+      "sha256": "e063400d9c8803ab74356b9e78228edca7b985640cc653a575e7a293029bca84"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/scripts/inventaire_projet.py",
+      "sha256": "7b3d1c56037a755f66b1154f34cfcf64961c19acd8ed86778e634cfdc1f14993"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/scripts/run.bat.tpl",
+      "sha256": "cfabf6ea6693a8ee8e47bc29884ebf6df64baad78b97c570fa21bb46504cd60d"
+    },
+    {
+      "path": ".ai_wrapper/prompts/nettoyage_projet_python/scripts/run.sh.tpl",
+      "sha256": "fd3b13865a1178232b4017856ace3684359bff2f14e4d4fe7b907bd8bc83bf81"
+    },
+    {
+      "path": ".ai_wrapper/prompts/thermique/1-to-do-thermique.md",
+      "sha256": "c6cce076cb91cb475f53dbc27d9fd138da37f9d3020324be166b26cb07ceaaff"
+    },
+    {
+      "path": ".ai_wrapper/prompts/thermique/1.0-inventorier-les-series.md",
+      "sha256": "57a968c90924700072e68b401910ecfbb6880645faaba464821e66a4b2fe2844"
+    },
+    {
+      "path": ".ai_wrapper/prompts/thermique/1.1-apparier-les-sondes.md",
+      "sha256": "75a9bd57c321747cc43ea26987373ebe46ac82da883fd0f4ea2da765e71f2923"
+    },
+    {
+      "path": ".ai_wrapper/prompts/thermique/1.2-consolider-et-segmenter.md",
+      "sha256": "0cf7e14dc80538ec10fe8fdb8ecf72083605d45b09239bad65082452ff0fc4e8"
+    },
+    {
+      "path": ".ai_wrapper/prompts/thermique/1.3-relever-les-parametres.md",
+      "sha256": "091dd413d128d67100b4f6ae72557b108d1726fe859ab91c25d5272c5613b442"
+    },
+    {
+      "path": ".ai_wrapper/prompts/thermique/1.4-analyser-chaque-piece.md",
+      "sha256": "2f1333e2926a1e5873b4ac883739b0e3a83d77c4cb2826fd6eb6cb0bd3cce92a"
+    },
+    {
+      "path": ".ai_wrapper/prompts/thermique/1.5-analyser-le-parc.md",
+      "sha256": "defc0ed704a47edd37aca1420d92250de4589fc8b2fa01f42968b262461c89c5"
+    },
+    {
+      "path": ".ai_wrapper/prompts/thermique/1.6-restituer.md",
+      "sha256": "1065f7262b6f5e02ce7558143bb8bbdb3b0f7b158174bb663c8aa37ab356414d"
+    },
+    {
+      "path": ".ai_wrapper/prompts/validation_methode_calcul/1-verifier-fonctionnement.md",
+      "sha256": "1843cdcc549a8f0fdc695348ba1e0e145d01578b853e640207e892fad73f8fac"
+    },
+    {
+      "path": ".ai_wrapper/prompts/validation_methode_calcul/2-verifier-conformite.md",
+      "sha256": "ec05670c0bc0597e009a6005591a94177c60b3fd0cd0333cf60971e0d0dabbb6"
+    },
+    {
+      "path": ".ai_wrapper/prompts/validation_methode_calcul/scripts/pyabcd_qualite.py",
+      "sha256": "ee0f13a7bf5a50de5676fb5d0dbad23aa19f5d9cee1f0f5b6563b3ea4e749b91"
+    },
+    {
+      "path": ".ai_wrapper/prompts/validation_methode_calcul/scripts/pyabcd_regles.py",
+      "sha256": "e91ddc752de60acb1f805fd2df338d638372ba1769b13e8d23f7abccc516cf93"
+    },
+    {
+      "path": ".ai_wrapper/prompts/validation_methode_calcul/scripts/verifier_conformite.py",
+      "sha256": "20b6dd616474c19fa9eb2b4ebbbdc782fe3c210d1c710d337860d210b0b22180"
+    },
+    {
+      "path": ".ai_wrapper/prompts/validation_methode_calcul/scripts/verifier_fonctionnement.py",
+      "sha256": "4262a97a0e7c4d2bf1df15670f0196425de1e0d1d3c29d612f279000163d66f4"
+    },
+    {
+      "path": ".ai_wrapper/pyproject.toml",
+      "sha256": "ce7718cfc43d7da9f08f26fea91ac5dfd90987e0571a9e1492e8eee51594da1e"
+    },
+    {
+      "path": ".ai_wrapper/scripts/configure.py",
+      "sha256": "77390168e27bd1fe9bc4033d474a37a6df4f4723fd8feeb3e505a6794248be15"
+    },
+    {
+      "path": ".ai_wrapper/scripts/extraits/gitignore.txt",
+      "sha256": "423359ab3987c294f1d67f74e852567fc3c4378b4e566cec351c630b8b763257"
+    },
+    {
+      "path": ".ai_wrapper/scripts/extraits/readme.md",
+      "sha256": "7968ac9b5bc4f1450b41342675afa995b2db1e3eb600985c8799e5cf85e3d6c9"
+    },
+    {
+      "path": ".ai_wrapper/scripts/find_python.py",
+      "sha256": "f01a4d5878fdc49a36743082b1a4481c092874ad5b49a0d2df1b766e7a074397"
+    },
+    {
+      "path": ".ai_wrapper/scripts/install.bat",
+      "sha256": "0fe94168561d99aa431f9f2c5c558cd429f3085bab1cc7b93ee030713267710a"
+    },
+    {
+      "path": ".ai_wrapper/scripts/install.sh",
+      "sha256": "9d107533b91461755ec350dba83a9fae7ee3605630a065cc96b4918e7b0ba8b2"
+    },
+    {
+      "path": ".ai_wrapper/scripts/integrate.bat",
+      "sha256": "a06e4f92ecfffe923a0a53e83624a84e4123b2f60b0279477394d406cb9f0980"
+    },
+    {
+      "path": ".ai_wrapper/scripts/integrate.py",
+      "sha256": "f11d051f9dfb5f8db2002aa56ad50715472cad5ccf186ea88c6edcf86bad5810"
+    },
+    {
+      "path": ".ai_wrapper/scripts/integrate.sh",
+      "sha256": "0dd892631992cee4038848ecc349b0076b1e473148af4c3e1f371fc5ac66af69"
+    },
+    {
+      "path": ".ai_wrapper/scripts/select_folder.py",
+      "sha256": "412f5d849cd00f2c6619b8c0d28b51ee97b4eaba0695adf6e5594c01e5fd2e5d"
+    },
+    {
+      "path": ".ai_wrapper/scripts/templates/claude-settings.json",
+      "sha256": "637b0eb157513af8eb6020ee0640cebff9add3b74e091206a79957801d2b448c"
+    },
+    {
+      "path": ".ai_wrapper/scripts/templates/mcp.json",
+      "sha256": "523ca9a414cd34aa17dbe16d46fc8966c8414937f67f128be9011d0f216ab2a2"
+    },
+    {
+      "path": ".ai_wrapper/scripts/templates/vibe-config.toml",
+      "sha256": "f8c1ac84f7b93cbf81828cde538f64591e3f006ff6c460af232a0203a9c2d990"
+    },
+    {
+      "path": ".ai_wrapper/scripts/templates/vibe-hooks.toml",
+      "sha256": "b4c335a7bba638cb8151b995025c320ed5942b2c187ce9ac40224513b7392916"
+    },
+    {
+      "path": ".ai_wrapper/scripts/templates/vscode-mcp.json",
+      "sha256": "6af1a3ebacf55812cabd4dc3da52cefc2de3e450b8d3a0583a9b2a8d30617391"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/__init__.py",
+      "sha256": "9abadbd86ed50ba502f3a6588bc0967c289ab0e812e89ce7245b90f0ec518dcb"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/__main__.py",
+      "sha256": "f983aa0367a4c91547ca1ed28308d169a3b6033daea30f07056cc9a5bdc43482"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/__init__.py",
+      "sha256": "747f0e556213e36ed3324e06438ec36c44b3f5e3ee181c75629f9d4c2b735556"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/automaton.py",
+      "sha256": "cb3f8dad3110b94aae8b7a28be24c0c050d824d09a6c22d324464b5440f18d72"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/automaton_figures.py",
+      "sha256": "47b7973bb8a50020b62d99c959f206c8843a650812ec18ab5f5a623a7d3d28d0"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/automaton_learn.py",
+      "sha256": "0ed8198072928ddcbd7eb7079f0b7595db866860f5e3cb3687de0972a350a4af"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/clustering.py",
+      "sha256": "31a12f4c37270dd2482bbbabeea46b1118cad89867ee2cec100248e46693036c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/dataset.py",
+      "sha256": "c98160acef48c9c8404f9167baf094ac3b79a1649bea83a1651ee7003db2385d"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/expressions.py",
+      "sha256": "9503219156450c45fe08f407da73ef797702e7be92727c015530809cb4f90cdb"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/features.py",
+      "sha256": "11995603e67b4082adf39d10f8d4797b7eb72d485bbb3e6696f759196151dc65"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/figures.py",
+      "sha256": "1ea7894e016c56b1982e3af83076f63b16713dc5e4bcbe2f9345ee3b6b23442a"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/nombres.py",
+      "sha256": "0a14c466e333988bf2a12a63e107f886a71b5c8a777f203605bab37777194597"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/pipeline.py",
+      "sha256": "dcae26c3e5a90fa615b6d75d533d8ea8d1f485b10778446b2e818315a2f02204"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/plan.py",
+      "sha256": "51e658a2b41f369ccb80bb8d1efbd054aa175d9a88598bbf4a33cefbd7d737c1"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/plan_catalogue.py",
+      "sha256": "5423146afd93d3b0b93650a41f1ec3e054561480a43c277f50c801da7051a7e3"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/plans_ouverts.py",
+      "sha256": "44cc3161319b30a2ec2be324e41d4513ba10b3486e1bd7c7037ad13bac80217f"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/regression.py",
+      "sha256": "9505b90a6cbec70bf732b38282a0c400d0be8f0fc7a896b035b6261c629cab6d"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/report.py",
+      "sha256": "ff52bfb627a89d53a8cd70b6c52aa2c70b994cbcc838962f85300f22de52cbdb"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/scratch.py",
+      "sha256": "b21810fdb1a702852939f4dc6faec12ca6feade8f6310c209c9422cd9fef641c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/thresholds.py",
+      "sha256": "273a36363f2eaefb1ac487fd3f0c67cbbf77cc0bbd05e5fcaf2e84263e1f0819"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/transfer.py",
+      "sha256": "9d3df623a7d06bbc1fc2529b70cf41a8b30d3761ab12e882950675579c0d8710"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/analysis/transforms.py",
+      "sha256": "e546f2e88a38826903de4a46e2e9133bbbfe51d1a2e5c162fda18fdb7c8964bc"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/approval/__init__.py",
+      "sha256": "1df90402a8eaa9abe3656640fe9e5defcd0362dc925fd83378f29a36dadd746f"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/approval/affichage.py",
+      "sha256": "3526ade53b76644fa0a07a6876e56525a63c0c8e5c291bbe21da7a10ed05cade"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/approval/dialog_proc.py",
+      "sha256": "3d32732c0ca3bd1338617438a2a050be3379b640763b9c48fc9c127bd7d53095"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/approval/gate.py",
+      "sha256": "5a79880b582b54cfd0d417047b6090416f3c7b69a0cf16c7f423ec85cb3e50b4"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/approval/overlay.py",
+      "sha256": "21d241ac5dcf9370073af644477819618c0d83c555bb053aa4c543774e2d6d9b"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/approval/overlay_proc.py",
+      "sha256": "6a1309e8e5870b5df94803a99375ea9d1b256876217bc9f4a1ad4d88f78d60aa"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/approval/types.py",
+      "sha256": "4667e442c78ef5d393c60e2eb572bbb8df481ccea541cda746a2f71c84d5fca7"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/audit.py",
+      "sha256": "ebd6d5c52eb7acea38291083650d8b178e8ecf52a1f711ed1f06a003cb696439"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/cli.py",
+      "sha256": "2d0ea286f702932f7b8fe2b34abdd719214dd4a5f25347c0c33bf0ffe8448efc"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/config.py",
+      "sha256": "c91137f75c32f69dc1301b062f94c865dbce6ee5cf99ba1d51c9bf9b901a2edb"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/__init__.py",
+      "sha256": "b9f6ed2f4ff173fe00629a5bbaa67bd0d4ac186f580a5a983c0c1daacd3856a5"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/_common.py",
+      "sha256": "b68085d28606d7a7ef368fce61522615f265802e5510963263eed2eddf485703"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/analysis.py",
+      "sha256": "4a7cbee4d600dd22d2b651f03d4982cfd71795cb474623018719b22df764fd94"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/analysis_plan.py",
+      "sha256": "86832cfa5329a7f2c1c975722d7fe1f25a984ef9db730f3417aabd92ea8cc601"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/browser.py",
+      "sha256": "4755aacad84daf0c676282f7102bf4c133b448d352f02dba2d2900a1e2e0dbaf"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/chantier.py",
+      "sha256": "87ae2df88f88bd3684c70c70cc9deedfcf2236fbb91c2eff9c67048951d9fa1c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/excel.py",
+      "sha256": "a1de7fab9a19122d7e19c7f30cb2eaee5c6699e9c1a141013edc9a710adbb20a"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/graphics.py",
+      "sha256": "ab4b9a91cee44c41c00dceda3edce397a1436b05f26620c20a1b8745d623b971"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/images.py",
+      "sha256": "01bc314e2389050c58fb66f0af1144490a8242efb2604b3a1adb159d29b84e60"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/issues.py",
+      "sha256": "1417a2894bf5851e1b9615dc9a00fc67ff439be0b07b36ff763f1bfb1e072cff"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/mapping.py",
+      "sha256": "43609d52d4c254904e351dcd0dae0b31c0700cd3d89cbdefa2389d15f66f910a"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/pdf.py",
+      "sha256": "d932ae3cc125a6030d16b217e1ad0461a81a00dc141ffba0949ad2fa4a6a9c96"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/powerpoint.py",
+      "sha256": "bdd27b875633b0af55c0eb48e280caac84d2f9f43ae0e09d58facfdd52262c15"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/tables.py",
+      "sha256": "67f7eb3276fa235ffccf4f72c93355fca03b12d89609a437a49b5271bdee5918"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/text.py",
+      "sha256": "c8969c1ea45e2bd07199513b397745c31c5d56856efe9f3d9cea0390743b73e7"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/web.py",
+      "sha256": "d5060a98e2ea811360c464f334b20107e2304f68c204465aadca1d76d13f0980"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/controllers/word.py",
+      "sha256": "86b6749a6b93ce5eff5b74a7028425fe895c732b6c8fbff6ad8ff0e8932df57c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/analyse.md",
+      "sha256": "a628b0afd1c48bc2374d2cbd8f4d2bdca67c60b6c04b662ae120615e151892b0"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/cartographie.md",
+      "sha256": "68ca340c02c7a6c0f7fd1671166795a2d90a871ca90c791972b231a3f27224b9"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/commandes.md",
+      "sha256": "4a1923d2117306899d8c2b41f3b3c2048b9ee771c07e328984217855ef32a72a"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/excel.md",
+      "sha256": "36695d810290e7b411ce861f11af51b828706bcecb514a5e81f6eff7544d740e"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/figures.md",
+      "sha256": "41c2c1fec3bb5675c29f672377773a9b5bee9384cf4271b5ebac558dda11162a"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/methode.md",
+      "sha256": "4b5a0c1531f206982d6af7df086be1ec9d69e8ce49f7b7db5e71fd0ebc2726a5"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/navigateur.md",
+      "sha256": "0da2a9b919a5b5eac1cc4df1bfbbbf9bee71e9666cd6893df94bf52381deefa7"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/office.md",
+      "sha256": "9f050e880247e674542371a7cfc9e654b4f3e413230330d61231de8c55c3fee0"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/pdf.md",
+      "sha256": "1eedd8190f71a6086a09120118f455beb3eb041f54324a8fec5e882bcc65d6d6"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/pdfdoc.md",
+      "sha256": "6bc3ccd2cfab95b1e77cb9a6142e22c23cc6474772ba4041acd2af9ec5dc1ebf"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/perimetre.md",
+      "sha256": "19807d5fa2d88bbfb5d457bde0fb9d52a88b08ede781764e0d88cecd7f707c7a"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/powerpoint.md",
+      "sha256": "d32e83372e6175fda4223881463ff3d204dbbe43b0cdee5851b34fe7372943c0"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/recettes.md",
+      "sha256": "fb24cf91e7aa90d4950bf3ca58ffc9022a0c83dbc42f57065b250009b97e114c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/signalement.md",
+      "sha256": "7d51dbf30dba93d7a869a0e1df3a9a1f50212e5003ba5c781b4b35a346cc17cf"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/validation.md",
+      "sha256": "304266deebcd5722224e8b6e530f30fa10651b72167a3e273642d32ce38f3a97"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/web.md",
+      "sha256": "b5eb259dede4c0f079d69379aef7a6068fd8994e8bc40d3a76e5c124cb007c18"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/docs/word.md",
+      "sha256": "21d6a5e5000c99df94faa428b8ac88733bf3ccccb4f98a317f928e0562dc3e97"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/empreinte.py",
+      "sha256": "2165db55e2758e38ce251da1d7eeccc548e3b7b420cc3080b8218800027e8843"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/errors.py",
+      "sha256": "e296641e27e42d8beba8a7dec771d43fe97ca70bf8f275c5f02d07e1d9288555"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/expressions.py",
+      "sha256": "046ded03676c03b303546a6ac2655c255d0a89bd1e4a0d64bc10947567e1b762"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/__init__.py",
+      "sha256": "e2c071e545fd3f48a3aed90a050e85c1ff06e8f3c5d855d4a1bffce33ca4d50f"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/card.py",
+      "sha256": "b13908a1b08ca849f1f373465ba56876c6bd33a21d95570e6e90723aa6718a0b"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/charts.py",
+      "sha256": "78038d918818661e6c10143f820bdd943641f93918ab166d125100b147a3b6b9"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/data.py",
+      "sha256": "85c0d1634cdac56a498f51de069c76cf3b88357e325586b8896b1fc30ebe6e4c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/export.py",
+      "sha256": "81a4b526e8faeac9390e4611bf6cd41817ac81b15b98841e7698a9cbdd672c99"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/flow.py",
+      "sha256": "50b72ace89edf3d59673fdb85720163b12d03f1cb6d837b5e366a539a5481bdf"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/lineage.py",
+      "sha256": "87f4ebece4866c1d9fd2744f7fc353afca52692e428ef7cf03fcfda3086c836c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/page.py",
+      "sha256": "5f7982ad103230c84d2f593a70c434f353b54515467a26e621ee3e9b26e6881d"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/raster.py",
+      "sha256": "1c1033f56f1862a1aa1cf141534df21c22479b7fb7e02c682b0084fc0c789e3f"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/scratch.py",
+      "sha256": "35d2d189f86b622cffc054f5159e86eeb21c3c56c3f3056432a2e6b627b762fe"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/spec.py",
+      "sha256": "19d4af700d75b1d9bc9cfa5c51a8551bdb03b26de17f1d6a5883d65db1fe2dc6"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/store.py",
+      "sha256": "c36e312773c2c72615be6325c4dae5181dde630347dc5ad8bf536f3bcbdb0aba"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/svg.py",
+      "sha256": "8525f267ef1e75c77307a296b63764264ea107273ef9a428be2a96bbc4ccfce8"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/theme.py",
+      "sha256": "6934bc1e1d432ec014f2a429688c4b3ea438f7ef458df829bf76127ca4a03605"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/graphics/timeline.py",
+      "sha256": "cae773c96ab75542f84bbe6dffa9f3a67bf3bbc98811af4a68288a7bda74cf65"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/issues/__init__.py",
+      "sha256": "1c7d453f197f73dc938e22bbe6bd90a92323366079ce37fafecfe5c240363153"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/issues/catalog.py",
+      "sha256": "78f44a648b5149adca457eeab1e7a6cd1f21cbd77b65bfc027a01c5b3b0b4151"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/issues/dedup.py",
+      "sha256": "48f81203ec01161dd0751cd762232e560403bc429efe8a4027f2c0e9bdc73429"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/issues/gitlab.py",
+      "sha256": "3bb9ed7fa47d7355cf7c8e94c7d92255f4e49876a4e8cc7a0b7ae090f87f2c61"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/issues/render.py",
+      "sha256": "7eadd979a4416e80c4e11260cad203c872471e594cfdc4ad212f7c4f3a4e2f55"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/__init__.py",
+      "sha256": "1c9a7d63136967b7361e5bc616a806a1a6bfce728cb2054f0b7020e107f722a5"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/attributs.py",
+      "sha256": "365b741f51888b85dc7d204c3115c014c37e55b819b44f1748f63a6b1d8b5ef5"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/carte_geree.py",
+      "sha256": "48c66be5d7a4054600700422496cb828cfa5288d01e4d5d418a083cc1082e2a9"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/carte_raster.py",
+      "sha256": "6200ca8f1f3293b41fa6b7820e32df7a911bc771ddcf13141ad9cd56a209e409"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/carte_vecteur.py",
+      "sha256": "108cfe45d79adec3c81c1fe83a97ef9b3261396d2aca1982a9a221c86f030a39"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/chantier.py",
+      "sha256": "757c42c8af7f7540492800fb27cd8d82e2fca55f067232adf0bb9a15e904f6ec"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/chantier_graphe.py",
+      "sha256": "d632211dd8974a2b6931a3830321f7ab046779c4b6e9258df9f14f246c9a8298"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/chantiers_ouverts.py",
+      "sha256": "780e34dade9faea0af0d78c3b22b93cee890a64d6fd7d56fc1bfe393db1e6955"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/crs.py",
+      "sha256": "b33594a089be636a9fb5448d6c046cb01921fb99cb7522820bac1928b0e214a4"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/ecrivains.py",
+      "sha256": "ccb938ae81114b5ea383ff3e7d3b90b48316206e23437280b5af040a089e3e4e"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/gardes/__init__.py",
+      "sha256": "2d5f500aba4339930a0263d89a648a913147b3f66df21cb43ed58ac08f3742a5"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/gardes/chemins.py",
+      "sha256": "4c55068059d91fb793f6847ea8dfb5d4ffa089b1f0721381efb7ca8d2679985e"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/gardes/empreinte.py",
+      "sha256": "bab88d19e31c2d9bd09c0a247b914ab93a44f0e1f60cf7731235cc2a21c9203c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/gardes/hierarchie.py",
+      "sha256": "a16eb2120c37a1772083f89fb2cd162440ee3776e91fd0ec370f25743ebeb778"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/gardes/schema.py",
+      "sha256": "6070b6b998b2de8b08904011d9c5c1503f00b4067fd31ce7b54aad9fc9c5bed9"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/objects.py",
+      "sha256": "95613ad2b200cb39435b6ea37a4ee295e07a49d635224679d3173b3d38306a7b"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/operations_attributaires.py",
+      "sha256": "0a6ae308c850063eb43db2bf59b757358f12bbb52996949958f07b0f46bc48ab"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/operations_naires.py",
+      "sha256": "72ce1ec2594d21e9b23b96b88460f5c25d39984492badd3cdfa4a57cbb345955"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/operations_unaires.py",
+      "sha256": "c2ade55b64cdf0de5c12f909a844bc98186e438979960b1395ccabb3db83d781"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/__init__.py",
+      "sha256": "e26656ae70ed0c483547758b160c9d7db3ff4c10fa1d2aee7d62221ac80d8af7"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/classify.py",
+      "sha256": "ad1585ca5c7a5effaafaf035e4837b0e9ba233500cfa4c603732777598bc78e4"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/crs.py",
+      "sha256": "b24b8094ce3c51252e5d98b725325eefb3f0d7339bd0de1d1c0dd8506ccff4e6"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/export.py",
+      "sha256": "cf28d2dbeff7cf95bcd0316f35a83ea0b381f441d972de3a982528395a21bca0"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/extent.py",
+      "sha256": "e3ed969f33917101121be6bb9c0286e25a841332f39a9921fa7a483e9117c07a"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/layers.py",
+      "sha256": "0a973c156b5468593d9c2417240c61d33f492a5c0e637f62199ab5e7fe4d0fb7"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/lineage.py",
+      "sha256": "d1e3fa3e255da300725483ec123ddb0dee37faccba573005ee8aa9b2002938e8"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/operations/__init__.py",
+      "sha256": "1ffc55862ebe3dd75218c68429c916d06f99423083dec175956b5246a1424154"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/operations/_common.py",
+      "sha256": "3fe090e714ea3d9ff50f52cf0ae7ec4f11a9e2a1dcbe73db23dbb31861913b5d"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/raster/__init__.py",
+      "sha256": "9b47e96e03fd68a02e24c886b62f7939156e5bd14dd02dbda31a66656dd3effe"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/raster/read.py",
+      "sha256": "94fe75204118b14031f3019694c1f6c8e723ed970e3a226f9a0ddda4ad2e4a5b"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/primitives/readers.py",
+      "sha256": "7a1203637004a6b4cca0c48bdbb1ad4a64f82a689836cc04c2228c81291541f6"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/sous_cartes.py",
+      "sha256": "a2a66f7d861a55ae85f19fe121d5e947d6bac58419e4c67986db2c72a1ee92ab"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mapping/travail.py",
+      "sha256": "e8056ac8a6fb9fc0e9ef581adbb15ec05b3c7645324ee143402744477195db3a"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/mcp_compat.py",
+      "sha256": "2f33b2bb7a442aa91ccbe646062db064312f968db596781ec3906ec9c04a14ed"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/names.py",
+      "sha256": "51afa0400285ca5185ae6b8c1f1375ab348f3a811ef8a12497baed27c6d997f8"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/__init__.py",
+      "sha256": "215d5145b2519d576f8f268a19e235714502aa565d07f1d031109a9c66dfd84c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/body.py",
+      "sha256": "d0938fff1ec7610eba34a583e70caf1c4c234b3a087599b4f121b6c551c943f8"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/chapitres.py",
+      "sha256": "b7abf37bd2b8ebd7aeb646000de61b8fd91101d0ab810e2062efcb94665c7284"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/charte.py",
+      "sha256": "177acf66b5f11555b489e7b681869b0544bbe7a42c701a0a3e6bf745de435e0e"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/charts.py",
+      "sha256": "eb4bffe1b0740c10653a9be153b005b745a801e7cb3c14ba44f75541ea3d4975"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/contraste.py",
+      "sha256": "1b321178346e8f3136393a13141eff0a36e65b2be67d5501d61dc592fd5b288d"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/couleurs.py",
+      "sha256": "05ffa4f6452cc0509706b844b89adb319d5786311e53b5deb4654468fa9ff7d8"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/figures.py",
+      "sha256": "90e00473a4d0a14a6a899b116ffbd7df3150f8f54d5207351576b656eda16578"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/geometrie_texte.py",
+      "sha256": "55ac78040c512760e4c07f55880ea5e149ebe3c10918b09bd5299d9f67aa4eb7"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/images.py",
+      "sha256": "4872ed5ceba75f9bfee51551fe1486b48bf07d345c1c6bb8c6bcb540900dfc54"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/mesure_texte.py",
+      "sha256": "ce02c8149ae161e9f4f9a86cb9a710559d599c3ad6453ec3509fbd34d24c96ce"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/mouvement.py",
+      "sha256": "b8010e25d357ea412c9d756b25ca4b8682b336589864865a6da2812eff2e43da"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/ns.py",
+      "sha256": "857d4bfbce81d77ec7bc4aae2e94af5360cb03d8984f6f9a1091523b12e7049b"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/numbering.py",
+      "sha256": "90642c1f39147f06289d37467dab9ec0887e767cad780aa93b2f97f42ed8fa1a"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/package.py",
+      "sha256": "c7e744c36a6941a7e22d0ea35d5659b15597d7c5e9b979f2ba049ac63b068cd6"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/plan_diapositives.py",
+      "sha256": "d32e97aff59de01db1894c8c4abdac74235f976fa11064a7af5c21198ece2c30"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/provenance.py",
+      "sha256": "e69d73090e8a99f6ff06b9a41a8e4939f9f0aac84f69b3bdea445b93fef05906"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/schema.py",
+      "sha256": "fcd4afb66d699784359d2f1a3bda23f5bc822cea0cdf704a676af799f3c897ae"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/sections.py",
+      "sha256": "78eefbda5b88353ea91cd6c4fbbc9be3bb9a652f76878dcc5407fca6ce353ea0"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/slides.py",
+      "sha256": "b7c3900fafa433fd1ddf17186fdaeb651dc5edfcbf18b92ffeabc5b22917b0fe"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/styles.py",
+      "sha256": "236102a4119be122a42d79ba88c08bef8c387a3dc11a4f62f6e8591d48c252bc"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/styles_globaux.py",
+      "sha256": "e18aeae60778aa2e84243cb958bbf04b29a4c43d2865c935415668977f2f1e79"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/template.py",
+      "sha256": "8a3325d72460c5e83e9861f21cb5edb294794118a2663f225388213bccfd4491"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/theme.py",
+      "sha256": "885d9075ec6d26c862732d23be3e4f18bd45a630dc9950bcf4e95addde66f53b"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/trames.py",
+      "sha256": "4d1b60f726fe996a44a298f8914a5ef5bc0e519ee495fdfbed21a2bca7671fdb"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/office/verify.py",
+      "sha256": "31b857a07c5b3c9ca241825bfa625f4f65513fabb684c5d14cb6b3a86bd9a833"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/optional_deps.py",
+      "sha256": "4fd285c6ffc20dd813e4044330b08569596bd2519e8ac8bf4ccbfa769fb01122"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/palettes.py",
+      "sha256": "29c6da6e761a425a9fba64400a7c6569d57e3679470fb2a01be1fd473b4cd8f1"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdf/__init__.py",
+      "sha256": "4037fde9e0f3c0b082c142bbca5446ee8e5017e11c4d7149a6781ef0ee1985c9"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdf/mistral.py",
+      "sha256": "f56f6ce808c92199d1bcc15c0b8c0c8956814e89a51e01cd49bc4cb8488c016e"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdf/scratch.py",
+      "sha256": "e02926ca93791466ddda7674f77fb96c62bd32019c4f20aeeec4c7521399f01e"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdf/transcript.py",
+      "sha256": "48bf95d992bca52069cdbc782304ab9014dbe3fd8dee6bba6059f6d033eecc98"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdfdoc/__init__.py",
+      "sha256": "f2f81c85e11505b687c04307af0ae00d25251cee07489b44fa04a90355d5e826"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdfdoc/bench/__init__.py",
+      "sha256": "def153645582904fa26c2258fbf3191fd0edc86b6644708c5ba9918d11d187ec"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdfdoc/gabarits.py",
+      "sha256": "443d5af598d2a531cd3f47cb9c113a2ab009be0a998d15f33febe24295ed2846"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdfdoc/mise_en_page.py",
+      "sha256": "1d5a2c01d8fadd81bbb02815cc5cf881cda7e79b09590d7f9f0d92d3252a31ae"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdfdoc/portability.py",
+      "sha256": "eaa0d3eb5b2972783deda952716fa42f30ee2c0fcc0f3885be57408c94dc39c3"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdfdoc/scratch.py",
+      "sha256": "13aae2acffa54b8e9365d786e5a8d787a2113cb2d0ff6039f81e52b2b6c122a4"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/pdfdoc/verify.py",
+      "sha256": "187b87b62c0bf90da98896dba66a13e3c45535aee1428b04df0006b19be4ae9d"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/recettes/__init__.py",
+      "sha256": "ffd363caad3e35046067c4008278a845de9651d916663565af4d6265697b0ac1"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/recettes/declarations.py",
+      "sha256": "eecf0efa8b19ce57ce7a9469e99ac3f2294a7ec7369af0b544c04a9fde84536c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/recettes/format.py",
+      "sha256": "6f97069a052443a4b5e16869ebfabbd3492ac7db8d342b9d85a246e317da5042"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/recettes/service.py",
+      "sha256": "7069dc2751896c4c6fa7b9dfeda2f9ac8fe53cab166244b3b8a00b9dd58fa1ea"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/resources.py",
+      "sha256": "0d9e0eb2246b1ee4d1425ada54ebcbe62362b26a24f704a2eec310d06cf92bc7"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/runs.py",
+      "sha256": "eccf20f69f3ae5fc645dcb0b3c5f328c417b93f5b57d9a18c38e6c5c90d88a7c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/runtime.py",
+      "sha256": "c0aa74357e1c1b578fb29d088196360cadc435c3a42153634cf3d2441966e164"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/secrets.py",
+      "sha256": "930e7c85621c539bb2c4b127995db5d981ef40972db190bebdebb746d88de658"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/security/__init__.py",
+      "sha256": "99fc1a7ea9ef2d6263e6aabb0f0648bb20ce9f1a621a5e2d2c4e55fce6c12301"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/security/paths.py",
+      "sha256": "c2eaabc7e17b367652ec803183d325f7521c0ce2352d59a4cfa61ff6bf4c4b73"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/security/scratch.py",
+      "sha256": "11bb046df0c4118d78c5078b87299ed129d2a106b8f1ec312453048f188cc847"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/security/shell.py",
+      "sha256": "41d7148a6019259b053bc017b56ebcf69b727c2c613eeb4eb3926a40fc594c63"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/server.py",
+      "sha256": "4e49aed0fad6f27a0808daab2aefdf46853d2bd861a4b5cbb267f01110b3302c"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/__init__.py",
+      "sha256": "b39a722b643c5ece30d2de683066b080e87ca3306a0ecfff05d8b7551c381fd5"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/_common.py",
+      "sha256": "d5f54abb2a13ae1c7fc5619de90184731550eefa9afad2745e581534536ee4d3"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/analysis_tools.py",
+      "sha256": "03cd958d1e6ed7666239f823a1ecab4ad969e55c06694da7e151cbfd17b7eb7b"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/browser_tools.py",
+      "sha256": "052efc35b6b2821b97496de35b9defe38a8559a7b381987ed9bf3ff3b5a99547"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/command_tools.py",
+      "sha256": "f7da94817bb7bfb279cac8708782743d39f788110d58bec3cffc5c2cffbaee5a"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/docs_tools.py",
+      "sha256": "615e1e1d901a1720119d22a661bc3dcb791864dad01d2f16e180fbdb18ee61be"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/excel_tools.py",
+      "sha256": "318a74f9e763b3de69bf300eb9d8f4792e9ac05bd3239ecb6c8b08e9d7dc3729"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/graphics_tools.py",
+      "sha256": "68e6545fbaee470e87fafb4b10acafaecbcbd8b09c8dee5dea23617167291a86"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/image_tools.py",
+      "sha256": "d907b48d4f6f329ffa3bf09db81960d064e9abf13a0e1c243810dcdd89228559"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/issue_tools.py",
+      "sha256": "4308f844c9addfae7f0ab8829046aa779b8f0fbd45df40774adea9fc71be6115"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/mapping_tools.py",
+      "sha256": "f11a531d449bb7a4979889f5c65991fe05ab213498166f1d6d117d45fad95f80"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/office_tools.py",
+      "sha256": "9e68d64c0a111b0584ee8ed9c48830a449680b239edac44d9bfa37a3a8245e69"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/pdf_tools.py",
+      "sha256": "f562222094784f373e1b326b5f6e1cc08a37ed784b2da7dade4e0c1871da6908"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/pdfdoc_tools.py",
+      "sha256": "e5f30e0fa8587068c7480fa7986b1ce43a275d0785cf89dc919fed3be44e37f8"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/powerpoint_models.py",
+      "sha256": "56c7a9ec9367d8242fcb29bcc758f624990da4a7aa39a0a1d8d465f99c6c6251"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/powerpoint_tools.py",
+      "sha256": "c55333ffcc9b48a916e05736b39fe9c782f33c791f96b8a28fe300241fbaac13"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/recette_tools.py",
+      "sha256": "04ea5797e3c2d152afd459ccd107cc1028654bc30e2d31eb4f51b91c2ff3f50f"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/web_tools.py",
+      "sha256": "c6a14aadf42bebb8d610aecc57dc8a904fc92ff74fd0c4354553e2bc02ee5197"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/word_tools.py",
+      "sha256": "c48d13cea13148b696d354d0492e0f79fa009972778206b4fbdfe7721a375a69"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/tools/workspace_tools.py",
+      "sha256": "94900981639ab5a547510063d84f825ee0922e7c625fef866b61f575617f7edf"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/typo/__init__.py",
+      "sha256": "44412815bf7d275ce8ca2de0a6ded263cdaea56ecb382409c5f2cbd95fb60d0f"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/typo/budget.py",
+      "sha256": "ef42742297a9b629f6304b5e0548902c4eed78d18e5d2d32a208b088b40c46cd"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/typo/catalogue.py",
+      "sha256": "5dec1a3dcdadcc32b957086194dcc02f63542e399a3f6ef56087d395f875130b"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/typo/generique.py",
+      "sha256": "eccb947a1e4f01b4e0629940a636bc48a86443273d2deb6f851b291162b5a367"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/typo/regimes.py",
+      "sha256": "35dbbd9641d089dd01eb5df31f1a21be267d20af8fc4e2a18df1c1ea8f9035e9"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/typo/sfnt.py",
+      "sha256": "540ce4845eb34501594985e77b1a6a0fbfbe02fb469745508013d70f864adc73"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/web/__init__.py",
+      "sha256": "f6b975288913b2df2e077ae5fc3d77bc9ae41dd9eb29e322dc526afa52df9280"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/web/client.py",
+      "sha256": "583d219ce3dc70f5d067a344abc313ba0acc3fc0499444584034682b7c9a0542"
+    },
+    {
+      "path": ".ai_wrapper/src/aiw/web/hosts.py",
+      "sha256": "e1fbc335aae3cbfb813b805d8209dd00bd0b2f3e29f348cf4d44361850f7dff2"
+    },
+    {
+      "path": ".ai_wrapper/tests/README.md",
+      "sha256": "f5a677fda454ca7f194349b5843bcb7b95992b949b5a111a43468610e36cd1a7"
+    },
+    {
+      "path": ".ai_wrapper/tests/aide_cartes.py",
+      "sha256": "dcb5ff6ad810bb53916e446896d9f41203ce4a1750e0d85d423e3b9a6713c39e"
+    },
+    {
+      "path": ".ai_wrapper/tests/claude-code/PROTOCOLE.md",
+      "sha256": "0f5fcbfbdb59563bb10eed950fec3d1c8dd4e03d9d7f703169051f40f05e00b5"
+    },
+    {
+      "path": ".ai_wrapper/tests/claude-code/RESULTATS.md",
+      "sha256": "50285d3b8901c581610001be95006b5e13b908ebb7e6606879681154267b0eb2"
+    },
+    {
+      "path": ".ai_wrapper/tests/conftest.py",
+      "sha256": "4ab697fa8ab8459418daae92773f98515a2aa172935cd209af1867a9a0119201"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/LISEZMOI.md",
+      "sha256": "f20e9409e799a3b0025804fdd68dfb2f7c36abb66a2add5ee33bc8a5fb7addfc"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/analyse_g2.csv",
+      "sha256": "cdd92b4efef0b06ec70f6572745b99086298dcc7d582a91e94a8d983ca711c63"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/classeur_j1.xlsx",
+      "sha256": "5bccad0c0ae0942fa6484470466bbec962b29902ae5e37626f8a45841aae4bd8"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/copernicus_dem_wbm_n48_e002.tif",
+      "sha256": "c1b6fd2fbab1f3b3566c9dc4261d4eee89ac9674967d9ac51b5c3d673ff48b46"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/mesures_j.csv",
+      "sha256": "748ebd7ba91afe452f5954f32a41c74d0b29e1950e9debda3cbe64555c005ee6"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/mesures_j_courte.csv",
+      "sha256": "cc7e1f3a3d62ec6d19f33946f680a739376178a85fcc03f9ec0242a8b3a7a841"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/ne_110m_admin_0_countries.dbf",
+      "sha256": "49f6c51d52a072325886b8b054394fc65ab55f5a0982ac35737accf6b68a39f7"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/ne_110m_admin_0_countries.prj",
+      "sha256": "3259f0e55290a82b1350646f604e8a7ee1e2136c0320a40fad838ab40819fff8"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/ne_110m_admin_0_countries.shp",
+      "sha256": "f3fd0923d9e1fd7b726507967639935d32a897d852d24e4faec3008199a85ccc"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/ne_110m_admin_0_countries.shx",
+      "sha256": "8b0be2ad97dd484aee5c2ebc98697d5372e832b8ae58a35a661aeef6b985668d"
+    },
+    {
+      "path": ".ai_wrapper/tests/donnees/points_communes.geojson",
+      "sha256": "80493d5991fa8e7d99c5f5b0292583ccd5a2ba19c509fc060d462e2850e95024"
+    },
+    {
+      "path": ".ai_wrapper/tests/github-copilot/PROTOCOLE.md",
+      "sha256": "97a2ba46b0c0abe2cc2cbe0d87fe7bd8a5ba1dab1301e2a3e50bba3c1dadf452"
+    },
+    {
+      "path": ".ai_wrapper/tests/github-copilot/RESULTATS.md",
+      "sha256": "3110adfa26d9d96893c0ee9ff29ff5abdd5cd05fd90a17b6909f14e66b0924ea"
+    },
+    {
+      "path": ".ai_wrapper/tests/mistral-vibe/PROTOCOLE.md",
+      "sha256": "33d96d8bdaaf47b2668bc657c2fe79d0212dfc185976008876ec35593e0256a0"
+    },
+    {
+      "path": ".ai_wrapper/tests/mistral-vibe/RESULTATS.md",
+      "sha256": "1bf47a370c4a6e7facb342681bd541d942b7b3e886549c590a5b3b81dd3c4e55"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_automaton.py",
+      "sha256": "b2fd4359b210902cd5f96681acc0d33a8b28ce04f909cfb41e46cedd3188922a"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_automaton_refonte.py",
+      "sha256": "d8698bb94d61df266c9f5c75cc4f9e7bbeb1a5ade7f4ccaa7daba4ae71a32212"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_clustering.py",
+      "sha256": "effa8c899b27b7cdeab01533dc649b656a8b8dc24562397357ebbf328794a4d8"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_clustering_refonte.py",
+      "sha256": "a96892709eb9a0ef17d19e54bc16621cc61995817582b8295d77d650e4952c42"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_comparaison_refonte.py",
+      "sha256": "5c4272132cbfb737c01716e2525c1f4ee4a289ebab6760e78d28585518579561"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_dates.py",
+      "sha256": "96a8413b76bda91dc597378c6867f002904fdb5f182420d00975c130b10c45a9"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_expressions.py",
+      "sha256": "502e2e828a42c13a4c58161d444962e1cdcddfc1d3f57971203f394967974631"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_features.py",
+      "sha256": "493cac2fac1f63363d4751efb67b2b53c27aec01ca42ebfdc9388472227a0eef"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_pipeline.py",
+      "sha256": "99d2c01c0a5ca7ef646a446dc820359ea989c9851ce87ec53d06041c71a98fa6"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_plan.py",
+      "sha256": "4902cf21adb07250fcdc3f9cb8907044d06f6563412066e1a8ea0c215ee82315"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_prepare.py",
+      "sha256": "772bcd5888d000f54ae6827add7d757e2aa8ae6aa3a20ac1c12876bd753f05a3"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_regression.py",
+      "sha256": "53a2e5c0be4ce9c3be933a94472a6e1cdb6dced3e56eaeadd08e65ce3e81abd5"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_regression_refonte.py",
+      "sha256": "994671af69601f1f044f160b01212fb7a98114ade6faa943b8f92c3e54716685"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_rendu_refonte.py",
+      "sha256": "a37480241f6e704a42551e6523966b3b9aa58194b922d56038b0d52cd28788bc"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_securite_figures.py",
+      "sha256": "93cdec05188456c5088dacb45783042fa90b8b2cee0d4a27878b552e1e286164"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_socle.py",
+      "sha256": "3c53f48edd01ab5dfd8c1773a4228c06ebc1d871a8e03ccc57f83a98afed090c"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_transfer.py",
+      "sha256": "7507f57d9d282f35f7b55d490a8d006aa6417992e295da20c09cf4c8b9f8b118"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_transforms.py",
+      "sha256": "63d2b2fd3718b76c12c87401938aac4ae8409a61d81b2052c066299096693c48"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_analysis_transforms_refonte.py",
+      "sha256": "b5fac3ea3fe0fa748aa6e570043a742f703e437dd503d08f9ccddb5239f1a11a"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_approval_affichage.py",
+      "sha256": "5cdbc849b11d147ba4ec377a534f5bc289fd75485466149c2e7c0446bc0c9b1b"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_approval_session.py",
+      "sha256": "5d028fc7550cce63d5f8c081ee1ae189f865ce63233f7890c53ab4ceef9d624e"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_approval_types.py",
+      "sha256": "815dc43d04253668445c0ad492c998af4282ca82aaf0ed3107f6ed1855e17889"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_autovalidation.py",
+      "sha256": "3ae3220bf3c9c44f2eaaf50bc32eb9f59b9c572389ea6108a73d0d4ac03ca720"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_browser_control.py",
+      "sha256": "829302b177637651ee87d69c564073a5933b8d790ff86408c59fa285d5bcde4b"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_browser_policy.py",
+      "sha256": "8517a7ad09d2dd7b448bf6d6339ded9d974f941420db68daed8218139cf125c9"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_config_and_server.py",
+      "sha256": "af7ef8cb5beda80757afc7f279a8305ad5fd18282c491012637d10955999d442"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_configure.py",
+      "sha256": "778df19c914e0864232efeb309bd8970cbfdd867a25cb83954bbc3e16fe592ce"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_dialog_proc_encoding.py",
+      "sha256": "66157b2c66433d783b1699d79e590562301938a9e18f0acaa90a7d28520b77c2"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_dialog_proc_graphe.py",
+      "sha256": "33f57dec6f8d43528b83969f3681fd15344838d98023ad361d17b0ee88bc071e"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_docs.py",
+      "sha256": "45dfa843df6b3d5b59143c54748fe188d3fe231243d70ea070672d7d4177fc9c"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_excel.py",
+      "sha256": "48e1bdde101708c4352135795deaf3cca0f6c5fafd792293c9d0173933f051ca"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_find_python.py",
+      "sha256": "d9e7d6dff620c1bd603aa5c8144d5d631a7001bbbea109d1b08ccb81a605039e"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_graphics_donnees.py",
+      "sha256": "e7efd596774bac677fef28a422f63380c33bb1c420f8879e0e23bcfe8ce88b60"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_graphics_frise.py",
+      "sha256": "c135aedaeceabe10e48495de342f25c5519a3c48e1eee237807d7ef2a4ad5aaf"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_graphics_logigramme.py",
+      "sha256": "e1e98d492417bbfbae0516ccf4da7d4a5da685b2f01f791c27e20efe2fb8be06"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_graphics_rendu.py",
+      "sha256": "858d57bf048f9d20966d2c0b272dfc326febff8c56dbfd7b465833a68a8e4ac8"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_graphics_socle.py",
+      "sha256": "6ee0d60bb34e01106ffea46735a3833fb96d1b0a4feaeed0329ee4014d056d1c"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_graphics_sortie.py",
+      "sha256": "20b719a698d37fe0a2fef12de61d83cc0f54f66e668c050fac72e450e670dddc"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_hooks_confinement.py",
+      "sha256": "8a1c62e8e7bcf2b7a2a3c503a5927b09ca939d9c3dbe617edb00c5e21258599c"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_integrate.py",
+      "sha256": "527c4138386438223129ec0beb22b62c5f02eed627780d588f6fc5daad8a5401"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_issues.py",
+      "sha256": "a71aac25721b574c7892ee1272a8e08fa6a7accf0671ef030ee3e7cc485f2880"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_crs_hors_domaine.py",
+      "sha256": "5e5d542608cf74f843e318fdde209e60544844e288ad610eb9c48db963d80a15"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_carte.py",
+      "sha256": "8d6fe2ca78eb5e5bb79abd49eb6b9e9f56cf37ec06574b14a47aca03bb456804"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_carte_geree.py",
+      "sha256": "8bf546f7caaab53f88a13cdcadccc953d8bc5a66cef8373e8b1e8865355123c7"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_chantier.py",
+      "sha256": "fa477c8e70beeb325acdde477fa4aad2b270e1a03c08daa6fdaaed40646d724b"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_chantier_graphe.py",
+      "sha256": "dcb1717aceebf3ed62f595415458484adb126ba92f61a2a9ba5b62b8aa14d575"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_chantier_tools.py",
+      "sha256": "af5e7df2cdae594a7c1ca49a1c1a5768a44fa23a0931a35c02e9368fa01c794b"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_chantiers_ouverts.py",
+      "sha256": "8fc3945037867edef1e5b7837084812ab3606fc65edc8dead464db436078b883"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_crs.py",
+      "sha256": "1d009597676e68dc364ae61076774b5000ab2084589b13cc92d17f8fc1aa8ba1"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_ecrivains.py",
+      "sha256": "48dc04d12a06855866c0fdf81291be0e68902c5733229d8721292b197d163c8d"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_gardes.py",
+      "sha256": "831ef500dd7a86af7989f2aadf4eb994ef6f6a2346a3279d552872f0a39c94cc"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_operations_attributaires.py",
+      "sha256": "c13cc7bc5336ef95e9ca4c1d89492b630e966c1766ee573bb49e48282110f34a"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_operations_naires.py",
+      "sha256": "81c197ba49b37b5bee6548490c26a49b7dda80abbdc2488f3525e65389494600"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_operations_unaires.py",
+      "sha256": "7caf30d7fd6fabe744585052cd5f64df37fb8648c047fb96b9cc9453bdc79aab"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_sous_cartes.py",
+      "sha256": "51038ba8f0df42328ddfffc3b0b144006d2c0c5752b0dd9e75acfcf247e11f37"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_tabuler_surfaces.py",
+      "sha256": "d98a829a30c4b3b16a1754f0087eb79eeeb09d8ae861baaff0774edf930aa476"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_refonte_travail.py",
+      "sha256": "d705bd8b9e4e036224de4bb35c9a7b70d631e17f651b343059f87a191f9e5b0c"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_mapping_socle.py",
+      "sha256": "59083778f0963d6ca0abdf97fed4d913bf37c68a0308e3c848528322ae9dc906"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_office_budgets_layouts.py",
+      "sha256": "8d829900775e56975821a13dc5d920c3317682705da8ef4009c9bf4c9747ac7b"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_office_chapitres.py",
+      "sha256": "77c2335a6d4e32a47310be7f82d58ba2253218d4d14390f66dc3418c4c6936f5"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_office_charte.py",
+      "sha256": "dcb8622ff8c2dfa5077738c9a621c52382cc5bfeb6ade21c2eeec85fc7d49678"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_office_contraste.py",
+      "sha256": "5d023df64633d93856b3862a0f6aee34023f55e96a69ff505f85b86bab844de7"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_office_geometrie_texte.py",
+      "sha256": "2d73dbfc96dffa46877bbb70742944b8dabbde69b52ed196e291598678897d4f"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_office_images.py",
+      "sha256": "283e6a0ae520e1846d563c90f9c173b1c4a8998052295248c0a9fa59645dd79a"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_office_mouvement.py",
+      "sha256": "ecbe7ee315a5e700e87a225af04e1014bbe347331b7826fd7a62f7370de77408"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_office_socle.py",
+      "sha256": "9f3785f1a476670532f459bed91e92e896efc3670929668c1109e568cb9716c2"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_office_styles_globaux.py",
+      "sha256": "e3fc389d9254ab9b0fc90fdc8c7435e573f1d17a3d4c9e7079c0a03f430759c9"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_office_trames.py",
+      "sha256": "26806a4f623b7eeb77f98b540d1fb3238fb530e7bb6a23fd7a29d263102bd01c"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_paths.py",
+      "sha256": "3bcfa65f9d3411f1052dd068002af8475a5585930b7bae52b746703ad0da53f7"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_pdf.py",
+      "sha256": "952274bf6b90d51bb0bf8fab41585d5479dd792d25535edff0db27c750a1c371"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_pdfdoc_gabarits.py",
+      "sha256": "af3419dfa51d7f6f130ff9dd2c8fa458b5203bfc7520077497d0df8e88be16ce"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_pdfdoc_gardes.py",
+      "sha256": "2663f8cc1a2d1ed4a7d77feb219b4dba0664d20fdaaae707bb602a5acb710b8e"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_pdfdoc_matrice.py",
+      "sha256": "fd4b3c452d1f960df6aceb5ec3c31415a75319abc1bf792f294013affe3d46ef"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_pdfdoc_socle.py",
+      "sha256": "6854ba1765a0387d9df60d850f93bf89431660d955205716b8e5ebccf4569c8c"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_powerpoint.py",
+      "sha256": "12d757f348a129ecd5c509e5ae1df5ae6a43865a12c77a41e2149ddcd7c8efa1"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_powerpoint_avance.py",
+      "sha256": "f4a91e146576f11dae078b2b302793fe7308afc66ac6b4010acd07eb25746ef7"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_powerpoint_charte_outil.py",
+      "sha256": "71c77fb1f09047ead841208276c07af8c327def49878809163ae049b2444fffd"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_powerpoint_consolidation.py",
+      "sha256": "84a3034504eb4804a6221d666d88c4b494f9344aef946e8e2f9c2c6e9fb52ce6"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_powerpoint_gardes.py",
+      "sha256": "e4ef7d2dc37abcd8ace96afc6eca43e5f19a25b78d49bfa539021141b56ca49f"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_powerpoint_mesure.py",
+      "sha256": "62d2ed4fc0ecfa1b32f8963dfb42aebbed6d0ec8fa8f2ad24d88cea142edb1da"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_powerpoint_traversee_mcp.py",
+      "sha256": "cf23f9455ae6028ed44a25b5fb4716cfa357f21d27f1308e5b6b1d67b776076d"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_recettes.py",
+      "sha256": "14e0fac9c11f7b78dd0678d60b0ea05b0a547c5db624538020688ed7d53ebf81"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_secrets_dialogue.py",
+      "sha256": "787275ac8b8f5f89a6a95151e39257aeee5fcfd67bb63b84192c2324619ef22e"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_shell.py",
+      "sha256": "926cd8e0faee8bd9b2c15216f84e77273c54928bc5a177be544297dc027da782"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_table_stack.py",
+      "sha256": "e7b3df0fd7aa912435f695f581348abfe660599fffb51bc72ad3c0ca3bd22e99"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_typo_budget.py",
+      "sha256": "07166d2f022e38d9a12ed416299e39541d6feada716fe4f88029f4e6756b408b"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_typo_metrique.py",
+      "sha256": "f97a51cbfc81caf0871f7808c27c57d3bb577e12ce144cc88facff6ae225c1ff"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_web.py",
+      "sha256": "22860d061e503f1fae9c5517feaccec9ecf3f4375a05fee2d9c156a6657ad900"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_word.py",
+      "sha256": "a70a8f2c6401551a38e17567a22a9f679337153b383cc61c802efd13cc964652"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_word_documents_longs.py",
+      "sha256": "693fa3d64839192c1f402d2b60c26f31b933eb85e288f7a1a2be33ce33c2b292"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_word_figures.py",
+      "sha256": "395ca6bf82ac87d50fff78c9ca68e103eda9700bf060d57c81cf8fc6d572de60"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_word_mise_en_forme.py",
+      "sha256": "c5ae8852109108d107fbd78d7feea2cdeeeb9a0711472e3dc83d2dfc43d09839"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_word_modeles.py",
+      "sha256": "32b33c31e839c708546c5a721481775f5f6dd1f3f34d6447c5abbdccf22bf9a0"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_word_structure.py",
+      "sha256": "8e3ffcc3b1f2532deb01ff092c3aab0d06a3cac9325664dacd4c633888526375"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_workspace_read.py",
+      "sha256": "88cf90137637415cacdb7ea6953dea61feeadcbf5d758f313fdf01bd51adb454"
+    },
+    {
+      "path": ".ai_wrapper/tests/test_workspace_write.py",
+      "sha256": "ed632da0629df88856856f2857f2108f5f9569665a6bfe82919f238f83d55ffd"
+    },
+    {
+      "path": ".claude/hooks/ai_wrapper_block_shell.py",
+      "sha256": "7d8a273f0f180a1f5b93a6508c961298f2b6fbe61642ef2f80a0197d832550bf"
+    },
+    {
+      "path": ".claude/hooks/ai_wrapper_confine_files.py",
+      "sha256": "4564057fc1a2e5d45f82da7338507e756cd51e98f99402b19bf2c5de62801b25"
+    },
+    {
+      "path": ".claude/commands/ai_wrapper/ami4.md",
+      "sha256": "34c742dc4534f89ed1c61e0af98865c22cd2dfb0cfe0b4c69647bafed2110587"
+    },
+    {
+      "path": ".claude/commands/ai_wrapper/thermique.md",
+      "sha256": "ece2a4ca26ef900a2e99b5cc30c894f7faf2ec98125ca1fabb08c234d4a3e216"
+    },
+    {
+      "path": ".vibe/hooks/ai_wrapper_block_shell.py",
+      "sha256": "0cc6bea4a87f70b25b2e82994306c765755e4c01f852e5573208728e880899b4"
+    },
+    {
+      "path": ".vibe/hooks/ai_wrapper_confine_files.py",
+      "sha256": "677d2d123f3705ba04a4d38c029af70f6b0f2ccd08e1f929ea8713f754a8e069"
+    },
+    {
+      "path": ".vibe/agents/ai_wrapper_ami4.toml",
+      "sha256": "84b01011316982d7a55f84f6a696873b7478b3e02b3a497fa92997fc31b96b68"
+    },
+    {
+      "path": ".vibe/agents/ai_wrapper_thermique.toml",
+      "sha256": "e96e182117a3d74b646dbfbebc558b9ffc18e20277120b404a950c28b6b951a1"
+    },
+    {
+      "path": ".vibe/prompts/ai_wrapper_ami4.md",
+      "sha256": "493ce8845701b6c31033882435b49028c2a2299bf599710cc89b8bdd3561aef6"
+    },
+    {
+      "path": ".vibe/prompts/ai_wrapper_thermique.md",
+      "sha256": "e5a44c3acd88e6a3a7014af0a31fa6abef820a3b62cc172cc2154952a6f77101"
+    },
+    {
+      "path": ".github/prompts/ai_wrapper_ami4.prompt.md",
+      "sha256": "ebc265152f6bdffc6f0af4d8351b48c3ae8e86bd9bea4f5cd875f10a60402dc3"
+    },
+    {
+      "path": ".github/prompts/ai_wrapper_thermique.prompt.md",
+      "sha256": "2fbb8b4038e51bc387ed16d67f4b59f2fd9d938dd44cc13cc2af0ce865339466"
+    }
+  ],
+  "blocks": [
+    {
+      "path": "CLAUDE.md",
+      "position": "fin",
+      "sha256": "31bfaaaf8d3d98e758c5172b0683270f32addddbd3afa0fe36e50e5037a2c097"
+    },
+    {
+      "path": "AGENTS.md",
+      "position": "fin",
+      "sha256": "98a76b4b694023e485e23f3420b254d5ac6e4e60d034ff3fdfb1fd972a80c9ec"
+    },
+    {
+      "path": ".github/copilot-instructions.md",
+      "position": "fin",
+      "sha256": "6ffa4ab4c67ab7a7b78f623bd8fca4d42972704304c70798c4ac006e7921b6d5"
+    },
+    {
+      "path": "README.md",
+      "position": "fin",
+      "sha256": "8bde09ccc199387e3743d49cf68fd876eca2b02482b3c555df6296be1e6ee7a8"
+    },
+    {
+      "path": ".gitignore",
+      "position": "debut",
+      "sha256": "3eac9a0b971db9e27bfff38398efb8c34c43aa64e27afdec6e59d6acb0ec57ec"
+    }
+  ],
+  "keys": [
+    {
+      "path": ".claude/settings.json",
+      "owns": [
+        "enabledMcpjsonServers[aiw]",
+        "enableAllProjectMcpServers",
+        "permissions.deny[Bash]",
+        "permissions.deny[PowerShell]",
+        "permissions.deny[BashOutput]",
+        "permissions.deny[KillShell]",
+        "permissions.deny[WebFetch]",
+        "permissions.deny[WebSearch]",
+        "permissions.allow[mcp__aiw]",
+        "hooks.PreToolUse[Bash|PowerShell|BashOutput|KillShell]",
+        "hooks.PreToolUse[Read|Write|Edit|MultiEdit|NotebookEdit|Glob|Grep]"
+      ]
+    }
+  ]
+}

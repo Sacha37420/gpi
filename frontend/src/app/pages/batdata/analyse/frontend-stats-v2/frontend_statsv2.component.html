@@ -1,0 +1,255 @@
+<!-- L'assistant du rapport se tient à droite. Il lit le document affiché et
+     propose un plan ; la page l'applique sans rien enregistrer. -->
+<div class="ui-with-panel">
+<div class="ui-with-panel__main">
+
+<app-group-kind-selector
+    [disableWithPot]="false"
+    [controlsDisabled]="isExportingHtml || isExportingPdf || isExportingRapport"
+    (selectionReady)="onSelectionReady($event)"
+    (groupChanged)="onGroupChanged($event)"
+    (kindChanged)="onKindChanged($event)"
+    (filtersChanged)="onFiltersChanged()">
+</app-group-kind-selector>
+
+<div class="page-header">
+  <h1>Statistiques du parc — v2</h1>
+  <small>Tableau de bord piloté par template JSON du groupe</small>
+</div>
+
+<!-- `container-fluid` retiré : Bootstrap n'est pas une dépendance, la classe ne
+     produisait aucune gouttière. `px-3` en revanche est un utilitaire Tailwind,
+     bien réel, et reste. -->
+<div class="px-3">
+
+  <!-- Panneau de contrôle -->
+  <div class="control-card card mb-4">
+    <div class="card-body">
+
+      <div class="alert alert-info mb-3">
+        <p class="mb-1"><strong>{{ getCurrentGroup() }}</strong></p>
+        <p class="mb-0"><strong>{{ getCurrentKind() }}</strong></p>
+      </div>
+
+      <!-- Chargements : `spinner-border` n'est défini nulle part (Bootstrap
+           absent) et rendait un div de 0×0 — autrement dit aucun indicateur. -->
+      <div *ngIf="isLoadingParameters || isLoadingTemplate" class="flex items-center gap-2 mb-3">
+        <div class="ui-spinner ui-spinner--sm"></div>
+        <span *ngIf="isLoadingParameters">Chargement des paramètres…</span>
+        <span *ngIf="isLoadingTemplate">Chargement du template de tableau de bord…</span>
+      </div>
+
+      <!-- Paramètres disponibles -->
+      <div *ngIf="!isLoadingParameters && availableParameters.length > 0" class="mb-3">
+        <small class="text-muted d-block mb-1">
+          📊 Indicateurs numériques détectés ({{ availableParameters.length }}) :
+        </small>
+        <div class="d-flex flex-wrap gap-1">
+          <span *ngFor="let p of availableParameters" class="badge bg-primary">{{ parameterLabels[p] || p }}</span>
+        </div>
+      </div>
+
+      <!-- Config manquante -->
+      <div *ngIf="!hasInheritedFilters" class="alert alert-warning">
+        <strong>⚠️ Configuration manquante</strong> — Sélectionnez un groupe ci-dessus.
+      </div>
+
+      <!-- Progression -->
+      <div *ngIf="isLoading" class="alert alert-info mb-3">
+        <div class="flex items-center gap-2 mb-2">
+          <div class="ui-spinner ui-spinner--sm"></div>
+          <strong>{{ progress.header }}</strong>
+        </div>
+        <div class="progress mb-1" style="height:18px;">
+          <div class="progress-bar" role="progressbar"
+               [style.width.%]="progress.value">
+            {{ progress.value | number:'1.0-0' }}%
+          </div>
+        </div>
+        <small class="text-muted">{{ progress.text }}</small>
+      </div>
+
+      <!-- Erreur -->
+      <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+
+      <!-- Rapport de parc : étape en cours, refus, avertissements -->
+      <div *ngIf="isProducingRapport || isExportingRapport" class="alert alert-info mb-3">
+        <div class="flex items-center gap-2">
+          <div class="ui-spinner ui-spinner--sm"></div>
+          <span>{{ rapportEtape }}</span>
+        </div>
+      </div>
+      <div *ngIf="rapportError" class="alert alert-danger">{{ rapportError }}</div>
+      <div *ngIf="rapport && rapport.avertissements.length" class="alert alert-warning">
+        <ul class="mb-0">
+          <li *ngFor="let avertissement of rapport.avertissements">{{ avertissement }}</li>
+        </ul>
+      </div>
+
+      <!-- Un plan proposé par l'assistant est appliqué, pas enregistré : le
+           document affiché n'est alors pas celui que les autres verront. Le dire
+           ici, et non seulement dans le panneau, où le message défile. -->
+      <div *ngIf="planPropose" class="alert alert-info mb-3">
+        <p class="mb-2">
+          Ce document suit un plan <strong>proposé par l'assistant</strong>, appliqué
+          sans être enregistré. Le plan du parc reste celui qu'un administrateur a
+          posé ; pour l'enregistrer, passez par Admin → Paramétrer le groupe.
+        </p>
+        <button type="button"
+                class="ui-btn ui-btn--secondary ui-btn--sm"
+                (click)="revenirAuPlanDuGroupe()"
+                [disabled]="!peutProduireLeRapport">
+          <i class="pi pi-undo" aria-hidden="true"></i>
+          Revenir au plan du parc
+        </button>
+
+        <!-- Le seul chemin par lequel une proposition sort de cette page.
+             Enregistrer un plan demande le droit d'administrer le parc : dire
+             « passez par Admin » sans donner le plan à emporter obligerait à le
+             resaisir, donc à ne pas s'en servir. -->
+        <details class="mt-2">
+          <summary>Voir ce plan en JSON, pour l'enregistrer</summary>
+          <p class="mb-1">
+            Cliquez dans la zone pour tout sélectionner, copiez, puis collez dans
+            <strong>Admin → Paramétrer le groupe → Rapport de parc → « Le plan en
+            JSON »</strong>, et enregistrez-y.
+          </p>
+          <textarea class="w-full" rows="8" readonly
+                    [value]="planProposeJson"
+                    (focus)="toutSelectionner($event)"></textarea>
+        </details>
+      </div>
+
+      <!-- Actions. Une seule action principale pour ce panneau : lancer
+           l'analyse. Les deux exports et l'effacement l'accompagnent. -->
+      <div class="ui-actions ui-actions--start">
+        <button type="button"
+                class="ui-btn ui-btn--primary"
+                (click)="analyzeStatistics()"
+                [disabled]="!canAnalyze || isExportingHtml || isExportingPdf"
+                *ngIf="!isLoading">
+          📊 Lancer l'analyse
+        </button>
+        <button type="button"
+                class="ui-btn ui-btn--secondary"
+                (click)="clearResults()"
+                [disabled]="!dashboardData || isExportingHtml || isExportingPdf">
+          <i class="pi pi-trash" aria-hidden="true"></i>
+          Effacer
+        </button>
+        <button type="button"
+                class="ui-btn ui-btn--secondary"
+                (click)="exportDashboardHtml()"
+                [disabled]="!canAnalyze || isExportingHtml || isExportingPdf"
+                [attr.aria-busy]="isExportingHtml"
+                title="(Re)calcule les statistiques pour les filtres actuels puis télécharge le tableau de bord en HTML autonome">
+          <i class="pi pi-download" aria-hidden="true" *ngIf="!isExportingHtml"></i>
+          {{ isExportingHtml ? 'Export en cours…' : 'Exporter en HTML' }}
+        </button>
+        <button type="button"
+                class="ui-btn ui-btn--secondary"
+                (click)="exportDashboardPdf()"
+                [disabled]="!canAnalyze || isExportingHtml || isExportingPdf"
+                [attr.aria-busy]="isExportingPdf"
+                title="(Re)calcule les statistiques pour les filtres actuels puis télécharge le tableau de bord en PDF">
+          <i class="pi pi-file-pdf" aria-hidden="true" *ngIf="!isExportingPdf"></i>
+          {{ isExportingPdf ? 'Export en cours…' : 'Exporter en PDF' }}
+        </button>
+      </div>
+
+      <!-- Le rapport de parc. Action à part des quatre précédentes : elle ne
+           calcule pas le tableau de bord ci-dessous et ne le relance pas — elle
+           demande un instantané, dont tous les chiffres portent la même date. -->
+      <div class="ui-actions ui-actions--start">
+        <button type="button"
+                class="ui-btn ui-btn--primary"
+                (click)="produireRapport()"
+                [disabled]="!peutProduireLeRapport"
+                [attr.aria-busy]="isProducingRapport"
+                title="Document complet : synthèse du croisement, un chapitre de graphiques par méthode de calcul, et les bâtiments les plus critiques. Un seul appel, une seule date.">
+          <i class="pi pi-book" aria-hidden="true" *ngIf="!isProducingRapport"></i>
+          {{ isProducingRapport ? 'Production en cours…' : 'Produire le rapport de parc' }}
+        </button>
+        <!-- Les deux exports du rapport. Ils ne recalculent RIEN : ils partent
+             du document affiché, donc du même instantané. C'est la différence
+             avec les deux exports du tableau de bord ci-dessus, qui relancent
+             l'analyse. -->
+        <button type="button"
+                class="ui-btn ui-btn--secondary"
+                *ngIf="rapport"
+                (click)="exporterRapportHtml()"
+                [disabled]="!peutExporterLeRapport"
+                [attr.aria-busy]="isExportingRapport"
+                title="Document HTML autonome : texte sélectionnable, tableaux copiables, sommaire cliquable. Aucun recalcul.">
+          <i class="pi pi-download" aria-hidden="true"></i>
+          Rapport en HTML
+        </button>
+        <button type="button"
+                class="ui-btn ui-btn--secondary"
+                *ngIf="rapport"
+                (click)="exporterRapportPdf()"
+                [disabled]="!peutExporterLeRapport"
+                [attr.aria-busy]="isExportingRapport"
+                title="PDF paginé : couverture, sommaire à numéros de page, une section par page, pied de page daté. Aucun recalcul.">
+          <i class="pi pi-file-pdf" aria-hidden="true"></i>
+          Rapport en PDF
+        </button>
+        <button type="button"
+                class="ui-btn ui-btn--secondary"
+                *ngIf="rapport"
+                (click)="fermerRapport()"
+                [disabled]="isExportingRapport">
+          <i class="pi pi-times" aria-hidden="true"></i>
+          Masquer le rapport
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tableau de bord -->
+  <!--
+    Le groupe et les DEUX filtres sont transmis pour les éléments de module
+    (récapitulatif du contrôle qualité, distributions recoupées, indicateurs
+    météo). Ils portent sur la population du filtre final, et c'est le même
+    `filterService` qui sert les autres graphiques de cette page : les passer
+    d'ici est la seule façon de garantir que tous décrivent le même parc.
+  -->
+  <app-dashboard-panel
+    *ngIf="dashboardData"
+    [template]="template"
+    [data]="dashboardData"
+    [panelId]="0"
+    [groupId]="filterService.group_id === -1 ? null : filterService.group_id"
+    [filtrePrincipal]="filterService.filtrePrincipal"
+    [filtreSecondaire]="filterService.filtreSecondaire">
+  </app-dashboard-panel>
+
+  <!-- Le rapport de parc, sous l'analyse.
+       Il monte ses propres panneaux, un par chapitre, avec des `panelId`
+       distincts (à partir de 100) : ils ne croisent donc pas celui du tableau
+       de bord ci-dessus (0), ni l'aperçu de l'éditeur (9999). Deux panneaux
+       partageant un `panelId` viseraient les mêmes nœuds du DOM, et l'un des
+       deux resterait vide sans une erreur. -->
+  <app-rapport-panel
+    *ngIf="rapport"
+    [plan]="rapport.plan"
+    [instantane]="rapport.instantane"
+    [template]="template"
+    [methodes]="rapport.methodes"
+    [fiches]="rapport.fiches"
+    [groupId]="filterService.group_id === -1 ? null : filterService.group_id"
+    [filtrePrincipal]="filterService.filtrePrincipal"
+    [filtreSecondaire]="filterService.filtreSecondaire">
+  </app-rapport-panel>
+
+</div>
+
+</div>
+
+<app-agent-panel class="ui-with-panel__aside"
+                 page="analyse"
+                 [groupId]="filterService.group_id"
+                 [fournirContexte]="fournirContexteAgent"
+                 (proposition)="appliquerPropositionAgent($event)">
+</app-agent-panel>
+</div>

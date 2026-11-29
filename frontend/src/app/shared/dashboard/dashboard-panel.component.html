@@ -1,0 +1,401 @@
+<div class="dashboard-grid" [ngStyle]="getDashboardStyle()">
+
+  <ng-container *ngFor="let el of sortedElements">
+    <div class="dash-element" [ngStyle]="getElementStyle(el)" *ngIf="!isElementEmpty(el)">
+
+      <!-- ── Radar global ────────────────────────────────────────────────── -->
+      <ng-container *ngIf="el.type === 'radar_global'">
+        <div class="chart-card radar-card">
+          <!-- La hauteur minimale tombe à 0 quand il n'y a rien à tracer :
+               sinon l'état vide s'afficherait sous 600px de blanc. -->
+          <div [id]="radarId(asRadar(el))"
+               [style.min-height.px]="emptyMessages[radarId(asRadar(el))] ? 0 : (asRadar(el).height_px ?? 600)">
+          </div>
+          <p class="ui-state ui-state--empty" *ngIf="emptyMessages[radarId(asRadar(el))]">
+            {{ emptyMessages[radarId(asRadar(el))] }}
+          </p>
+        </div>
+      </ng-container>
+
+      <!-- ── Box charts (un par paramètre) ─────────────────────────────── -->
+      <ng-container *ngIf="el.type === 'box_chart'">
+        <ng-container *ngFor="let param of resolveParams(asBox(el)); let i = index">
+          <div *ngIf="!isBoxParamEmpty(asBox(el), param)"
+               class="chart-card" style="margin-bottom:16px;">
+            <div [id]="boxId(asBox(el), i)"
+                 [style.min-height.px]="asBox(el).height_px ?? 500">
+            </div>
+          </div>
+        </ng-container>
+      </ng-container>
+
+      <!-- ── Pie charts (un par paramètre) ─────────────────────────────── -->
+      <ng-container *ngIf="el.type === 'pie_chart'">
+        <ng-container *ngFor="let param of resolveParams(asPie(el)); let i = index">
+          <div *ngIf="!isPieParamEmpty(asPie(el), param)"
+               class="chart-card" style="margin-bottom:16px;">
+            <div [id]="pieId(asPie(el), i)"
+                 [style.min-height.px]="asPie(el).height_px ?? 480">
+            </div>
+          </div>
+        </ng-container>
+      </ng-container>
+
+      <!-- ── Dist charts (un par paramètre) ───────────────────────────── -->
+      <ng-container *ngIf="el.type === 'dist_chart'">
+        <ng-container *ngFor="let param of resolveParams(asDist(el)); let i = index">
+          <div *ngIf="!isDistParamEmpty(param)"
+               class="chart-card" style="margin-bottom:16px;">
+            <div [id]="distId(asDist(el), i)"
+                 [style.min-height.px]="emptyMessages[distId(asDist(el), i)] ? 0 : (asDist(el).height_px ?? 500)">
+            </div>
+            <p class="ui-state ui-state--empty" *ngIf="emptyMessages[distId(asDist(el), i)]">
+              {{ emptyMessages[distId(asDist(el), i)] }}
+            </p>
+          </div>
+        </ng-container>
+      </ng-container>
+
+      <!-- ── Tableau de statistiques ────────────────────────────────────── -->
+      <ng-container *ngIf="el.type === 'stat_summary'">
+        <div class="stat-card">
+          <h4 class="stat-title">{{ asStat(el).title || '📋 Résumé statistique' }}</h4>
+          <div class="stat-scroll">
+            <table class="stat-table">
+              <thead>
+                <tr>
+                  <th>Paramètre</th>
+                  <ng-container *ngFor="let field of asStat(el).show_fields">
+                    <th *ngIf="field !== 'categories'">{{ getFieldLabel(field) }}</th>
+                    <th *ngIf="field === 'categories'">Répartition</th>
+                  </ng-container>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngFor="let param of resolveParams(asStat(el))">
+                  <!-- no_filter row -->
+                  <tr *ngIf="asStat(el).datasets.no_filter && data.statisticsData[param]"
+                      class="row-no-filter">
+                    <td class="param-cell">
+                      <span class="param-name">{{ param }}</span>
+                      <span class="dataset-badge badge-all">Parc entier</span>
+                    </td>
+                    <ng-container *ngFor="let field of asStat(el).show_fields">
+                      <td *ngIf="field !== 'categories'">
+                        {{ getStatValue(data.statisticsData[param].no_filter, field) }}
+                      </td>
+                      <td *ngIf="field === 'categories'" class="cat-cell">
+                        <div class="cat-bar">
+                          <div *ngFor="let b of getCategoryBar(data.statisticsData[param].no_filter)"
+                               class="cat-seg" [title]="b.label + ': ' + (b.pct | number:'1.0-1') + '%'"
+                               [style.width.%]="b.pct" [style.background]="b.color">
+                          </div>
+                        </div>
+                      </td>
+                    </ng-container>
+                  </tr>
+                  <!-- principal_filter row -->
+                  <tr *ngIf="asStat(el).datasets.principal_filter && data.statisticsData[param]?.principal_filter"
+                      class="row-principal">
+                    <td class="param-cell">
+                      <span class="param-name">{{ param }}</span>
+                      <span class="dataset-badge badge-principal">Mots-clés</span>
+                    </td>
+                    <ng-container *ngFor="let field of asStat(el).show_fields">
+                      <td *ngIf="field !== 'categories'">
+                        {{ getStatValue(data.statisticsData[param].principal_filter, field) }}
+                      </td>
+                      <td *ngIf="field === 'categories'" class="cat-cell">
+                        <div class="cat-bar">
+                          <div *ngFor="let b of getCategoryBar(data.statisticsData[param].principal_filter)"
+                               class="cat-seg" [title]="b.label + ': ' + (b.pct | number:'1.0-1') + '%'"
+                               [style.width.%]="b.pct" [style.background]="b.color">
+                          </div>
+                        </div>
+                      </td>
+                    </ng-container>
+                  </tr>
+                  <!-- secondary_filter row -->
+                  <tr *ngIf="asStat(el).datasets.secondary_filter && data.statisticsData[param]?.secondary_filter"
+                      class="row-secondary">
+                    <td class="param-cell">
+                      <span class="param-name">{{ param }}</span>
+                      <span class="dataset-badge badge-secondary">Indicateurs</span>
+                    </td>
+                    <ng-container *ngFor="let field of asStat(el).show_fields">
+                      <td *ngIf="field !== 'categories'">
+                        {{ getStatValue(data.statisticsData[param].secondary_filter, field) }}
+                      </td>
+                      <td *ngIf="field === 'categories'" class="cat-cell">
+                        <div class="cat-bar">
+                          <div *ngFor="let b of getCategoryBar(data.statisticsData[param].secondary_filter)"
+                               class="cat-seg" [title]="b.label + ': ' + (b.pct | number:'1.0-1') + '%'"
+                               [style.width.%]="b.pct" [style.background]="b.color">
+                          </div>
+                        </div>
+                      </td>
+                    </ng-container>
+                  </tr>
+                </ng-container>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ── HTML libre ─────────────────────────────────────────────────── -->
+      <ng-container *ngIf="el.type === 'html'">
+        <div class="html-card" [innerHTML]="getSafeHtml(asHtml(el).content)"></div>
+      </ng-container>
+
+      <!-- ══ Blocs de module ═══════════════════════════════════════════════
+           Récapitulatif du contrôle qualité et distributions que ce contrôle
+           recoupe. Ces grandeurs ne sont PAS dans le parc : elles viennent de
+           `/v1/parcmodulesget`, sur la population des deux filtres.
+      ═══════════════════════════════════════════════════════════════════════ -->
+      <ng-container *ngIf="estElementDeModule(el)">
+        <div class="chart-card module-block">
+          <h4 class="ui-section__title" *ngIf="asModuleParc(el).title">
+            {{ asModuleParc(el).title }}
+          </h4>
+
+          <p class="ui-state" *ngIf="chargementBlocs">
+            <span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span>
+            Chargement des résultats des modules…
+          </p>
+
+          <p class="ui-notice ui-notice--warn" *ngIf="erreurBlocs">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ erreurBlocs }}
+          </p>
+
+          <!-- Un aperçu d'éditeur n'a ni parc ni filtres : il montre la place
+               que l'élément prendra, et le dit — plutôt que de laisser lire
+               l'absence de données comme un défaut. -->
+          <p class="ui-notice ui-notice--info" *ngIf="groupId === null && apercu">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            Cet élément lit les résultats d'un module métier sur le parc réel et sur la
+            population des deux filtres : l'aperçu montre sa place, pas ses données.
+            <strong>Le poser ouvre la lecture de ce module à tous les membres du groupe,
+            sur tous les bâtiments du parc.</strong>
+          </p>
+
+          <!-- Hors aperçu, l'absence de groupe est un défaut de câblage de la
+               page parente. Le dire : une case muette passerait pour un parc
+               sans données. -->
+          <p class="ui-notice ui-notice--warn" *ngIf="groupId === null && !apercu">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            Cet élément lit un module métier et a besoin du groupe courant, que
+            cette page ne lui a pas transmis.
+          </p>
+
+          <!-- La population du filtre final n'existe pas tant que le second
+               filtre n'est pas posé. Ce n'est pas une erreur, et le motif du
+               serveur est écrit pour être lu tel quel. -->
+          <p class="ui-notice ui-notice--info"
+             *ngIf="populationDesModules && !populationDesModules.disponible">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            {{ populationDesModules.motif }}
+          </p>
+
+          <p class="ui-notice ui-notice--warn" *ngIf="blocDeLElement(el).erreur">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            {{ blocDeLElement(el).erreur }}
+          </p>
+          <p class="ui-notice ui-notice--info" *ngIf="blocDeLElement(el).refus">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            {{ blocDeLElement(el).refus }}
+          </p>
+
+          <ng-container *ngIf="donneesDe(el) as bloc">
+
+            <p class="module-population"
+               *ngIf="populationDesModules?.disponible">
+              Population du filtre final : {{ populationDesModules?.batiments }} bâtiment(s).
+            </p>
+
+            <!-- ── Récapitulatif du contrôle qualité ───────────────────── -->
+            <ng-container *ngIf="el.type === 'pr_dqc_recap'">
+              <div [id]="moduleContainerId(el)">
+                <!-- « Compteurs en échec » et « bâtiments en échec » ne se
+                     comptent pas pareil : un bâtiment à six compteurs dont un
+                     échoue compte une fois ici et une fois sur six là. Donner
+                     le seul taux de compteurs laisserait croire qu'un parc est
+                     sain alors que ses bâtiments sont tous entamés. -->
+                <table class="module-table" *ngIf="bloc.etapes?.length">
+                  <thead>
+                    <tr>
+                      <th>Vérification</th><th>Usage</th>
+                      <th>Compteurs testés</th><th>Compteurs en échec</th>
+                      <th>Bâtiments touchés</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let etape of bloc.etapes">
+                      <td>{{ etape.verification }}</td>
+                      <td>{{ etape.usage }}</td>
+                      <td>{{ etape.compteurs_testes }}</td>
+                      <td [class.module-echec]="etape.compteurs_en_echec > 0">
+                        {{ etape.compteurs_en_echec }}
+                      </td>
+                      <td [class.module-echec]="etape.batiments_en_echec > 0">
+                        {{ etape.batiments_en_echec }}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <!-- Ce qu'il reste de fiable : la ligne qui donne son sens au
+                     tableau. « Non testé » est une colonne à part de « en
+                     échec » — les confondre gonflerait le fiable des bâtiments
+                     dont on ne sait rien. -->
+                <table class="module-table">
+                  <thead>
+                    <tr><th>Usage</th><th>Bâtiments fiables</th>
+                        <th>En échec</th><th>Non testés</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let usage of bloc.fiable | keyvalue">
+                      <td>{{ usage.key }}</td>
+                      <td>{{ usage.value.batiments_fiables }}</td>
+                      <td [class.module-echec]="usage.value.batiments_en_echec > 0">
+                        {{ usage.value.batiments_en_echec }}
+                      </td>
+                      <td>{{ usage.value.batiments_non_testes }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <p class="module-population" *ngIf="bloc.population">
+                  {{ bloc.population.batiments_avec_compteur }} bâtiment(s) instrumenté(s)
+                  sur {{ bloc.population.batiments }}, {{ bloc.population.compteurs }} compteur(s).
+                </p>
+              </div>
+            </ng-container>
+
+            <!-- ── Distribution des gains ─────────────────────────────── -->
+            <ng-container *ngIf="el.type === 'pr_gains_dist'">
+              <p class="ui-notice ui-notice--info" *ngIf="bloc.motif">
+                <i class="pi pi-info-circle" aria-hidden="true"></i> {{ bloc.motif }}
+              </p>
+              <p class="module-population" *ngIf="bloc.annee">
+                Dernière année de travail de chaque bâtiment ; la plus récente du parc est
+                {{ bloc.annee }}. Empiler plusieurs années compterait deux fois les
+                bâtiments les mieux suivis.
+              </p>
+              <ng-container *ngFor="let grandeur of grandeursDeGains(el)">
+                <ng-container
+                  [ngTemplateOutlet]="gabaritDistribution"
+                  [ngTemplateOutletContext]="{
+                    el: el,
+                    cle: grandeur,
+                    libelle: libelleDeGrandeur(grandeur),
+                    dist: distributionRetenue(bloc.grandeurs?.[grandeur], el)
+                  }"></ng-container>
+              </ng-container>
+            </ng-container>
+
+            <!-- ── Distribution des degrés-heures ─────────────────────── -->
+            <ng-container *ngIf="el.type === 'pr_dh_dist'">
+              <p class="ui-notice ui-notice--info" *ngIf="bloc.motif">
+                <i class="pi pi-info-circle" aria-hidden="true"></i> {{ bloc.motif }}
+              </p>
+              <p class="module-population" *ngIf="bloc.sondes_exterieures_ecartees">
+                {{ bloc.sondes_exterieures_ecartees }} sonde(s) extérieure(s) écartée(s) :
+                une sonde de façade accumule plusieurs fois plus qu'une sonde intérieure et
+                écraserait toute lecture.
+              </p>
+              <ng-container *ngFor="let mode of modesDesDh(el)">
+                <ng-container *ngFor="let stat of statistiquesDesDh(el)">
+                  <ng-container
+                    [ngTemplateOutlet]="gabaritDistribution"
+                    [ngTemplateOutletContext]="{
+                      el: el,
+                      cle: mode + '-' + stat,
+                      libelle: libelleDeMode(mode) + ' — ' + libelleDeGrandeur(stat) + ' (°C·h)',
+                      dist: distributionRetenue(bloc.modes?.[mode]?.statistiques?.[stat], el)
+                    }"></ng-container>
+                </ng-container>
+              </ng-container>
+            </ng-container>
+
+            <!-- ── Distribution des indicateurs météo ─────────────────── -->
+            <ng-container *ngIf="el.type === 'bt_meteo_dist'">
+              <p class="module-population" *ngIf="bloc.population">
+                {{ bloc.population.batiments_avec_serie }} bâtiment(s) avec série météo sur
+                {{ bloc.population.batiments }}. Sans ce compte, une distribution tirée de
+                trois bâtiments se lirait comme une description du parc.
+              </p>
+              <ng-container *ngFor="let grandeur of grandeursMeteo(el)">
+                <ng-container
+                  [ngTemplateOutlet]="gabaritDistribution"
+                  [ngTemplateOutletContext]="{
+                    el: el,
+                    cle: grandeur,
+                    libelle: libelleDeGrandeur(grandeur),
+                    dist: bloc.distributions?.[grandeur] ?? null
+                  }"></ng-container>
+              </ng-container>
+            </ng-container>
+
+          </ng-container>
+        </div>
+      </ng-container>
+
+    </div>
+  </ng-container>
+
+</div>
+
+<!--
+  Une distribution, sous les trois formes qu'un élément peut demander.
+
+  Le **compte des incomplets** figure dans les trois, et c'est le point qui
+  compte : un bâtiment dont les capteurs échouent au contrôle qualité sur les
+  périodes de sa propre analyse vaut -1, n'entre ni dans les classes ni dans
+  les quartiles, et se compte ici. Le taire laisserait lire une distribution de
+  douze bâtiments comme une description d'un parc de six cents.
+-->
+<ng-template #gabaritDistribution let-el="el" let-cle="cle" let-libelle="libelle" let-dist="dist">
+  <div class="module-distribution">
+    <h5 class="module-distribution__titre">{{ libelle }}</h5>
+
+    <p class="ui-state ui-state--empty" *ngIf="!dist || dist.valid_count === 0">
+      Aucune valeur lisible pour cette grandeur sur la population du filtre final.
+      <span *ngIf="dist && dist.incomplets">
+        {{ dist.incomplets }} bâtiment(s) écarté(s) par le contrôle qualité.
+      </span>
+    </p>
+
+    <ng-container *ngIf="dist && dist.valid_count > 0">
+      <div [id]="moduleContainerId(el, cle)" echarts
+           *ngIf="affichageDe(el) === 'histogramme' && optionHistogramme(dist) as option"
+           [options]="option"
+           [style.height.px]="asModuleParc(el).height_px ?? 300"></div>
+
+      <div [id]="moduleContainerId(el, cle)" echarts
+           *ngIf="affichageDe(el) === 'boites' && optionBoites(dist, libelle) as option"
+           [options]="option"
+           [style.height.px]="asModuleParc(el).height_px ?? 300"></div>
+
+      <table class="module-table" *ngIf="affichageDe(el) === 'tableau'">
+        <tbody>
+          <tr><td>Bâtiments décrits</td><td>{{ dist.valid_count }}</td></tr>
+          <tr><td>Minimum</td><td>{{ dist.min }}</td></tr>
+          <tr><td>1<sup>er</sup> quartile</td><td>{{ dist.q1 }}</td></tr>
+          <tr><td>Médiane</td><td>{{ dist.median }}</td></tr>
+          <tr><td>3<sup>e</sup> quartile</td><td>{{ dist.q3 }}</td></tr>
+          <tr><td>Maximum</td><td>{{ dist.max }}</td></tr>
+          <tr><td>Moyenne</td><td>{{ dist.mean }}</td></tr>
+        </tbody>
+      </table>
+
+      <!-- Dans les trois formes, et jamais en option. -->
+      <p class="module-population">
+        {{ dist.valid_count }} bâtiment(s) décrit(s)<span *ngIf="dist.incomplets">,
+        {{ dist.incomplets }} compté(s) incomplet(s) et exclu(s) des classes comme des
+        quartiles<span *ngIf="recouperParLeDqc(el)"> parce que leurs capteurs n'ont pas
+        passé le contrôle qualité sur les périodes de leur analyse</span></span>.
+      </p>
+    </ng-container>
+  </div>
+</ng-template>

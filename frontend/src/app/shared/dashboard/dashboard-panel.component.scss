@@ -1,0 +1,185 @@
+.dashboard-grid {
+  width: 100%;
+}
+
+.dash-element {
+  min-width: 0;
+}
+
+// ── Cards ─────────────────────────────────────────────────────────────────────
+.chart-card,
+.stat-card,
+.html-card {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.07);
+  overflow: hidden;
+}
+
+// ── Blocs de module ───────────────────────────────────────────────────────────
+//
+// Récapitulatif du contrôle qualité et distributions recoupées. Les couleurs
+// passent par les jetons du socle : ces blocs s'exportent en HTML autonome, où
+// la feuille du composant est réinjectée, et un mode sombre y resterait juste.
+.module-block {
+  padding: 12px 16px;
+  // `overflow: hidden` du `.chart-card` couperait une boîte à moustaches dont
+  // l'étiquette dépasse : ce bloc est en flux, pas en toile fixe.
+  overflow: visible;
+
+  > div[id^='module-'] {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.module-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  margin: 8px 0 12px;
+
+  th,
+  td {
+    padding: 5px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--app-neutral-border, #dee2e6);
+  }
+
+  th {
+    font-weight: 600;
+    background: var(--app-neutral-subtle, #f8f9fa);
+  }
+}
+
+.module-echec {
+  color: var(--app-danger-text, #b02a37);
+  font-weight: 600;
+}
+
+// Le compte des bâtiments décrits et des incomplets. Discret, jamais absent :
+// c'est lui qui empêche de lire une distribution de douze bâtiments comme une
+// description d'un parc de six cents.
+.module-population {
+  font-size: 0.75rem;
+  opacity: 0.85;
+  margin: 4px 0 12px;
+}
+
+.module-distribution {
+  margin-bottom: 20px;
+
+  &__titre {
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+}
+
+.radar-card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  > div { width: 100%; }
+}
+
+// `.no-data-card` et `.no-data-msg` ont été supprimées.
+//
+// La première n'était référencée nulle part. La seconde l'était depuis le
+// TypeScript, par `div.innerHTML = '<div class="no-data-msg">…</div>'` : or
+// l'encapsulation émulée d'Angular ne pose l'attribut `[_ngcontent-*]` qu'à la
+// compilation du gabarit. Un nœud créé par `innerHTML` ne le porte donc jamais,
+// et la règle `.no-data-msg[_ngcontent-*]` ne pouvait pas l'atteindre :
+// « Aucune donnée disponible » s'affichait sans aucun style.
+// L'état vide est désormais du balisage de gabarit, en `.ui-state
+// ui-state--empty` (socle, `_page.scss`) — classe globale, qui aurait de
+// surcroît fonctionné même par `innerHTML`.
+
+// ── Stat table ────────────────────────────────────────────────────────────────
+.stat-card {
+  padding: 16px;
+}
+
+.stat-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #2c3e50;
+  margin: 0 0 12px;
+}
+
+.stat-scroll {
+  overflow-x: auto;
+}
+
+.stat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+
+  th {
+    background: #f0f4f8;
+    padding: 8px 10px;
+    text-align: right;
+    font-weight: 600;
+    color: #495057;
+    border-bottom: 2px solid #dee2e6;
+    &:first-child { text-align: left; }
+  }
+
+  td {
+    padding: 6px 10px;
+    text-align: right;
+    border-bottom: 1px solid #f0f0f0;
+    &:first-child { text-align: left; }
+  }
+}
+
+.row-no-filter  td { background: rgba(52, 152, 219, .04); }
+.row-principal  td { background: rgba(39, 174,  96, .04); }
+.row-secondary  td { background: rgba(231, 76,  60, .04); }
+
+.param-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.param-name {
+  font-weight: 500;
+  color: #2c3e50;
+}
+
+.dataset-badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge-all       { background: #d4e6f9; color: #1a5276; }
+.badge-principal { background: #d4efdf; color: #1e8449; }
+.badge-secondary { background: #fdecea; color: #943126; }
+
+// ── Category bar ──────────────────────────────────────────────────────────────
+.cat-cell { min-width: 120px; }
+
+.cat-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #eee;
+}
+
+.cat-seg {
+  height: 100%;
+  transition: width 0.3s;
+  cursor: default;
+}

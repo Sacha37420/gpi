@@ -1,0 +1,549 @@
+<div class="site-form-container">
+    <!-- Sélection Parc / Méthode -->
+    <app-group-kind-selector
+        [disableWithPot]="true"
+        [showOfflineExport]="true"
+        (selectionReady)="onSelectionReady($event)"
+        (groupChanged)="onGroupChanged($event)"
+        (kindChanged)="onKindChanged($event)"
+        (filtersChanged)="onFiltersChanged()"
+        (offlineExportClick)="exportHTML()"
+        (offlineExportFreeClick)="exportHTMLFree()">
+    </app-group-kind-selector>
+
+    <h1>Formulaire de Site</h1>
+    
+    <!-- Sélection du site -->
+    <div class="site-selection" style="margin-bottom:30px;padding:20px;border:1px solid #ddd;border-radius:8px;background-color:#f9f9f9;">
+        <h2>Sélection du Site</h2>
+        <div style="display:flex;align-items:center;gap:15px;flex-wrap:wrap;">
+            <label for="siteSelectInput">ID Site :</label>
+            <div style="display:flex;flex-direction:column;gap:5px;position:relative;">
+                <input id="siteSelectInput"
+                    type="text"
+                    placeholder="🔍 Rechercher ou saisir un site..."
+                    [value]="siteFilter"
+                    (input)="onSiteInputChange($event)"
+                    (focus)="onSiteInputFocus()"
+                    (blur)="onSiteInputBlur()"
+                    (keydown)="onSiteInputKeydown($event)"
+                    autocomplete="off"
+                    style="padding:6px 10px;border:1px solid #bbb;border-radius:4px;min-width:180px;" />
+                <ul *ngIf="siteOptionsVisible && filteredSites.length > 0" style="position:absolute;top:38px;left:0;right:0;z-index:10;background:white;border:1px solid #bbb;border-radius:0 0 6px 6px;max-height:180px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,0.08);margin:0;padding:0;list-style:none;">
+                    <li *ngFor="let site of filteredSites; let i = index"
+                        (mousedown)="selectSiteOption(site)"
+                        [style.background]="i === siteActiveIndex ? '#e3eaff' : 'white'"
+                        style="padding:8px 12px;cursor:pointer;">
+                        <span style="font-weight:600;">{{site.id}}</span>
+                        <span *ngIf="site.establishment"> — {{site.establishment}}</span>
+                        <span *ngIf="site.city"> ({{site.city}})</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <div *ngIf="selected.site" style="display:flex;gap:20px;align-items:center;">
+                <span><strong>Établissement :</strong> {{selectedSiteObj?.establishment}}</span>
+                <span><strong>Ville :</strong> {{selectedSiteObj?.city}}</span>
+            </div>
+        </div>
+
+        <!-- Sélection du bâtiment -->
+        <div *ngIf="selected.site && availables.bats.length > 0" style="margin-top:15px;display:flex;align-items:center;gap:15px;flex-wrap:wrap;">
+            <label for="batSelectInput">ID Bâtiment :</label>
+            <div style="display:flex;flex-direction:column;gap:5px;position:relative;">
+                <input id="batSelectInput"
+                    type="text"
+                    placeholder="🔍 Rechercher ou saisir un bâtiment..."
+                    [value]="batFilter"
+                    (input)="onBatInputChange($event)"
+                    (focus)="onBatInputFocus()"
+                    (blur)="onBatInputBlur()"
+                    (keydown)="onBatInputKeydown($event)"
+                    autocomplete="off"
+                    style="padding:6px 10px;border:1px solid #bbb;border-radius:4px;min-width:180px;" />
+                <ul *ngIf="batOptionsVisible && filteredBats.length > 0" style="position:absolute;top:38px;left:0;right:0;z-index:10;background:white;border:1px solid #bbb;border-radius:0 0 6px 6px;max-height:180px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,0.08);margin:0;padding:0;list-style:none;">
+                    <li *ngFor="let bat of filteredBats; let i = index"
+                        (mousedown)="selectBatOption(bat)"
+                        [style.background]="i === batActiveIndex ? '#e3eaff' : 'white'"
+                        style="padding:8px 12px;cursor:pointer;">
+                        <span style="font-weight:600;">{{bat.id}}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <!-- Sélection de la section -->
+        <div *ngIf="selected.bat && availables.sects.length > 0" style="margin-top:15px;display:flex;align-items:center;gap:15px;flex-wrap:wrap;">
+            <label for="sectSelectInput">ID Section :</label>
+            <div style="display:flex;flex-direction:column;gap:5px;position:relative;">
+                <input id="sectSelectInput"
+                    type="text"
+                    placeholder="🔍 Rechercher ou saisir une section..."
+                    [value]="sectFilter"
+                    (input)="onSectInputChange($event)"
+                    (focus)="onSectInputFocus()"
+                    (blur)="onSectInputBlur()"
+                    (keydown)="onSectInputKeydown($event)"
+                    autocomplete="off"
+                    style="padding:6px 10px;border:1px solid #bbb;border-radius:4px;min-width:180px;" />
+                <ul *ngIf="sectOptionsVisible && filteredSects.length > 0" style="position:absolute;top:38px;left:0;right:0;z-index:10;background:white;border:1px solid #bbb;border-radius:0 0 6px 6px;max-height:180px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,0.08);margin:0;padding:0;list-style:none;">
+                    <li *ngFor="let sect of filteredSects; let i = index"
+                        (mousedown)="selectSectOption(sect)"
+                        [style.background]="i === sectActiveIndex ? '#e3eaff' : 'white'"
+                        style="padding:8px 12px;cursor:pointer;">
+                        <span style="font-weight:600;">{{sect.id}}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <div *ngIf="availables.bats.length > 0" style="margin-top:10px;font-size:0.9em;color:#666;">
+            Ce site contient {{availables.bats.length}} bâtiment(s). 
+            Les modifications seront appliquées à tous les bâtiments du site.
+        </div>
+        
+        <!-- Boutons Import/Export -->
+        <div *ngIf="selected.site" class="import-export-actions" style="margin-top:20px;padding-top:15px;border-top:1px solid #ddd;">
+            <h3 style="margin-bottom:15px;color:#333;">Actions Import/Export</h3>
+            <!-- Une seule action principale ici : l'export, qui est le propos du
+                 bloc. Les quatre « Accès … » ne font que NAVIGUER vers un outil
+                 externe (window.open) : elles passent au niveau secondaire. En
+                 particulier « Accès UrbanSimul », qui était le bouton le plus
+                 rouge de la page alors qu'il ne détruit rien. -->
+            <div class="ui-actions ui-actions--start">
+                <button type="button" class="ui-btn ui-btn--primary" (click)="exportJSON();"
+                        [disabled]="isLoadingData">
+                    <i class="pi pi-download" aria-hidden="true"></i>
+                    {{ isLoadingData ? 'Chargement...' : 'Exporter JSON' }}
+                </button>
+                <button type="button" class="ui-btn ui-btn--secondary" (click)="accessDpeTertiaire();">
+                    <i class="pi pi-building" aria-hidden="true"></i>
+                    Accès DPE Tertiaire
+                </button>
+                <button type="button" class="ui-btn ui-btn--secondary" (click)="accessGoogleMaps3D();">
+                    <i class="pi pi-globe" aria-hidden="true"></i>
+                    Accès Google Maps 3D
+                </button>
+                <button type="button" class="ui-btn ui-btn--secondary" (click)="accessRnb();">
+                    <i class="pi pi-map" aria-hidden="true"></i>
+                    Accès au RNB
+                </button>
+                <button type="button" class="ui-btn ui-btn--secondary" (click)="accessUrbanSimul();">
+                    <i class="pi pi-map-marker" aria-hidden="true"></i>
+                    Accès UrbanSimul
+                </button>
+            </div>
+            <div style="margin-top:10px;font-size:0.85em;color:#666;font-style:italic;">
+                💡 Exportez vos données en JSON pour les sauvegarder ou générez un formulaire HTML pour travailler hors ligne
+            </div>
+
+        </div>
+
+        <!-- Suppression des enregistrements sélectionnés -->
+        <div *ngIf="selected.site" class="delete-actions" style="margin-top:20px;padding-top:15px;border-top:1px solid #ddd;">
+            <h3 style="margin-bottom:15px;color:#c0392b;">Suppression d'enregistrements</h3>
+            <!-- Les deux seules actions destructives de la page : elles sont les
+                 seules à porter le niveau « danger ». Pas de `--filled` : ce
+                 niveau est réservé au bouton de confirmation d'un dialogue. -->
+            <div class="ui-actions ui-actions--start">
+                <button type="button" class="ui-btn ui-btn--danger ui-btn--wrap" (click)="deleteSelectedPotentials()"
+                        [disabled]="isDeletingRecords || isCountingRecords || deletionCounts.pot === 0">
+                    <i class="pi pi-trash" aria-hidden="true"></i>
+                    Supprimer les potentiels des enregistrements sélectionnés ({{ deletionCounts.pot }})
+                </button>
+                <button type="button" class="ui-btn ui-btn--danger ui-btn--wrap" (click)="deleteSelectedRecordsWithPotentials()"
+                        [disabled]="isDeletingRecords || isCountingRecords || (deletionCounts.real + deletionCounts.pot) === 0">
+                    <i class="pi pi-trash" aria-hidden="true"></i>
+                    Supprimer les potentiels et les valeurs réelles des enregistrements sélectionnés ({{ deletionCounts.real + deletionCounts.pot }})
+                </button>
+            </div>
+            <div style="margin-top:10px;font-size:0.85em;color:#666;font-style:italic;">
+                <span *ngIf="isDeletingRecords">⏳ Suppression en cours...</span>
+                <span *ngIf="!isDeletingRecords && isCountingRecords">⏳ Comptage des enregistrements correspondants...</span>
+                <span *ngIf="!isDeletingRecords && !isCountingRecords">
+                    ⚠️ Sélection {{ selectionLabel }} : {{ deletionCounts.real }} enregistrement(s) réel(s) et {{ deletionCounts.pot }} potentiel(s). La suppression est définitive.
+                </span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Message de chargement -->
+    <!-- Message de chargement retiré (non utilisé dans TS) -->
+    
+    <!-- Formulaire des données -->
+    <div *ngIf="selected.site" class="form-section">
+        <h2>Données du Site</h2>
+
+        <!-- Synthèse des erreurs du dernier calcul pour la sélection -->
+        <!-- Était un bandeau monté à la main sur cinq hex (#ffc107, #dc3545,
+             #fff8e6, #856404, #721c24) ; c'est la primitive du socle, et la
+             description ne repose plus seulement sur la couleur — chaque champ
+             concerné porte en plus sa pastille « calcul en échec » / « cause
+             possible ». -->
+        <div *ngIf="hasCalculationErrors" class="ui-notice ui-notice--warn calc-error-summary">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            <div class="calc-error-summary__corps">
+            <p>
+                <strong>Calcul en échec.</strong> Les champs marqués
+                « calcul en échec » n'ont pas pu être calculés ; ceux marqués
+                « cause possible » sont les saisies dont ils dépendent, à
+                vérifier en premier.
+            </p>
+            <ul *ngIf="calculationBuildingErrors.length" class="calc-error-summary__list">
+                <li *ngFor="let msg of calculationBuildingErrors">{{ msg }}</li>
+            </ul>
+
+            <!-- Explication par Albert : elle ne recalcule rien et ne propose
+                 jamais de valeur, elle ordonne les champs à renseigner. -->
+            <p *ngIf="diagnosticSelectionMultiple" class="calc-error-summary__list">
+                Plusieurs enregistrements sont sélectionnés ; l'explication ne portera
+                que sur le premier — les valeurs sont propres à un bâtiment.
+            </p>
+            <app-calculation-errors-panel
+                [groupId]="filterService.group_id"
+                [batId]="diagnosticBatId"
+                [kindId]="filterService.kind_id">
+            </app-calculation-errors-panel>
+            </div>
+        </div>
+        <div *ngIf="!rolesService.peutSaisir()" class="ui-notice ui-notice--info">
+            <i class="pi pi-lock" aria-hidden="true"></i>
+            <span>
+                Consultation seule : la saisie demande le rôle <strong>CONTRIBUTEUR</strong>.
+                Demandez-le à un administrateur pour modifier ce formulaire.
+            </span>
+        </div>
+
+        <!-- Champs retirés de l'affichage par le réglage du groupe, selon
+             l'origine de leur valeur. Le décompte est toujours visible, et le
+             bouton toujours là : masquer n'est pas supprimer, et une valeur
+             fausse qu'on ne peut plus atteindre ne sera jamais corrigée. -->
+        <div *ngIf="champsMasquesCount > 0" class="ui-notice ui-notice--info masquage-banniere">
+            <i class="pi pi-eye-slash" aria-hidden="true"></i>
+            <span>
+                <strong>{{ champsMasquesCount }}</strong>
+                champ{{ champsMasquesCount > 1 ? 's' : '' }} déjà renseigné{{ champsMasquesCount > 1 ? 's' : '' }}
+                {{ champsMasquesCount > 1 ? 'sont retirés' : 'est retiré' }} de ce formulaire,
+                selon le réglage du groupe. Il reste à remplir ce qui s'affiche.
+            </span>
+            <!-- Pas d'`aria-pressed` ici : c'est le LIBELLÉ qui porte l'état
+                 (« Tout afficher » ⇄ « Masquer à nouveau »), et cumuler les deux
+                 ferait annoncer deux fois la même chose, de façon contradictoire. -->
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    (click)="toggleMaskedFields()">
+                {{ revealMasked ? 'Masquer à nouveau' : 'Tout afficher' }}
+            </button>
+        </div>
+
+        <div *ngFor="let group of groupedFields | keyvalue" class="form-group-section" style="margin-bottom:30px;">
+            <h3 style="color:#667eea;margin-bottom:15px;">{{group.key}}</h3>
+            <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+                <!-- Champs normaux du groupe -->
+                <ng-container *ngFor="let field of group.value">
+                    <ng-container *ngIf="!getCotationName(field.name)">
+                        <div class="form-field"
+                             [class.field-error]="isErrorField(field.name)"
+                             [class.field-suspect]="isSuspectField(field.name)"
+                             *ngIf="!isIdentifierField(field.name) && !isFieldMasque(field.name)">
+                            <ng-container *ngTemplateOutlet="enTeteChamp; context: {champ: field, potentiel: false}"></ng-container>
+                            <div class="field-input" style="display:flex;gap:10px;align-items:center;">
+                                <!-- Valeur actuelle -->
+                                <div style="flex:1;">
+                                    <span style="font-size:0.9em;color:#667eea;font-weight:600;">Actuelle</span>
+                                    <input *ngIf="field.type === 'float'" [id]="'field_' + field.name" type="number" step="any" [(ngModel)]="siteFormData[field.name]" [placeholder]="getFieldPlaceholder(field.name)" (blur)="onFormInputChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;"/>
+                                    <input *ngIf="field.type === 'int'" [id]="'field_' + field.name" type="number" step="1" [(ngModel)]="siteFormData[field.name]" [placeholder]="getFieldPlaceholder(field.name)" (blur)="onFormInputChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;"/>
+                                    
+                                    <!-- Input photo pour les champs photo -->
+                                    <div *ngIf="field.type === 'str' && isPhotoField(field.name)" class="photo-input-wrapper">
+                                        <input [id]="'photo-input-' + field.name" type="file" accept="image/*" (change)="onPhotoChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)"/>
+                                        <!-- La zone de dépôt est un vrai <button> : elle est donc atteignable
+                                             au clavier et annoncée comme commande. `.photo-upload-zone` ne
+                                             garde que la géométrie et l'allure de zone de dépôt. -->
+                                        <button type="button" class="photo-upload-zone ui-touch-target"
+                                                [class.has-photo]="hasPhoto(siteFormData[field.name])"
+                                                [disabled]="isParamUpdating(field.name)"
+                                                [attr.aria-label]="'Ajouter ou remplacer la photo du champ ' + field.name"
+                                                (click)="!isParamUpdating(field.name) && triggerPhotoInput(field.name, false)">
+                                            <ng-container *ngIf="!hasPhoto(siteFormData[field.name])">
+                                                <span class="upload-icon pi pi-camera" aria-hidden="true"></span>
+                                                <span class="upload-text"><strong>Cliquez</strong> pour ajouter une photo</span>
+                                                <span class="upload-hint">JPG, PNG, GIF (max {{photoMaxLabel}})</span>
+                                            </ng-container>
+                                            <img *ngIf="hasPhoto(siteFormData[field.name])" [src]="getPhotoUrl(siteFormData[field.name])" alt="Photo" class="photo-preview"/>
+                                        </button>
+                                        <!-- Hors de la zone : un <button> ne peut pas en contenir un autre.
+                                             Le `stopPropagation` d'origine n'a plus d'objet. -->
+                                        <div class="photo-actions" *ngIf="hasPhoto(siteFormData[field.name])">
+                                            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="triggerPhotoInput(field.name, false)">
+                                                <i class="pi pi-refresh" aria-hidden="true"></i> Changer
+                                            </button>
+                                            <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="removePhoto(field.name, false)">
+                                                <i class="pi pi-trash" aria-hidden="true"></i> Supprimer
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Input text normal pour les champs str non-photo -->
+                                    <input *ngIf="field.type === 'str' && !isPhotoField(field.name)" [id]="'field_' + field.name" type="text" [(ngModel)]="siteFormData[field.name]" [placeholder]="getFieldPlaceholder(field.name)" (blur)="onFormInputChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;"/>
+                                    <select *ngIf="field.type.includes('\\')" [id]="'field_' + field.name" [(ngModel)]="siteFormData[field.name]" (change)="onFormSelectChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
+                                        <option value="" style="color:gray">{{ getFieldSelectHint(field.name) }}</option>
+                                        <option *ngFor="let val of field.type.split('\\')" [value]="val">{{ formatSelectOption(val) }}</option>
+                                    </select>
+                                    <select *ngIf="!field.type.includes('\\') && field.type !== 'str' && field.type !== 'int' && field.type !== 'float'" [id]="'field_' + field.name" [(ngModel)]="siteFormData[field.name]" (change)="onFormSelectChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
+                                        <option value="" style="color:gray">{{ getFieldSelectHint(field.name) }}</option>
+                                        <option *ngFor="let val of field.type.split('/')" [value]="val">{{ formatSelectOption(val) }}</option>
+                                    </select>
+                                    <div *ngIf="isMixedValue(field.name)" style="color:#c0392b;font-size:0.85em;margin-top:5px;">{{ MIXED_VALUE_MESSAGE }}</div>
+                                </div>
+                                <!-- Valeur potentielle -->
+                                <div style="flex:1;">
+                                    <span style="font-size:0.9em;color:#c17d42;font-weight:600;">Potentielle</span>
+                                    <input *ngIf="field.type === 'float'" [id]="'field_pot_' + field.name" type="number" step="any" [(ngModel)]="siteFormDataPot[field.name]" [placeholder]="getPotFieldPlaceholder(field.name)" (blur)="onFormInputChangePot(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || siteFormDataPot[field.name] === undefined || isFieldVerrouillePot(field.name)" style="width:100%;padding:8px;border:1px solid #c17d42;border-radius:4px;background:#f7f3ff;"/>
+                                    <input *ngIf="field.type === 'int'" [id]="'field_pot_' + field.name" type="number" step="1" [(ngModel)]="siteFormDataPot[field.name]" [placeholder]="getPotFieldPlaceholder(field.name)" (blur)="onFormInputChangePot(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || siteFormDataPot[field.name] === undefined || isFieldVerrouillePot(field.name)" style="width:100%;padding:8px;border:1px solid #c17d42;border-radius:4px;background:#f7f3ff;"/>
+                                    
+                                    <!-- Input photo pour les champs photo potentiels -->
+                                    <div *ngIf="field.type === 'str' && isPhotoField(field.name)" class="photo-input-wrapper">
+                                        <input [id]="'photo-input-pot-' + field.name" type="file" accept="image/*" (change)="onPhotoPotChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || siteFormDataPot[field.name] === undefined || isFieldVerrouillePot(field.name)"/>
+                                        <!-- `[style.cursor]`/`[style.opacity]` remplacés par un vrai
+                                             `[disabled]`, qui reprend mot pour mot la garde du (click). -->
+                                        <button type="button" class="photo-upload-zone ui-touch-target"
+                                                [class.has-photo]="hasPhoto(siteFormDataPot[field.name])"
+                                                [disabled]="siteFormDataPot[field.name] === undefined"
+                                                [attr.aria-label]="'Ajouter ou remplacer la photo potentielle du champ ' + field.name"
+                                                (click)="siteFormDataPot[field.name] !== undefined && triggerPhotoInput(field.name, true)">
+                                            <ng-container *ngIf="!hasPhoto(siteFormDataPot[field.name])">
+                                                <span class="upload-icon pi pi-camera" aria-hidden="true"></span>
+                                                <span class="upload-text"><strong>Cliquez</strong> pour ajouter une photo</span>
+                                                <span class="upload-hint">JPG, PNG, GIF (max {{photoMaxLabel}})</span>
+                                            </ng-container>
+                                            <img *ngIf="hasPhoto(siteFormDataPot[field.name])" [src]="getPhotoUrl(siteFormDataPot[field.name])" alt="Photo potentielle" class="photo-preview"/>
+                                        </button>
+                                        <div class="photo-actions" *ngIf="hasPhoto(siteFormDataPot[field.name])">
+                                            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="triggerPhotoInput(field.name, true)">
+                                                <i class="pi pi-refresh" aria-hidden="true"></i> Changer
+                                            </button>
+                                            <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="removePhoto(field.name, true)">
+                                                <i class="pi pi-trash" aria-hidden="true"></i> Supprimer
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Input text normal pour les champs str non-photo potentiels -->
+                                    <input *ngIf="field.type === 'str' && !isPhotoField(field.name)" [id]="'field_pot_' + field.name" type="text" [(ngModel)]="siteFormDataPot[field.name]" [placeholder]="getPotFieldPlaceholder(field.name)" (blur)="onFormInputChangePot(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || siteFormDataPot[field.name] === undefined || isFieldVerrouillePot(field.name)" style="width:100%;padding:8px;border:1px solid #c17d42;border-radius:4px;background:#f7f3ff;"/>
+                                    <select *ngIf="field.type.includes('\\')" [id]="'field_pot_' + field.name" [(ngModel)]="siteFormDataPot[field.name]" (change)="onFormSelectChangePot(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || siteFormDataPot[field.name] === undefined || isFieldVerrouillePot(field.name)" style="width:100%;padding:8px;border:1px solid #c17d42;border-radius:4px;background:#f7f3ff;">
+                                        <option value="" style="color:gray">{{ getPotFieldSelectHint(field.name) }}</option>
+                                        <option *ngFor="let val of field.type.split('\\')" [value]="val">{{ formatSelectOption(val) }}</option>
+                                    </select>
+                                    <select *ngIf="!field.type.includes('\\') && field.type !== 'str' && field.type !== 'int' && field.type !== 'float'" [id]="'field_pot_' + field.name" [(ngModel)]="siteFormDataPot[field.name]" (change)="onFormSelectChangePot(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || siteFormDataPot[field.name] === undefined || isFieldVerrouillePot(field.name)" style="width:100%;padding:8px;border:1px solid #c17d42;border-radius:4px;background:#f7f3ff;">
+                                        <option value="" style="color:gray">{{ getPotFieldSelectHint(field.name) }}</option>
+                                        <option *ngFor="let val of field.type.split('/')" [value]="val">{{ formatSelectOption(val) }}</option>
+                                    </select>
+                                    <div *ngIf="siteFormDataPot[field.name] === undefined" style="color:#c17d42;font-size:0.85em;margin-top:5px;">Aucun enregistrement potentiel trouvé pour cette sélection.</div>
+                                    <div *ngIf="isMixedPotValue(field.name)" style="color:#c0392b;font-size:0.85em;margin-top:5px;">{{ MIXED_VALUE_MESSAGE }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </ng-container>
+                </ng-container>
+                <!-- Cotations associées à la section -->
+                <ng-container *ngIf="cotationGroupsBySection[group.key]">
+                    <ng-container *ngFor="let cotation of cotationGroupsBySection[group.key] | keyvalue">
+                        <button type="button" class="ui-btn ui-btn--tertiary ui-btn--wrap cotation-toggle"
+                                [attr.aria-expanded]="!!showCotationFields[cotation.key]"
+                                (click)="showCotationFields[cotation.key] = !showCotationFields[cotation.key]">
+                            {{ showCotationFields[cotation.key] ? 'Masquer' : 'Afficher' }} les champs de cotation {{ cotation.key }}
+                        </button>
+                        <div *ngIf="showCotationFields[cotation.key]">
+                            <ng-container *ngFor="let field of cotation.value">
+                                <div class="form-field"
+                                     [class.field-error]="isErrorField(field.name)"
+                                     [class.field-suspect]="isSuspectField(field.name)"
+                                     *ngIf="!isFieldMasque(field.name)">
+                                    <!-- Même en-tête que la liste principale, et c'est
+                                         désormais le MÊME gabarit : les deux blocs avaient
+                                         été recopiés à l'identique, et une correction sur
+                                         l'un n'atteignait pas l'autre. -->
+                                    <ng-container *ngTemplateOutlet="enTeteChamp; context: {champ: field, potentiel: false}"></ng-container>
+                                    <div class="field-input" style="display:flex;gap:10px;align-items:center;">
+                                        <!-- Valeur actuelle -->
+                                        <div style="flex:1;">
+                                            <span style="font-size:0.9em;color:#667eea;font-weight:600;">Actuelle</span>
+                                            <input *ngIf="field.type === 'float'" [id]="'field_' + field.name" type="number" step="any" [(ngModel)]="siteFormData[field.name]" [placeholder]="getFieldPlaceholder(field.name)" (blur)="onFormInputChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;"/>
+                                            <input *ngIf="field.type === 'int'" [id]="'field_' + field.name" type="number" step="1" [(ngModel)]="siteFormData[field.name]" [placeholder]="getFieldPlaceholder(field.name)" (blur)="onFormInputChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;"/>
+                                            
+                                            <!-- Input photo pour les champs photo actuels (cotation) -->
+                                            <div *ngIf="field.type === 'str' && isPhotoField(field.name)" class="photo-input-wrapper">
+                                                <input [id]="'photo-input-' + field.name" type="file" accept="image/*" (change)="onPhotoChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)"/>
+                                                <button type="button" class="photo-upload-zone ui-touch-target"
+                                                        [class.has-photo]="hasPhoto(siteFormData[field.name])"
+                                                        [disabled]="isParamUpdating(field.name)"
+                                                        [attr.aria-label]="'Ajouter ou remplacer la photo du champ ' + field.name"
+                                                        (click)="!isParamUpdating(field.name) && triggerPhotoInput(field.name, false)">
+                                                    <ng-container *ngIf="!hasPhoto(siteFormData[field.name])">
+                                                        <span class="upload-icon pi pi-camera" aria-hidden="true"></span>
+                                                        <span class="upload-text"><strong>Cliquez</strong> pour ajouter une photo</span>
+                                                        <span class="upload-hint">JPG, PNG, GIF (max {{photoMaxLabel}})</span>
+                                                    </ng-container>
+                                                    <img *ngIf="hasPhoto(siteFormData[field.name])" [src]="getPhotoUrl(siteFormData[field.name])" alt="Photo" class="photo-preview"/>
+                                                </button>
+                                                <div class="photo-actions" *ngIf="hasPhoto(siteFormData[field.name])">
+                                                    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="triggerPhotoInput(field.name, false)">
+                                                        <i class="pi pi-refresh" aria-hidden="true"></i> Changer
+                                                    </button>
+                                                    <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="removePhoto(field.name, false)">
+                                                        <i class="pi pi-trash" aria-hidden="true"></i> Supprimer
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Input text normal pour les champs str non-photo actuels (cotation) -->
+                                            <input *ngIf="field.type === 'str' && !isPhotoField(field.name)" [id]="'field_' + field.name" type="text" [(ngModel)]="siteFormData[field.name]" [placeholder]="getFieldPlaceholder(field.name)" (blur)="onFormInputChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;"/>
+                                            <select *ngIf="field.type.includes('\\')" [id]="'field_' + field.name" [(ngModel)]="siteFormData[field.name]" (ngModelChange)="onFormSelectChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
+                                                <option value="" style="color:gray">{{ getFieldSelectHint(field.name) }}</option>
+                                                <option *ngFor="let val of field.type.split('\\')" [value]="val">{{val}}</option>
+                                            </select>
+                                            <select *ngIf="!field.type.includes('\\') && field.type !== 'str' && field.type !== 'int' && field.type !== 'float'" [id]="'field_' + field.name" [(ngModel)]="siteFormData[field.name]" (ngModelChange)="onFormSelectChange(field.name, $event)" [disabled]="isReserved(field.name) || !rolesService.peutSaisir() || isParamUpdating(field.name) || isFieldVerrouille(field.name)" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
+                                                <option value="" style="color:gray">{{ getFieldSelectHint(field.name) }}</option>
+                                                <option *ngFor="let val of field.type.split('/')" [value]="val">{{val}}</option>
+                                            </select>
+                                            <div *ngIf="isMixedValue(field.name)" style="color:#c0392b;font-size:0.85em;margin-top:5px;">{{ MIXED_VALUE_MESSAGE }}</div>
+                                        </div>
+                                        <!-- Valeur potentielle -->
+                                        <div style="flex:1;">
+                                            <span style="font-size:0.9em;color:#c17d42;font-weight:600;">Potentielle</span>
+                                            <input *ngIf="field.type === 'float'" [id]="'field_pot_' + field.name" type="number" step="any" [(ngModel)]="siteFormDataPot[field.name]" [placeholder]="getPotFieldPlaceholder(field.name)" (blur)="onFormInputChangePot(field.name, $event)" [disabled]="isReserved(field.name) || isParamUpdating(field.name) || siteFormDataPot[field.name] === undefined" style="width:100%;padding:8px;border:1px solid #c17d42;border-radius:4px;background:#f7f3ff;"/>
+                                            <input *ngIf="field.type === 'int'" [id]="'field_pot_' + field.name" type="number" step="1" [(ngModel)]="siteFormDataPot[field.name]" [placeholder]="getPotFieldPlaceholder(field.name)" (blur)="onFormInputChangePot(field.name, $event)" [disabled]="isReserved(field.name) || isParamUpdating(field.name) || siteFormDataPot[field.name] === undefined" style="width:100%;padding:8px;border:1px solid #c17d42;border-radius:4px;background:#f7f3ff;"/>
+                                            
+                                            <!-- Input photo pour les champs photo potentiels (cotation) -->
+                                            <div *ngIf="field.type === 'str' && isPhotoField(field.name)" class="photo-input-wrapper">
+                                                <input [id]="'photo-input-pot-' + field.name" type="file" accept="image/*" (change)="onPhotoPotChange(field.name, $event)" [disabled]="isReserved(field.name) || isParamUpdating(field.name) || siteFormDataPot[field.name] === undefined"/>
+                                                <button type="button" class="photo-upload-zone ui-touch-target"
+                                                        [class.has-photo]="hasPhoto(siteFormDataPot[field.name])"
+                                                        [disabled]="isParamUpdating(field.name) || siteFormDataPot[field.name] === undefined"
+                                                        [attr.aria-label]="'Ajouter ou remplacer la photo potentielle du champ ' + field.name"
+                                                        (click)="!isParamUpdating(field.name) && siteFormDataPot[field.name] !== undefined && triggerPhotoInput(field.name, true)">
+                                                    <ng-container *ngIf="!hasPhoto(siteFormDataPot[field.name])">
+                                                        <span class="upload-icon pi pi-camera" aria-hidden="true"></span>
+                                                        <span class="upload-text"><strong>Cliquez</strong> pour ajouter une photo</span>
+                                                        <span class="upload-hint">JPG, PNG, GIF (max {{photoMaxLabel}})</span>
+                                                    </ng-container>
+                                                    <img *ngIf="hasPhoto(siteFormDataPot[field.name])" [src]="getPhotoUrl(siteFormDataPot[field.name])" alt="Photo potentielle" class="photo-preview"/>
+                                                </button>
+                                                <div class="photo-actions" *ngIf="hasPhoto(siteFormDataPot[field.name])">
+                                                    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="triggerPhotoInput(field.name, true)">
+                                                        <i class="pi pi-refresh" aria-hidden="true"></i> Changer
+                                                    </button>
+                                                    <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="removePhoto(field.name, true)">
+                                                        <i class="pi pi-trash" aria-hidden="true"></i> Supprimer
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Input text normal pour les champs str non-photo potentiels (cotation) -->
+                                            <input *ngIf="field.type === 'str' && !isPhotoField(field.name)" [id]="'field_pot_' + field.name" type="text" [(ngModel)]="siteFormDataPot[field.name]" [placeholder]="getPotFieldPlaceholder(field.name)" (blur)="onFormInputChangePot(field.name, $event)" [disabled]="isReserved(field.name) || isParamUpdating(field.name) || siteFormDataPot[field.name] === undefined" style="width:100%;padding:8px;border:1px solid #c17d42;border-radius:4px;background:#f7f3ff;"/>
+                                            <select *ngIf="field.type.includes('\\')" [id]="'field_pot_' + field.name" [(ngModel)]="siteFormDataPot[field.name]" (ngModelChange)="onFormSelectChangePot(field.name, $event)" [disabled]="isReserved(field.name) || isParamUpdating(field.name) || siteFormDataPot[field.name] === undefined" style="width:100%;padding:8px;border:1px solid #c17d42;border-radius:4px;background:#f7f3ff;">
+                                                <option value="" style="color:gray">{{ getPotFieldSelectHint(field.name) }}</option>
+                                                <option *ngFor="let val of field.type.split('\\')" [value]="val">{{val}}</option>
+                                            </select>
+                                            <select *ngIf="!field.type.includes('\\') && field.type !== 'str' && field.type !== 'int' && field.type !== 'float'" [id]="'field_pot_' + field.name" [(ngModel)]="siteFormDataPot[field.name]" (ngModelChange)="onFormSelectChangePot(field.name, $event)" [disabled]="isReserved(field.name) || isParamUpdating(field.name) || siteFormDataPot[field.name] === undefined" style="width:100%;padding:8px;border:1px solid #c17d42;border-radius:4px;background:#f7f3ff;">
+                                                <option value="" style="color:gray">{{ getPotFieldSelectHint(field.name) }}</option>
+                                                <option *ngFor="let val of field.type.split('/')" [value]="val">{{val}}</option>
+                                            </select>
+                                            <div *ngIf="siteFormDataPot[field.name] === undefined" style="color:#c17d42;font-size:0.85em;margin-top:5px;">Aucun enregistrement potentiel trouvé pour cette sélection.</div>
+                                            <div *ngIf="isMixedPotValue(field.name)" style="color:#c0392b;font-size:0.85em;margin-top:5px;">{{ MIXED_VALUE_MESSAGE }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </ng-container>
+                        </div>
+                    </ng-container>
+                </ng-container>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Message si aucun site sélectionné -->
+    <div *ngIf="!selected.site" class="ui-state ui-state--empty">
+        <i class="pi pi-building" aria-hidden="true"></i>
+        <p>Veuillez sélectionner un site pour afficher et modifier ses données.</p>
+    </div>
+</div>
+
+<!--
+    L'en-tête d'un champ, défini UNE fois.
+
+    Il était recopié à l'identique deux fois dans ce gabarit — une fois pour
+    les champs ordinaires, une fois pour les champs de cotation — bloc de
+    provenance compris, avec ses cinq couleurs en dur et ses emoji. Les deux
+    copies ont déjà divergé ailleurs dans l'application ; ici elles n'ont plus
+    qu'une seule source.
+
+    Tout ce qui porte du sens est écrit : le mot de la nature, la cause d'une
+    erreur, la raison d'un verrou. Rien n'est laissé à une infobulle, et rien
+    n'est tenu par une couleur seule.
+-->
+<ng-template #enTeteChamp let-champ="champ" let-potentiel="potentiel">
+    <div class="field-header">
+        <label [for]="'field_' + champ.name" class="field-label">
+            {{ champ.name }}
+
+            <!-- La nature : qui fournit le nombre que le calcul a vu. Mot +
+                 icône + ton, dans cet ordre d'importance. -->
+            <span *ngIf="natureMotDe(champ.name) as mot"
+                  class="ui-badge" [ngClass]="natureTonDe(champ.name)">
+                <i class="pi" [ngClass]="natureIconeDe(champ.name)" aria-hidden="true"></i>{{ mot }}
+            </span>
+
+            <!-- « Sourcée » veut dire : on SAIT qu'elle ne vient pas d'une
+                 saisie. Une origine inconnue ne porte pas ce badge — c'est
+                 tout l'objet de la correction. -->
+            <span *ngIf="estSourceeDe(champ.name)" class="ui-badge ui-badge--info">
+                <i class="pi pi-search" aria-hidden="true"></i>sourcée
+            </span>
+
+            <!-- Et voici le défaut corrigé, rendu visible : une valeur écrite
+                 avant l'existence de la table de provenance s'affichait comme
+                 une saisie attestée. On ne sait pas, et on le dit. -->
+            <span *ngIf="origineInconnue(champ.name)" class="ui-badge ui-badge--warn">
+                <i class="pi pi-question-circle" aria-hidden="true"></i>origine inconnue
+            </span>
+
+            <span *ngIf="isErrorField(champ.name)" class="ui-badge ui-badge--danger">
+                <i class="pi pi-times-circle" aria-hidden="true"></i>calcul en échec
+            </span>
+            <span *ngIf="isSuspectField(champ.name)" class="ui-badge ui-badge--warn">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>cause possible
+            </span>
+            <span *ngIf="isParamUpdating(champ.name)" class="ui-badge field-badge--maj">
+                <i class="pi pi-sync" aria-hidden="true"></i>enregistrement en cours
+            </span>
+        </label>
+
+        <div *ngIf="champ.help" class="field-help" [innerHTML]="champ.help"></div>
+
+        <!-- La cause de l'erreur était UNIQUEMENT dans l'infobulle du bloc :
+             invisible au clavier, invisible à l'impression, invisible sur
+             tactile. Elle est écrite. -->
+        <p *ngIf="getFieldErrorTitle(champ.name) as cause" class="field-cause">{{ cause }}</p>
+
+        <p *ngIf="verrouNote(champ.name, potentiel) as note" class="field-verrou">
+            <i class="pi pi-lock" aria-hidden="true"></i>{{ note }}
+        </p>
+
+        <p *ngIf="estRevele(champ.name)" class="field-revele">
+            <i class="pi pi-eye" aria-hidden="true"></i>
+            Normalement masqué : ce champ est déjà renseigné.
+        </p>
+
+        <!-- D'où vient la valeur, et ce que le calcul a vu. Sans cela, une
+             valeur écrite par un enrichissement est indiscernable d'une
+             saisie humaine vérifiée — et c'est le libellé d'origine qui
+             révèle un mauvais rattachement. -->
+        <app-provenance-note *ngIf="aProvenanceOuNature(champ.name)"
+                             [entree]="provenanceDe(champ.name)"
+                             [nature]="natureDe(champ.name)"
+                             [champ]="champ.name">
+        </app-provenance-note>
+    </div>
+</ng-template>
+
+<!-- Bloc modal import retiré -->

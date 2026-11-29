@@ -1,0 +1,47 @@
+.settings-texte {
+  margin: 0;
+  font-size: var(--app-text-sm);
+  color: var(--p-text-color);
+}
+
+.settings-formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-3);
+}
+
+.settings-champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+
+  label {
+    font-size: var(--app-text-sm);
+    font-weight: var(--app-weight-medium);
+    color: var(--p-text-color);
+  }
+
+  // Style porté ici : PrimeNG n'injecte celui de ses champs que s'il en instancie un.
+  input {
+    width: 100%;
+    min-height: 2.8571rem; // 40px, comme les boutons voisins
+    padding: 0 var(--app-space-3);
+    font-family: inherit;
+    font-size: var(--app-text-sm);
+    color: var(--p-text-color);
+    background: var(--p-content-background);
+    border: 1px solid var(--p-content-border-color);
+    border-radius: var(--app-radius-md);
+
+    &:disabled {
+      color: var(--p-text-muted-color);
+      background: var(--app-neutral-subtle);
+    }
+  }
+}
+
+.settings-aide {
+  margin: 0;
+  font-size: var(--app-text-xs);
+  color: var(--p-text-muted-color);
+}

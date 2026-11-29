@@ -1,0 +1,94 @@
+<!--
+    Page publique d'analyse d'un bâtiment, atteinte par une clé d'accès.
+
+    Le balisage s'appuie désormais sur le socle (`_page.scss`, `_tokens.scss`) :
+    `.ui-page` pour la coquille, `.ui-section` pour la carte, `.ui-notice--*`
+    pour les bandeaux, `.ui-spinner` pour le chargement. Les classes Bootstrap
+    (`card`, `card-header`, `card-body`, `row`, `col-md-*`, `alert`, `badge`,
+    `spinner-border`, `d-flex`, `me-2`, `mt-*`, `text-muted`) ont disparu :
+    Bootstrap n'est pas une dépendance de l'application, et cette page en
+    réimplémentait un fragment pour elle seule — 445 lignes de SCSS, 34
+    couleurs en dur, `.card` définie deux fois.
+-->
+<div class="ui-page analyse-container">
+    <header class="ui-page__header">
+        <div class="ui-page__heading">
+            <h1 class="ui-page__title">Analyse du Bâtiment - Accès Public</h1>
+        </div>
+    </header>
+
+    <!-- Validation de la clé -->
+    <!-- `spinner-border` rendait un <div> de 0×0 : l'indicateur de chargement
+         était littéralement invisible. `.ui-spinner`, lui, se voit. -->
+    <div *ngIf="isValidatingKey" class="ui-notice ui-notice--info" aria-live="polite">
+        <div class="ui-spinner ui-spinner--sm" aria-hidden="true"></div>
+        <span>Validation de la clé d'accès en cours...</span>
+    </div>
+
+    <!-- Erreur de validation -->
+    <div *ngIf="keyValidationError" class="ui-notice ui-notice--danger sap-notice-stack" role="alert">
+        <h2 class="ui-section__title">❌ Accès refusé</h2>
+        <p>{{keyValidationError}}</p>
+        <small>Veuillez vérifier votre clé d'accès ou contacter l'administrateur.</small>
+    </div>
+
+    <!-- Informations de la clé (si validée) -->
+    <div *ngIf="keyInfo && !isValidatingKey" class="ui-section">
+        <div class="ui-section__header">
+            <h2 class="ui-section__title">🔑 Informations d'accès</h2>
+        </div>
+        <!-- Était `.row` + quatre `.col-md-3`. Une grille CSS dit la même chose
+             sans réinventer la gouttière négative de Bootstrap. -->
+        <div class="sap-key-grid">
+            <div class="sap-key-field">
+                <strong>Site:</strong> {{keyInfo.id_site}}
+            </div>
+            <div class="sap-key-field">
+                <strong>Bâtiment:</strong> {{keyInfo.id_batiment}}
+            </div>
+            <div class="sap-key-field">
+                <strong>Section:</strong> {{keyInfo.id_section}}
+            </div>
+            <div class="sap-key-field">
+                <strong>Expiration:</strong>
+                <span [class.sap-text-danger]="isKeyExpired()"
+                      [class.sap-text-warn]="isKeyExpiringSoon()">
+                    {{getKeyExpirationDate()}}
+                </span>
+                <span *ngIf="isKeyExpired()" class="sap-badge sap-badge--danger">Expirée</span>
+                <span *ngIf="isKeyExpiringSoon() && !isKeyExpired()" class="sap-badge sap-badge--warn">Expire bientôt</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message de chargement -->
+    <div *ngIf="isLoadingData && !isValidatingKey" class="ui-notice ui-notice--info sap-notice-stack" aria-live="polite">
+        <div class="sap-progress-head">
+            <div class="ui-spinner ui-spinner--sm" aria-hidden="true"></div>
+            <span>Analyse en cours...</span>
+        </div>
+        <!-- La barre porte enfin son rôle et ses bornes : sans `role` ni
+             `aria-valuenow`, son avancement n'était lisible qu'à l'œil. -->
+        <div class="sap-progress"
+             role="progressbar"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             [attr.aria-valuenow]="progress.value"
+             [attr.aria-valuetext]="progress.text">
+            <div class="sap-progress-bar" [style.width.%]="progress.value">
+                {{progress.value}}%
+            </div>
+        </div>
+        <small class="sap-muted">{{progress.text}}</small>
+    </div>
+
+    <!-- Message d'erreur -->
+    <div *ngIf="errorMessage" class="ui-notice ui-notice--danger" role="alert">
+        {{errorMessage}}
+    </div>
+
+    <!-- Conteneur pour la carte d'identité et le graphique -->
+    <div *ngIf="buildingData && !isLoadingData">
+        <div id="plotly-charts"></div>
+    </div>
+</div>

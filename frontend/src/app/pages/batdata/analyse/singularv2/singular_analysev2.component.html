@@ -1,0 +1,188 @@
+<app-group-kind-selector
+    [disableWithPot]="true"
+    [controlsDisabled]="isExportingFiches"
+    [showFichesExport]="true"
+    [fichesExportEnabled]="canExportFiches"
+    [isExportingFiches]="isExportingFiches"
+    [fichesExportProgress]="fichesExportProgress"
+    (exportFichesHtmlClick)="exportAllFichesHtml()"
+    (exportFichesPdfClick)="exportAllFichesPdf()"
+    (selectionReady)="onSelectionReady($event)"
+    (groupChanged)="onGroupChanged($event)"
+    (kindChanged)="onKindChanged($event)"
+    (filtersChanged)="onFiltersChanged()">
+</app-group-kind-selector>
+
+<h1>Cartes d'identité — Analyse individuelle v2</h1>
+<div style="height:16px"></div>
+
+<!-- Les conteneurs `container` / `row` / `col-*` ont été retirés : Bootstrap
+     n'est pas une dépendance, ces classes ne produisaient aucune grille. -->
+
+<!-- Panneau de contrôle -->
+<div class="card">
+  <div class="card-header">
+    <h4>🏢 Analyse par bâtiment (template dynamique)</h4>
+    <small class="text-muted">Le rendu est piloté par le template JSON du groupe</small>
+  </div>
+  <div class="card-body">
+
+    <!-- Info groupe/kind -->
+    <div class="alert alert-info mb-3">
+      <p class="mb-1"><strong>{{ getCurrentGroup() }}</strong></p>
+      <p class="mb-0"><strong>{{ getCurrentKind() }}</strong></p>
+    </div>
+
+    <!-- Chargements en cours : `spinner-border` n'est défini nulle part et
+         rendait un div de 0×0 — autrement dit aucun indicateur. -->
+    <div *ngIf="isLoadingParameters || isLoadingTemplate" class="mb-3 flex items-center gap-2">
+      <div class="ui-spinner ui-spinner--sm"></div>
+      <span *ngIf="isLoadingParameters">Chargement des paramètres…</span>
+      <span *ngIf="isLoadingTemplate">Chargement du template…</span>
+    </div>
+
+    <!-- Paramètres détectés -->
+    <div *ngIf="!isLoadingParameters && availableParams.noteParameters.length > 0" class="mb-3">
+      <small class="text-muted d-block mb-1">📊 Notes détectées ({{ availableParams.noteParameters.length }}) :</small>
+      <div class="d-flex flex-wrap gap-1">
+        <span *ngFor="let p of availableParams.noteParameters" class="badge bg-primary">{{ p }}</span>
+      </div>
+    </div>
+
+    <!-- Filtres actifs -->
+    <div *ngIf="getTotalFilters() > 0" class="alert alert-info mb-3">
+      <h6 class="mb-2">🔍 Filtres actifs ({{ getTotalFilters() }})</h6>
+      <div *ngFor="let f of filterService.filtrePrincipal" class="ms-2">
+        <span class="badge bg-primary me-1">{{ f.filter_name }}</span>
+        <small>{{ f.filter_value.join(', ') }}</small>
+      </div>
+      <div *ngFor="let f of filterService.filtreSecondaire" class="ms-2">
+        <span class="badge bg-warning me-1">{{ f.filter_name }}</span>
+        <small>min: {{ f.min }}, max: {{ f.max }}</small>
+      </div>
+    </div>
+
+    <!-- Alerte config manquante -->
+    <div *ngIf="!hasInheritedFilters" class="alert alert-warning">
+      <strong>⚠️ Configuration manquante</strong><br>
+      Sélectionnez un groupe dans le sélecteur ci-dessus.
+    </div>
+
+    <!-- Progression -->
+    <div *ngIf="isLoading" class="alert alert-info mb-3">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="ui-spinner ui-spinner--sm"></div>
+        <strong>{{ progress.header }}</strong>
+      </div>
+      <div class="progress mb-1" style="height:20px;">
+        <div class="progress-bar" role="progressbar"
+             [style.width.%]="progress.value"
+             [attr.aria-valuenow]="progress.value"
+             aria-valuemin="0" aria-valuemax="100">
+          {{ progress.value | number:'1.0-0' }}%
+        </div>
+      </div>
+      <small class="text-muted">{{ progress.text }}</small>
+    </div>
+
+    <!-- Erreurs -->
+    <div *ngIf="errorMessage && buildingsData.length === 0" class="alert alert-danger mt-2">
+      {{ errorMessage }}
+    </div>
+    <div *ngIf="errorMessage && buildingsData.length > 0" class="alert alert-warning mt-2">
+      {{ errorMessage }}
+    </div>
+
+    <!-- Actions -->
+    <div class="ui-actions ui-actions--start mt-3">
+      <button type="button"
+              class="ui-btn ui-btn--primary"
+              (click)="analyzeStatistics()"
+              [disabled]="!canAnalyze"
+              *ngIf="!isLoading">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        Lancer l'analyse
+      </button>
+      <!-- « Effacer les résultats » vide l'affichage, il ne supprime rien :
+           secondaire, pas destructif. -->
+      <button type="button"
+              class="ui-btn ui-btn--secondary"
+              (click)="clearResults()"
+              [disabled]="buildingsData.length === 0 || isExportingFiches">
+        <i class="pi pi-trash" aria-hidden="true"></i>
+        Effacer les résultats
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Résumé -->
+<div *ngIf="buildingsData.length > 0" class="card mt-4">
+  <div class="card-header"><h4>📊 Résumé</h4></div>
+  <div class="card-body">
+    <div class="text-center">
+      <div class="p-3 bg-light rounded">
+        <h5 class="text-primary">Total</h5>
+        <p class="h4">{{ buildingsData.length }}</p>
+        <small class="text-muted">bâtiments analysés</small>
+      </div>
+      <div class="p-3 bg-light rounded">
+        <h5 class="text-success">Avec potentiel</h5>
+        <p class="h4">{{ getBuildingsWithPotential() }}</p>
+      </div>
+      <div class="p-3 bg-light rounded">
+        <h5 class="text-warning">Sans potentiel</h5>
+        <p class="h4">{{ getBuildingsWithoutPotential() }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cartes d'identité -->
+<div *ngIf="buildingsData.length > 0" class="card mt-4">
+  <div class="card-header">
+    <h4>📈 Cartes d'identité</h4>
+    <small class="text-muted">Template : {{ template.version ? 'v' + template.version : 'défaut' }}</small>
+  </div>
+  <div class="card-body">
+    <!-- Repli sur le gabarit par défaut : dit, et non subi. -->
+    <div *ngIf="templateWarning" class="ui-notice ui-notice--warn mb-3">
+      {{ templateWarning }}
+    </div>
+    <!--
+      `groupId`, `kindId` et `batIdPot` alimentent l'inventaire serveur des
+      fiches de conseil. Sans `batIdPot`, le serveur rend
+      `applicable_a_priori: null` et la fiche l'écrit — au lieu de présenter
+      une cinquantaine de recommandations comme toutes actives.
+    -->
+    <app-identity-card
+      *ngFor="let building of buildingsData; let i = index"
+      [template]="template"
+      [building]="building"
+      [availableParams]="availableParams"
+      [groupId]="filterService.group_id"
+      [kindId]="filterService.kind_id"
+      [batIdPot]="potentialIdOf(building)"
+      [cardIndex]="i">
+    </app-identity-card>
+  </div>
+</div>
+
+<!-- Carte cachée dédiée à l'export fiche par fiche (voir exportAllFiches()) : jamais
+     affichée à l'écran, positionnée hors champ pour que les graphiques Plotly puissent
+     s'y dessiner malgré tout (un display:none empêcherait leur mise en page).
+     cardIndex=-1 : namespace dédié, distinct des cartes 0..N affichées à l'écran, pour
+     que leurs conteneurs de graphiques (id="radar-{cardIndex}-...") ne se percutent
+     jamais si les deux sont présentes en même temps dans le DOM. -->
+<div *ngIf="exportBuildingData" style="position:fixed; left:-99999px; top:0; width:1200px;">
+  <app-identity-card
+    #exportCardRef
+    [template]="template"
+    [building]="exportBuildingData"
+    [availableParams]="availableParams"
+    [groupId]="filterService.group_id"
+    [kindId]="filterService.kind_id"
+    [batIdPot]="potentialIdOf(exportBuildingData)"
+    [cardIndex]="-1">
+  </app-identity-card>
+</div>

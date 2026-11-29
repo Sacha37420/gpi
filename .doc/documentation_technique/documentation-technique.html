@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pyabcd — Documentation technique</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#1c2430;--muted:#5b6775;--line:#dde3ea;
+--accent:#1f4e79;--accent-soft:#e8f0f8;--accent-hover:#9db6cd;
+--note:#1f4e79;--note-soft:#e8f0f8;--tip:#1e6b45;--tip-soft:#e7f4ed;--important:#5b3c88;--important-soft:#f1ecf8;
+--warning:#8a5a00;--warning-soft:#fff6e0;--caution:#9b2226;--caution-soft:#fdeaea;
+--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+body.theme-vert{--bg:#f6f8f7;--accent:#1e6b45;--accent-soft:#e7f4ed;--accent-hover:#8fbfa5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.62 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 80px}
+header.top{background:var(--accent);color:#fff;padding:34px 0 30px;margin-bottom:28px}
+header.top .wrap{padding-bottom:0}
+header.top h1{margin:0 0 6px;font-size:27px;letter-spacing:-.2px}
+header.top h1 a{color:#fff;text-decoration:none;padding:0 3px 1px;border-radius:3px;
+border-bottom:2px solid rgba(255,255,255,.45);transition:border-color .15s,background .15s}
+header.top h1 a:hover{border-bottom-color:#fff;background:rgba(255,255,255,.14)}
+header.top h1 a:focus-visible{outline:3px solid rgba(255,255,255,.85);outline-offset:3px}
+header.top p{margin:0;opacity:.92}
+#choix{background:var(--card);border:2px solid var(--accent);border-radius:11px;padding:22px 26px;margin:0 0 26px}
+#choix h2{margin:0 0 6px;color:var(--ink)}
+#choix .lede{color:var(--muted);margin:0 0 16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;width:0;height:0}
+.opt label{display:block;height:100%;border:2px solid var(--line);border-radius:9px;padding:14px 16px 14px 44px;
+cursor:pointer;position:relative;transition:border-color .15s,background .15s}
+.opt label::before{content:"";position:absolute;left:15px;top:16px;width:18px;height:18px;
+border:2px solid #b7c2cd;border-radius:4px;background:#fff}
+.opt input[type=radio]+label::before{border-radius:50%}
+.opt label:hover{border-color:var(--accent-hover)}
+.opt input:focus-visible+label{outline:3px solid var(--accent-hover);outline-offset:2px}
+.opt input:checked+label{border-color:var(--accent);background:var(--accent-soft)}
+.opt input:checked+label::before{background:var(--accent);border-color:var(--accent)}
+.opt input[type=checkbox]:checked+label::after{content:"";position:absolute;left:21px;top:19px;width:5px;height:10px;
+border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.opt input[type=radio]:checked+label::after{content:"";position:absolute;left:21px;top:22px;width:6px;height:6px;
+border-radius:50%;background:#fff}
+.opt .t{display:block;font-weight:650;margin-bottom:4px}
+.opt .d{display:block;font-size:13.5px;color:var(--muted);line-height:1.45}
+.opt .eff{display:block;font-size:12.5px;color:var(--muted);margin-top:8px}
+.actions{margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.actions button{background:none;border:1px solid var(--line);border-radius:6px;padding:6px 13px;
+font:inherit;font-size:13.5px;color:var(--muted);cursor:pointer}
+.actions button:hover{border-color:var(--accent-hover);color:var(--ink)}
+#etat{font-size:13.5px;color:var(--muted)}
+nav.sommaire{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:16px 24px;margin:0 0 26px}
+nav.sommaire h2{margin:0 0 6px;font-size:17px;color:var(--ink)}
+nav.sommaire ul{margin:6px 0;padding-left:0;list-style:none;columns:2 300px;column-gap:36px}
+nav.sommaire li{break-inside:avoid;margin:3px 0}
+nav.sommaire p{margin:12px 0 0;font-size:14px;color:var(--muted)}
+section.doc{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 28px 18px;margin:0 0 26px}
+section.doc h1{font-size:24px;margin:20px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--accent)}
+h2{font-size:20px;margin:30px 0 10px;color:var(--accent)}
+h3{font-size:17px;margin:24px 0 8px}
+h4{font-size:15px;margin:18px 0 6px}
+code{font-family:var(--mono);font-size:.9em;background:#eef1f5;padding:1px 5px;border-radius:3px}
+pre{background:#1c2430;color:#e6edf3;padding:14px 16px;border-radius:7px;overflow-x:auto;
+font-family:var(--mono);font-size:13px;line-height:1.5}
+pre code{background:none;color:inherit;padding:0}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-weight:600}
+tbody tr:nth-child(even){background:#fafbfc}
+blockquote,.alerte{--c:var(--note);--c-soft:var(--note-soft);border-left:4px solid var(--c);background:var(--c-soft);
+margin:14px 0;padding:10px 16px;border-radius:0 6px 6px 0}
+blockquote>:first-child,.alerte>:first-child{margin-top:0}
+blockquote>:last-child,.alerte>:last-child{margin-bottom:0}
+.alerte-note{--c:var(--note);--c-soft:var(--note-soft)}
+.alerte-tip{--c:var(--tip);--c-soft:var(--tip-soft)}
+.alerte-important{--c:var(--important);--c-soft:var(--important-soft)}
+.alerte-warning{--c:var(--warning);--c-soft:var(--warning-soft)}
+.alerte-caution{--c:var(--caution);--c-soft:var(--caution-soft)}
+p.alerte-titre{margin:0 0 4px;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px}
+figure img{display:block;width:100%;height:auto;border-radius:5px;border:1px solid var(--line)}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:9px;padding:0 4px}
+img{max-width:100%}
+hr{border:none;border-top:1px solid var(--line);margin:22px 0}
+.badge{display:inline-block;background:var(--accent);color:#fff;border-radius:20px;padding:3px 12px;
+font-size:12.5px;font-weight:600;margin:0 6px 12px 0}
+ol.etapes{counter-reset:etape;list-style:none;padding-left:0;margin:14px 0}
+ol.etapes>li{counter-increment:etape;position:relative;padding:8px 0 8px 44px;border-bottom:1px solid var(--line)}
+ol.etapes>li:last-child{border-bottom:none}
+ol.etapes>li::before{content:counter(etape);position:absolute;left:0;top:8px;width:28px;height:28px;border-radius:50%;
+background:var(--accent);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:650}
+p.haut{margin:18px 0 0;text-align:right}
+p.haut a{font-size:13px;color:var(--muted);text-decoration:none}
+section.annexe>details>summary{cursor:pointer;font-size:20px;font-weight:650;padding:12px 0}
+.annexe-label{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+color:var(--muted);margin-right:10px}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px}
+@media (max-width:640px){
+.wrap{padding:0 16px 60px}
+section.doc{padding:4px 16px 14px}
+header.top h1{font-size:22px}
+#choix{padding:18px 16px}
+}
+@media print{
+#choix,nav.sommaire,p.haut{display:none}
+body{background:#fff}
+header.top{background:none;color:var(--ink);padding:0}
+header.top h1 a{color:inherit;border:none}
+section.doc{border:none;padding:0;break-before:page}
+figure,.alerte,blockquote,tr{break-inside:avoid}
+}
+</style>
+</head>
+<body class="theme-bleu">
+<header class="top"><div class="wrap"><h1><a href="https://abcd.app.cerema.dev/app/" target="_blank" rel="noopener" title="Ouvrir l'application">pyabcd</a> — Documentation technique</h1><p>Déployer et exploiter le serveur · mise à jour le 2026-11-26 à partir de la branche main</p></div></header>
+<div class="wrap">
+<section id="choix" aria-labelledby="choix-titre">
+<h2 id="choix-titre">Quel déploiement voulez-vous faire ?</h2>
+<p class="lede">Choisissez votre cible d&#x27;hébergement : seule sa partie reste affichée. Le socle commun, la référence de configuration et la procédure de release valent partout et restent visibles.</p>
+<div class="opts">
+<div class="opt"><input type="radio" name="choix" id="choix-cadriciel" value="cadriciel"><label for="choix-cadriciel"><span class="t">A · Cadriciel du CEREMA</span><span class="d">Plateforme interne studio.cerema.dev : build Kaniko, Kubernetes, Orion et PostgreSQL fournis.</span><span class="eff">Pour : développeur ou intégrateur CEREMA · Effort ★☆☆</span></label></div>
+<div class="opt"><input type="radio" name="choix" id="choix-debian" value="debian"><label for="choix-debian"><span class="t">B · Serveur Debian</span><span class="d">Serveur nu, Docker Compose, nginx + certbot, Keycloak auto-hébergé : tout est à installer.</span><span class="eff">Pour : administrateur système · Effort ★★★</span></label></div>
+<div class="opt"><input type="radio" name="choix" id="choix-cloud" value="cloud"><label for="choix-cloud"><span class="t">C · Cloud public</span><span class="d">Kubernetes managé, conteneurs managés ou PaaS : critères de choix et pièges par modèle.</span><span class="eff">Pour : architecte ou DevOps · Effort ★★☆</span></label></div>
+</div>
+<div class="actions"><button type="button" id="tout">Afficher les trois scénarios</button><span id="etat" aria-live="polite"></span></div>
+</section>
+<nav class="sommaire" id="sommaire" aria-label="Sommaire"><h2>Sommaire</h2>
+<ul>
+<li><a href="#doc-readme-md">Documentation technique — pyabcd</a></li>
+<li><a href="#doc-09-reference-configuration-md">Référence de configuration du serveur</a></li>
+<li data-pour="cadriciel"><a href="#doc-01-deploiement-cadriciel-cerema-md">Déployer pyabcd sur le Cadriciel du CEREMA</a></li>
+<li data-pour="debian"><a href="#doc-02-infrastructure-serveur-debian-md">Infrastructure requise et installation sur un serveur Debian</a></li>
+<li data-pour="cloud"><a href="#doc-03-deploiement-cloud-md">Déploiement sur les solutions cloud usuelles</a></li>
+<li><a href="#doc-10-release-et-donnees-temporaires-md">Release et données temporaires</a></li>
+</ul>
+</nav>
+<section class="doc" id="doc-readme-md">
+<h1 id="doc-readme-md--documentation-technique-pyabcd">Documentation technique — pyabcd</h1>
+<p>Documentation d'exploitation et de déploiement de l'application. Pour la documentation métier, voir <a href="../documentation_utilisateur/README.md">../documentation_utilisateur/</a>.</p>
+<h2 id="doc-readme-md--comment-déployer-le-serveur-par-où-commencer">Comment déployer le serveur — par où commencer</h2>
+<ol class="etapes"><li>Lire la <a href="#doc-09-reference-configuration-md">référence de configuration</a> : prérequis de la base, variables, flux sortants, premier administrateur. Elle vaut pour toutes les cibles.</li><li>Suivre le document de votre cible : <a href="#doc-01-deploiement-cadriciel-cerema-md">Cadriciel</a>, <a href="#doc-02-infrastructure-serveur-debian-md">serveur Debian</a> ou <a href="#doc-03-deploiement-cloud-md">offre cloud</a>.</li><li>À chaque mise à jour ensuite : la <a href="#doc-10-release-et-donnees-temporaires-md">procédure de release</a> — instantané, lecture des migrations, contrôles, purge des données temporaires.</li></ol>
+<h2 id="doc-readme-md--architecture-en-une-page">Architecture en une page</h2>
+<p>L'application est composée de deux livrables et s'appuie sur trois services :</p>
+<ul><li><strong>API</strong> — Django 6 / DRF, servie par gunicorn, image <code>python:3.12-slim</code> + GDAL (<a href="../../backend">backend/</a>). Les traitements longs tournent <strong>dans le process API</strong> (thread), sans worker ni broker.</li><li><strong>Frontend</strong> — SPA Angular 21 à routing file-based, servie en statique par nginx (<a href="../../frontend">frontend/</a>). Sa configuration (URL d'API, OIDC) est injectée <strong>au démarrage</strong>, pas au build.</li><li><strong>PostgreSQL 15+</strong> avec l'extension <code>pg_trgm</code> et la bibliothèque PL/pgSQL du moteur de calcul (chargée à la main) — toutes les données métier. PostGIS n'est pas requis.</li><li><strong>Keycloak / Orion</strong> — authentification OIDC ; le backend lit <code>email</code>, <code>sub</code> et <code>realm_access.roles</code> dans le JWT. Les droits, eux, sont dans la table <code>profil</code> de l'application.</li><li><strong>Aucun stockage de fichiers durable</strong> — rien n'est écrit dans <code>MEDIA_ROOT</code> ; seuls des temporaires vont dans le <code>/tmp</code> du conteneur.</li><li><strong>Services publics en sortie</strong> — IGN, BDNB, RNB, ADEME, Open-Meteo, Albert… selon les modules (<a href="#doc-09-reference-configuration-md--7-flux-réseau-sortants">09 § 7</a>).</li></ul>
+<div class="alerte alerte-important" role="note"><p class="alerte-titre">Important</p><p>Trois particularités structurent tous les scénarios de déploiement :</p>
+<ol><li><strong>Une seule instance d'API</strong> tant que le dispatch asynchrone reste in-process — une tâche s'exécute dans le process qui l'a acceptée et ne survit pas à un redémarrage, et les envois de documents découpés passent par le <code>/tmp</code> local.</li><li><strong>Timeouts à 600 s</strong> sur toute la chaîne HTTP : les calculs par lot durent des minutes.</li><li><strong>La config runtime du frontend est le point de panne le plus fréquent</strong> : si <code>assets/config/environment.json</code> est vide, l'application s'affiche mais la navigation est morte.</li></ol></div>
+<h2 id="doc-readme-md--contrôle-daccès-du-module-bilan-thermique">Contrôle d'accès du module Bilan thermique</h2>
+<p>Le module est <strong>entièrement réservé au rôle <code>ADMIN</code></strong>, lecture comprise, et exige en plus l'appartenance au groupe de l'étude. Raison : un calcul occupe le pod de l'API pendant des minutes, et le verrou « un seul travail lourd à la fois » (<code>thermal_balance/jobs.py</code>) bloque toute la plateforme pendant ce temps.</p>
+<ul><li><strong>Une seule règle, un seul endroit</strong> : <code>backend/pyabcd/api/v1/endpoints/thermal_balance/_access.py</code>. <code>module_refusal(request, group_id=None)</code> rend la réponse 403 (connexion, puis groupe, puis rôle) ou <code>None</code> ; <code>study_for_request(request, study_id)</code> l'applique à l'étude désignée. Tous les endpoints <code>v1/thermalbalance…</code> l'appellent, ainsi que <code>v1/albertparcmappingpropose</code> (page Parc). Un nouvel endpoint du module doit faire de même.</li><li><strong>Les deux voies de lancement</strong> passent par cette règle : la voie directe (<code>tb_environment_generate</code>, <code>tb_weather_fetch</code>, <code>tb_run</code>, via <code>jobs.launch</code>) et l'orchestrateur (<code>tb_parc_run</code>, <code>tb_parc_stop</code>, <code>tb_parc_config_set</code>, via <code>parc.start_run</code>). Aucun autre code n'appelle <code>jobs.launch</code> ni <code>parc.start_run</code>.</li><li><strong>Ce qui reste ouvert</strong> : les résultats projetés dans le parc (colonnes réservées « BT … ») passent par la transversalité (<code>v1/transversaliteprojeter</code>, rôle CONTRIBUTEUR, partagé avec les Performances réelles) et par les endpoints ordinaires des valeurs ; la fiche bâtiment, le tableau et les statistiques les montrent à tout membre.</li><li><strong>Frontend</strong> : section de menu et routes en <code>[ROLE.ADMIN]</code> (<code>app.menu.ts</code>, <code>pages/thermal-balance/routes.ts</code>) ; <code>MenuSectionsService</code> (<code>app.sections.ts</code>) retire la section des choix, des sections actives et du nom de l'application pour qui n'a pas le rôle. Le <code>can_write</code> des réponses reste présent pour le frontend et vaut toujours vrai.</li><li><strong>Tests</strong> : <code>thermal_balance/test_access.py</code> (sans base : règle, refus des deux voies de lancement) et les scénarios <code>test_*_integration.py</code> (un membre CONTRIBUTEUR est refusé partout, un ADMIN hors du groupe aussi).</li></ul>
+<p class="haut"><a href="#sommaire">↑ Sommaire</a></p></section>
+<section class="doc" id="doc-09-reference-configuration-md">
+<h1 id="doc-09-reference-configuration-md--référence-de-configuration-du-serveur">Référence de configuration du serveur</h1>
+<span class="badge">Tous les scénarios · référence</span>
+<div class="alerte alerte-note" role="note"><p class="alerte-titre">À savoir</p><p>Cible : administrateur système ou intégrateur qui installe, met à jour ou dépanne l'API. Ce document est la <strong>référence unique</strong> des prérequis, des variables d'environnement et des flux réseau. Les documents de déploiement (<a href="#doc-01-deploiement-cadriciel-cerema-md">01</a>, <a href="#doc-02-infrastructure-serveur-debian-md">02</a>, <a href="#doc-03-deploiement-cloud-md">03</a>) y renvoient au lieu d'en recopier une partie.</p>
+<p>La procédure de mise en production et le nettoyage des données temporaires sont au <a href="#doc-10-release-et-donnees-temporaires-md">document 10</a>.</p></div>
+<hr>
+<h2 id="doc-09-reference-configuration-md--1-pile-technique-réelle">1. Pile technique réelle</h2>
+<div class="scroll"><table><thead><tr><th>Composant</th><th>Version</th><th>Source</th></tr></thead><tbody><tr><td>Python</td><td>3.12 (image <code>python:3.12-slim</code>, tag non figé)</td><td><a href="../../backend/Dockerfile">backend/Dockerfile</a></td></tr><tr><td>Django</td><td>6.0.x</td><td><a href="../../backend/requirements.txt">backend/requirements.txt</a></td></tr><tr><td>Django REST Framework</td><td>3.17.x</td><td>idem</td></tr><tr><td>drf-spectacular</td><td>0.29.x (Swagger, <code>/swagger.json</code>)</td><td>idem</td></tr><tr><td>gunicorn</td><td>26.x, <code>gthread</code>, 2 workers × 4 threads, <code>--timeout 600</code></td><td><code>Dockerfile</code>, ligne <code>CMD</code></td></tr><tr><td>Pilote PostgreSQL</td><td>psycopg2-binary 2.9.x</td><td><code>requirements.txt</code></td></tr><tr><td>GDAL</td><td>bibliothèque système de l'image, binding Python aligné par <code>gdal-config --version</code></td><td><code>Dockerfile</code></td></tr><tr><td>PostgreSQL</td><td>15 ou plus</td><td>voir § 2</td></tr><tr><td>Angular</td><td>21.2 (TypeScript 5.9)</td><td><a href="../../frontend/package.json">frontend/package.json</a>, <code>package-lock.json</code></td></tr><tr><td>Node.js (build du frontend)</td><td><strong>22.12 ou plus</strong> : <code>scripts/processor.ts</code> est lancé par <code>node --experimental-strip-types</code></td><td><code>frontend/package.json</code>, script <code>generate</code></td></tr></tbody></table></div>
+<p>Dépendances système de l'image API : <code>libgdal-dev</code>, <code>gcc</code>, <code>g++</code>. Le module Bilan thermique ajoute des dépendances lourdes installées par roues binaires (<code>scipy</code>, <code>trimesh</code>, <code>rtree</code>, <code>mapbox_earcut</code>, <code>embreex</code>, <code>laspy[lazrs]</code>) : un build complet dure nettement plus que les « ~4 min » d'avant septembre 2026. <code>embreex</code> n'a pas de roue pour toutes les plateformes ; le commentaire de <code>requirements.txt</code> dit quoi faire s'il manque.</p>
+<hr>
+<h2 id="doc-09-reference-configuration-md--2-prérequis-de-la-base-de-données">2. Prérequis de la base de données</h2>
+<h3 id="doc-09-reference-configuration-md--21-ce-qui-est-requis">2.1 Ce qui est requis</h3>
+<div class="scroll"><table><thead><tr><th>Élément</th><th>Pourquoi</th><th>Comment</th></tr></thead><tbody><tr><td>PostgreSQL 15+</td><td>Toutes les données métier, schéma <code>pyabcd</code></td><td>Base dédiée, utilisateur propriétaire</td></tr><tr><td>Extension <strong><code>pg_trgm</code></strong></td><td>Repli flou de la fonction <code>RECHERCHEV</code>/<code>VLOOKUP</code> dans le moteur de calcul SQL</td><td><code>CREATE EXTENSION IF NOT EXISTS pg_trgm;</code> (droit <code>CREATE</code> sur la base requis)</td></tr><tr><td>Bibliothèque <strong><code>pyabcd.excel_*</code></strong></td><td>Fonctions PL/pgSQL du moteur de calcul SQL, moteur par défaut de tous les kinds</td><td><code>psql -f backend/pyabcd/api/v1/Excel/sql_compiler/excel_sql_functions.sql</code></td></tr></tbody></table></div>
+<div class="alerte alerte-warning" role="note"><p class="alerte-titre">Attention</p><p><strong>La bibliothèque <code>excel_sql_functions.sql</code> n'est installée par aucune migration.</strong> Elle se charge à la main, à l'installation <strong>et à chaque release qui modifie ce fichier</strong>. Si elle manque ou si elle est périmée, aucun calcul n'échoue visiblement : chaque kind lève une erreur SQL puis <strong>retombe en silence sur l'ancien moteur Python</strong> (<code>sql_compiler/engine_switch.py</code>), plus lent. Le seul signe est un message <code>Erreur d&#x27;exécution SQL pour kind_id=…</code> dans les journaux de l'API.</p></div>
+<h3 id="doc-09-reference-configuration-md--22-ce-qui-nest-pas-requis">2.2 Ce qui n'est pas requis</h3>
+<p><strong>PostGIS n'est pas nécessaire.</strong> Le moteur Django est <code>django.db.backends.postgresql</code> et aucun modèle ne porte de champ géométrique : les cartes sont stockées en GeoJSON dans des tables ordinaires. <code>django.contrib.gis</code>, présent dans <code>INSTALLED_APPS</code>, n'exige que la bibliothèque GDAL <strong>dans l'image API</strong>, pas l'extension en base. Une image <code>postgis/postgis</code> reste utilisable, elle n'apporte simplement rien.</p>
+<p>L'extension <code>unaccent</code> est mentionnée dans le code mais n'a aucun appelant : elle n'est pas requise aujourd'hui.</p>
+<h3 id="doc-09-reference-configuration-md--23-ce-que-les-migrations-écrivent">2.3 Ce que les migrations écrivent</h3>
+<p><code>backend/entrypoint.sh</code> lance <code>python manage.py migrate --noinput</code> <strong>à chaque démarrage du conteneur</strong>. Les migrations ne se contentent pas de créer des tables :</p>
+<div class="scroll"><table><thead><tr><th>Migration</th><th>Effet sur les données</th><th>Réversible ?</th></tr></thead><tbody><tr><td><code>0001_initial</code></td><td>Crée le schéma, les cinq rôles (par nom) et le ou les comptes listés dans <code>ADMINS</code> avec le rôle <code>ADMIN</code></td><td>—</td></tr><tr><td><code>0002_thermal_wall_catalogue</code>, <code>0014_…</code></td><td>Amorcent des catalogues du Bilan thermique</td><td>oui</td></tr><tr><td><code>0015_thermal_protections_saisies</code></td><td>Convertit les protections solaires puis <strong>supprime</strong> la table <code>tb_solar_protection</code></td><td><strong>non</strong></td></tr><tr><td><code>0016</code> à <code>0028</code> (<code>kind_idf_*</code>)</td><td>Amorcent 13 méthodes de calcul « IDF ». Idempotentes <strong>par nom</strong> : si un kind de même nom existe, ses lignes filles sont <strong>remplacées</strong> par celles de la source, retouches faites dans l'interface comprises</td><td>non</td></tr><tr><td><code>0029</code> / <code>0030</code></td><td>Créent puis retirent la table des clés Albert personnelles</td><td>—</td></tr><tr><td><code>0031_cartes_geojson_par_lots</code></td><td><strong>Supprime toutes les tables de cartes <code>map_*</code> et vide le registre <code>pyabcd.map</code>.</strong> Les cartes sont à réimporter depuis leurs fichiers sources</td><td><strong>non</strong></td></tr></tbody></table></div>
+<p>La chaîne saute de <code>0002</code> à <code>0011</code> : les anciennes <code>0002</code> à <code>0010</code> ont été fusionnées dans <code>0001</code>. Une base restée <strong>au milieu</strong> de l'ancienne chaîne (0001 appliquée, 0005 non) n'est plus rattrapable par <code>migrate</code>.</p>
+<div class="alerte alerte-caution" role="note"><p class="alerte-titre">Danger</p><p>Conséquence pratique : <strong>un instantané de la base précède toute release</strong> qui apporte de nouvelles migrations. Voir le <a href="#doc-10-release-et-donnees-temporaires-md--2-avant-la-release">document 10</a>.</p></div>
+<h3 id="doc-09-reference-configuration-md--24-le-premier-administrateur">2.4 Le premier administrateur</h3>
+<p>Les droits ne viennent pas des rôles Keycloak mais de la table Django <code>profil</code> (jointure <code>users</code> / <code>roles</code>, dans le schéma par défaut de la connexion — <code>public</code> sauf si <code>CADRICIEL_PG_DB_SCHEMA</code> en impose un autre — et non dans le schéma <code>pyabcd</code> des données métier). <code>0001_initial.py</code> attribue <code>ADMIN</code> aux adresses de la liste <code>ADMINS</code>, qui <strong>ne contient aujourd'hui qu'un seul compte nominatif, propre à l'équipe de développement</strong>. Sur une installation tierce, personne d'autre n'est administrateur au premier démarrage.</p>
+<p>Deux manières de désigner le premier administrateur :</p>
+<ol><li><strong>Avant le tout premier <code>migrate</code></strong> : remplacer le contenu de <code>ADMINS</code> dans <code>backend/pyabcd/migrations/0001_initial.py</code> par l'adresse voulue (celle que portera le claim <code>email</code> du jeton).</li><li><p><strong>Après coup</strong> : la personne se connecte une première fois (ce qui crée sa ligne dans <code>users</code>), puis on insère la ligne <code>profil</code> à la main :</p>
+<pre><code>INSERT INTO profil (utilisateur_id, role_id)
+SELECT u.id, r.id FROM users u, roles r
+WHERE u.email = &#x27;admin@exemple.fr&#x27; AND r.name = &#x27;ADMIN&#x27;
+ON CONFLICT DO NOTHING;</code></pre>
+<p>Colonnes et contrainte d'unicité : modèle <code>Profil</code> de <code>backend/pyabcd/models/__init__.py</code>.</p></li></ol>
+<p>Les rôles suivants s'attribuent ensuite depuis <strong>Admin → Gestion des rôles</strong>.</p>
+<hr>
+<h2 id="doc-09-reference-configuration-md--3-où-lapi-lit-sa-configuration">3. Où l'API lit sa configuration</h2>
+<h3 id="doc-09-reference-configuration-md--31-ordre-de-chargement">3.1 Ordre de chargement</h3>
+<p><code>settings.py</code> charge, s'ils existent, trois fichiers <strong>avec <code>override=True</code></strong> :</p>
+<ol><li><code>.cadriciel/.store/.env</code> (à la racine du dépôt) ;</li><li><code>.cadriciel/.store/.env.system</code> ;</li><li><code>backend/.env.local</code>.</li></ol>
+<div class="alerte alerte-warning" role="note"><p class="alerte-titre">Attention</p><p><strong>Ces fichiers l'emportent sur les variables d'environnement du processus.</strong> Un <code>backend/.env.local</code> resté sur un poste lors d'un <code>docker build</code> local serait copié dans l'image (le Dockerfile fait <code>COPY . .</code>) et y écraserait la configuration du déploiement. C'est l'une des raisons du <code>backend/.dockerignore</code> décrit au <a href="#doc-10-release-et-donnees-temporaires-md--52-limage-de-lapi">document 10</a>.</p></div>
+<p>Ensuite seulement, pour la base : <strong>variables <code>DB_*</code> explicites &gt; URI <code>CADRICIEL_PG_DB</code> décomposée &gt; valeurs par défaut</strong>.</p>
+<h3 id="doc-09-reference-configuration-md--32-valeurs-par-défaut-à-ne-jamais-laisser-en-production">3.2 Valeurs par défaut à ne jamais laisser en production</h3>
+<div class="alerte alerte-caution" role="note"><p class="alerte-titre">Danger</p><p>L'API <strong>démarre sans erreur</strong> avec chacune de ces valeurs. Rien ne les refuse : c'est à l'installation de les poser.</p></div>
+<div class="scroll"><table><thead><tr><th>Variable absente</th><th>Valeur obtenue</th><th>Risque</th></tr></thead><tbody><tr><td><code>SECRET_KEY</code></td><td><code>django-insecure-dev-only-change-in-production</code></td><td>Clé connue de tous</td></tr><tr><td><code>DEBUG</code></td><td><strong><code>True</code></strong></td><td>Pages d'erreur détaillées, statiques servis par Django</td></tr><tr><td><code>ALLOWED_HOSTS</code> (et pas d'URL Cadriciel)</td><td><code>[&#x27;*&#x27;]</code></td><td>Aucun contrôle d'en-tête <code>Host</code></td></tr><tr><td><code>CORS_ALLOWED_ORIGINS</code> (et pas d'URL Cadriciel)</td><td>toutes origines admises (sans cookies)</td><td>API appelable depuis n'importe quelle page</td></tr><tr><td><code>ALBERT_LOG_PROMPTS</code></td><td><code>False</code></td><td>— (à laisser ainsi : les prompts contiennent des adresses et des noms)</td></tr></tbody></table></div>
+<p><code>python manage.py check --deploy</code> signale les trois premiers.</p>
+<hr>
+<h2 id="doc-09-reference-configuration-md--4-variables-denvironnement-du-backend">4. Variables d'environnement du backend</h2>
+<p>Sauf mention, la variable est lue dans <a href="../../backend/pyabcd/settings.py">backend/pyabcd/settings.py</a>. Les booléens acceptent <code>true</code>, <code>1</code> ou <code>yes</code>, quelle que soit la casse ; toute autre valeur vaut faux. <strong>Seuls les noms figurent ici</strong> : les valeurs secrètes ne se versionnent pas.</p>
+<h3 id="doc-09-reference-configuration-md--41-socle">4.1 Socle</h3>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>SECRET_KEY</code></td><td>valeur de développement</td><td><strong>Obligatoire.</strong> Unique par environnement</td></tr><tr><td><code>DEBUG</code></td><td><code>True</code></td><td><strong><code>False</code> en déployé</strong></td></tr><tr><td><code>ALLOWED_HOSTS</code></td><td>hôtes Cadriciel, sinon <code>*</code></td><td>Liste séparée par virgules. <code>127.0.0.1</code> et <code>localhost</code> sont toujours ajoutés (boucle locale, § 4.4)</td></tr><tr><td><code>CORS_ALLOWED_ORIGINS</code></td><td>URLs Cadriciel, sinon toutes</td><td>Liste séparée par virgules</td></tr><tr><td><code>CADRICIEL_API_URL</code>, <code>CADRICIEL_APP_URL</code></td><td>vide</td><td>Alimentent <code>ALLOWED_HOSTS</code> et le CORS quand ces deux-là sont absents</td></tr><tr><td><code>CADRICIEL_CLIENT_REDIRECT_URI</code></td><td>vide</td><td>L'origine du frontend en est dérivée et ajoutée au CORS</td></tr><tr><td><code>API_URI</code></td><td>vide</td><td>Nom d'hôte nu de l'API ; le Swagger annonce <code>https://&lt;API_URI&gt;</code></td></tr><tr><td><code>MEDIA_URL</code>, <code>MEDIA_ROOT</code></td><td><code>/media/</code>, <code>backend/media</code></td><td>Lus mais <strong>inutilisés</strong> : aucun code n'écrit dans <code>MEDIA_ROOT</code> (§ 6)</td></tr><tr><td><code>DJANGO_SETTINGS_MODULE</code></td><td><code>pyabcd.settings</code></td><td>Posé par le Dockerfile</td></tr></tbody></table></div>
+<h3 id="doc-09-reference-configuration-md--42-base-de-données">4.2 Base de données</h3>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>CADRICIEL_PG_DB</code></td><td>vide</td><td>URI PostgreSQL complète, décomposée en hôte, port, base, utilisateur, mot de passe</td></tr><tr><td><code>DB_HOST</code>, <code>DB_PGPORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>valeurs de l'URI, sinon <code>localhost</code>, <code>5432</code>, <code>pyabcd</code>, <code>postgres</code>, vide</td><td>Surchargent l'URI</td></tr><tr><td><code>DB_ENGINE</code></td><td><code>django.db.backends.postgresql</code></td><td>Ne pas changer</td></tr><tr><td><code>CADRICIEL_PG_DB_SCHEMA</code></td><td>vide</td><td><code>search_path</code> imposé, si l'hébergeur fournit un schéma dédié</td></tr></tbody></table></div>
+<h3 id="doc-09-reference-configuration-md--43-authentification">4.3 Authentification</h3>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>JWT_ISSUER_URI</code></td><td>dérivée de <code>CADRICIEL_CLIENT_ORION_URL</code></td><td>URL de discovery OIDC (<code>…/.well-known/openid-configuration</code>). Interrogée <strong>au démarrage de chaque worker</strong>, délai 5 s ; bascule seule entre <code>/realms/</code> et <code>/auth/realms/</code></td></tr><tr><td><code>CADRICIEL_CLIENT_ORION_URL</code></td><td>vide</td><td>URL du realm, dont <code>JWT_ISSUER_URI</code> est dérivée</td></tr><tr><td><code>KEYCLOAK_CLIENT_ID</code></td><td>vide</td><td><code>clientId</code> proposé par le bouton <em>Authorize</em> du Swagger</td></tr><tr><td><code>CADRICIEL_AUTH_STRATEGY</code></td><td><code>keycloak</code></td><td><code>guest</code> rend l'authentification facultative : maquette seulement</td></tr></tbody></table></div>
+<p>Le jeton doit être signé RS256, avec <code>x5c</code> dans le JWKS, et porter <code>email</code>, <code>sub</code> et <code>realm_access.roles</code>. <strong><code>email</code> est indispensable</strong> : les droits et l'appartenance aux groupes en dépendent.</p>
+<h3 id="doc-09-reference-configuration-md--44-tâches-asynchrones">4.4 Tâches asynchrones</h3>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>DISPATCH_ENABLED</code></td><td><code>True</code></td><td>Coupe <code>/v1/async/...</code> sans redéploiement</td></tr><tr><td><code>DJANGO_PORT</code></td><td><code>8000</code></td><td>Port de la boucle locale (<code>api/v1/tasks/async_*_task.py</code>)</td></tr><tr><td><code>ASYNC_LOOPBACK_URL</code></td><td><code>http://127.0.0.1:$DJANGO_PORT</code></td><td>URL par laquelle un thread de tâche rappelle l'API. <strong>À modifier si gunicorn n'écoute plus sur 8000</strong> (plateforme imposant <code>$PORT</code>)</td></tr></tbody></table></div>
+<p>La boucle locale relaie le jeton de l'utilisateur et sa clé Albert personnelle.</p>
+<h3 id="doc-09-reference-configuration-md--45-moteur-de-calcul-sql">4.5 Moteur de calcul SQL</h3>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>SQL_ENGINE_KINDS</code></td><td><strong>absente</strong> : moteur SQL pour tous les kinds</td><td><strong>Vide</strong> (<code>SQL_ENGINE_KINDS=</code>) : moteur Python pour tous. Liste (<code>8,3</code>) : SQL pour ces kinds seulement. <em>Absente</em> et <em>vide</em> ne sont pas équivalentes : une plateforme qui pose des variables vides change de moteur sans le dire</td></tr><tr><td><code>SQL_ENGINE_TIMEOUT_MS</code></td><td><code>60000</code></td><td><code>statement_timeout</code> d'un calcul filtré</td></tr><tr><td><code>SQL_ENGINE_TIMEOUT_MS_PARC</code></td><td>même valeur</td><td>Idem pour un parc entier</td></tr><tr><td><code>SQL_ENGINE_DUAL_CHECK</code></td><td><code>false</code></td><td>Recalcule en Python pour comparer (diagnostic)</td></tr><tr><td><code>SQL_ENGINE_DUAL_CHECK_MAX_BATS</code></td><td><code>5</code></td><td>Bâtiments comparés par calcul en double contrôle</td></tr><tr><td><code>SQL_ENGINE_CACHE_CARACTERES</code></td><td><code>24000000</code></td><td>Taille du cache de SQL compilé, par processus</td></tr></tbody></table></div>
+<p>Lues dans <code>api/v1/Excel/sql_compiler/</code> (<code>engine_switch.py</code>, <code>dual_check.py</code>, <code>compiled_cache.py</code>).</p>
+<h3 id="doc-09-reference-configuration-md--46-export-excel">4.6 Export Excel</h3>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>EXCEL_VBA_OBF_KEY</code></td><td>clé intégrée au code</td><td>Clé d'obfuscation des classeurs exportés. <strong>Doit rester identique à celle écrite dans la macro</strong> <code>vba/mod_Recompute.bas</code>, sinon le recalcul dans Excel échoue</td></tr></tbody></table></div>
+<h3 id="doc-09-reference-configuration-md--47-albert-dinum">4.7 Albert (DINUM)</h3>
+<p>Tout le bloc est inactif tant que <code>ALBERT_ENABLED</code> est faux.</p>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>ALBERT_ENABLED</code></td><td><code>False</code></td><td>Active la couche Albert</td></tr><tr><td><code>ALBERT_BASE_URL</code></td><td><code>https://albert.api.etalab.gouv.fr</code></td><td></td></tr><tr><td><code>ALBERT_API_KEY</code></td><td>vide</td><td><strong>Secret.</strong> Clé de la plateforme</td></tr><tr><td><code>ALBERT_ALLOW_USER_KEY</code></td><td><code>True</code></td><td>Accepte la clé personnelle qu'un utilisateur garde dans son navigateur (en-tête <code>X-Albert-Key</code>). <code>False</code> pour centraliser la facturation</td></tr><tr><td><code>ALBERT_TIMEOUT</code></td><td><code>120</code></td><td>Délai de lecture, en secondes</td></tr><tr><td><code>ALBERT_MAX_RETRIES</code></td><td><code>1</code></td><td>Reprises sur 429 et 503 uniquement</td></tr><tr><td><code>ALBERT_CATALOG_TTL</code></td><td><code>600</code></td><td>Mémorisation du catalogue des modèles, en secondes</td></tr><tr><td><code>ALBERT_MODEL_TEXT</code>, <code>_VISION</code>, <code>_OCR</code>, <code>_EMBEDDINGS</code>, <code>_RERANK</code>, <code>_AUDIO</code></td><td>vide</td><td>Modèles épinglés. Vide = découverte du catalogue. Épingler après relevé sur <code>/api/v1/albertstatus</code> pour figer les résultats d'un déploiement à l'autre</td></tr><tr><td><code>ALBERT_LOG_PROMPTS</code></td><td><code>False</code></td><td><strong>Toujours faux en production</strong></td></tr><tr><td><code>ALBERT_MAX_RECORDS</code></td><td><code>25</code></td><td>Enregistrements extraits au plus d'un même document</td></tr><tr><td><code>ALBERT_MODELS_BENCH</code></td><td>vide</td><td>Modèles comparés à l'import documentaire</td></tr><tr><td><code>ALBERT_EXTRACTION_PARALLEL</code></td><td><code>4</code></td><td>Extractions simultanées ; à baisser si Albert répond 429</td></tr><tr><td><code>ALBERT_DOC_COLLECTION</code></td><td><code>pyabcd-documentation</code></td><td>Réservée : aucun code ne l'emploie aujourd'hui</td></tr></tbody></table></div>
+<p><strong>Clé personnelle.</strong> Le middleware <code>pyabcd/cle_albert.py</code> retire l'en-tête <code>X-Albert-Key</code> de la requête dès l'entrée, en contrôle la forme, et ne garde la clé que le temps de la requête ; elle n'est jamais stockée. Pour l'exploitation : le reverse proxy doit <strong>transmettre</strong> cet en-tête et <strong>ne pas le journaliser</strong>.</p>
+<h3 id="doc-09-reference-configuration-md--48-agents-latéraux">4.8 Agents latéraux</h3>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>AGENT_MAX_ETAPES</code></td><td><code>8</code></td><td>Étapes (appels au modèle) par tour</td></tr><tr><td><code>AGENT_MAX_APPELS</code></td><td><code>4</code></td><td>Appels d'outils par étape</td></tr><tr><td><code>AGENT_MAX_RESULTAT</code></td><td><code>8000</code></td><td>Taille maximale d'un résultat d'outil, en caractères</td></tr><tr><td><code>AGENT_DELAI_MAX_S</code></td><td><code>240</code></td><td>Durée maximale d'un tour, en secondes</td></tr><tr><td><code>AGENT_WEB_ENABLED</code></td><td><code>True</code></td><td>Accès web des outils d'agents (tout hôte public, garde anti-SSRF)</td></tr><tr><td><code>AGENT_SEARXNG_URL</code></td><td>vide</td><td>Instance SearXNG facultative pour la recherche web</td></tr></tbody></table></div>
+<h3 id="doc-09-reference-configuration-md--49-enrichissement-par-les-référentiels-publics">4.9 Enrichissement par les référentiels publics</h3>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>ENRICHMENT_TENTATIVES</code></td><td><code>3</code></td><td>Tentatives par appel, sur erreurs transitoires seulement</td></tr><tr><td><code>ENRICHMENT_REFUS_CONSECUTIFS_MAX</code></td><td><code>20</code></td><td>Refus consécutifs avant de déclarer un hôte injoignable</td></tr><tr><td><code>ENRICHMENT_SONDAGE_S</code></td><td><code>60</code></td><td>Délai avant de sonder de nouveau un hôte coupé</td></tr><tr><td><code>ENRICHMENT_URL_ADRESSE</code></td><td>vide (Géoplateforme)</td><td>Géocodeur de remplacement, par exemple <code>https://api-adresse.data.gouv.fr/search/</code></td></tr></tbody></table></div>
+<p>Les cadences par hôte (<code>ENRICHMENT_CADENCES</code>) sont une constante de <code>settings.py</code>, pas une variable d'environnement.</p>
+<h3 id="doc-09-reference-configuration-md--410-bilan-thermique">4.10 Bilan thermique</h3>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>THERMAL_LIDAR_ENABLED</code></td><td><code>False</code></td><td>Environnement reconstruit depuis le LiDAR HD. Désactivé pour raison de mémoire : le module emploie alors BD TOPO et OpenStreetMap, et le dit</td></tr><tr><td><code>THERMAL_BALANCE_USER_AGENT</code></td><td><code>pyabcd-bilan-thermique/1.0</code></td><td>En-tête <code>User-Agent</code> des appels du module et des Performances réelles (<code>thermal_balance/geodata.py</code>)</td></tr></tbody></table></div>
+<hr>
+<h2 id="doc-09-reference-configuration-md--5-variables-du-frontend">5. Variables du frontend</h2>
+<p>Le frontend lit des clés camelCase dans deux fichiers JSON fusionnés par <a href="../../frontend/src/main.ts">frontend/src/main.ts</a> : <code>assets/config.json</code> (produit au build par <code>scripts/processor.ts</code>) puis <code>assets/config/environment.json</code> (écrit au démarrage du conteneur), le second primant. Une variable <code>CADRICIEL_CLIENT_XXX_YYY</code> devient la clé <code>xxxYyy</code>.</p>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>Clé</th><th>Rôle</th></tr></thead><tbody><tr><td><code>CADRICIEL_CLIENT_ORION_URL</code></td><td><code>orionUrl</code></td><td><code>issuer</code> OIDC</td></tr><tr><td><code>CADRICIEL_CLIENT_CLIENT_ID</code></td><td><code>clientId</code></td><td>Client Keycloak</td></tr><tr><td><code>CADRICIEL_CLIENT_REDIRECT_URI</code></td><td><code>redirectUri</code></td><td>Retour après connexion (<code>…/login</code>)</td></tr><tr><td><code>CADRICIEL_CLIENT_DECONNEXION_URI</code></td><td><code>deconnexionUri</code></td><td>Retour après déconnexion (<code>…/logout</code>)</td></tr><tr><td><code>CADRICIEL_CLIENT_SERVER_API_URL</code></td><td><code>serverApiUrl</code></td><td>Base des appels. Sans <code>/api</code> final : <code>main.ts</code> l'ajoute</td></tr><tr><td><code>CADRICIEL_CLIENT_HOME_PATH</code></td><td><code>homePath</code></td><td>Facultatif, défaut <code>/</code></td></tr><tr><td><code>CADRICIEL_CLIENT_REDIRECT_PAGE</code></td><td><code>redirectPage</code></td><td>Facultatif, défaut <code>/app</code></td></tr><tr><td><code>CADRICIEL_CLIENT_RUNTIME_CONFIG_URL</code></td><td><code>runtimeConfigUrl</code></td><td><strong>Lue au build seulement.</strong> <code>main.ts</code> l'exclut de la fusion : la poser au démarrage du conteneur n'a aucun effet</td></tr></tbody></table></div>
+<p><code>processor.ts</code> lit les <strong>fichiers</strong> <code>.env</code> de <code>frontend/</code> et de la racine, pas l'environnement du processus : dans un build sans <code>.env</code>, <code>assets/config.json</code> vaut <code>{&quot;runtime&quot;: true}</code> et toute la configuration doit venir de <code>assets/config/environment.json</code>.</p>
+<hr>
+<h2 id="doc-09-reference-configuration-md--6-disque-et-fichiers-temporaires">6. Disque et fichiers temporaires</h2>
+<p>Aucun code n'écrit dans <code>MEDIA_ROOT</code> : le volume média que décrivaient les versions précédentes de ces documents ne reçoit rien. Les écritures réelles vont dans le répertoire temporaire du conteneur (<code>/tmp</code>) :</p>
+<div class="scroll"><table><thead><tr><th>Chemin</th><th>Contenu</th><th>Durée de vie</th></tr></thead><tbody><tr><td><code>/tmp/pyabcd_albert_chunks/</code></td><td>Fragments d'un envoi de document découpé</td><td>1 h, purgés à l'ouverture d'un envoi suivant</td></tr><tr><td><code>/tmp/pyabcd_albert_imports/</code></td><td>Rapports d'import documentaire</td><td>24 h, purgés au dépôt suivant</td></tr><tr><td><code>/tmp/pyabcd-bilan-thermique-ortho/</code></td><td>Cache des orthophotos (JPEG jusqu'à 2048 × 2048)</td><td><strong>Aucune éviction</strong></td></tr></tbody></table></div>
+<p><code>/tmp</code> doit donc être inscriptible et assez grand. Il est partagé par les deux workers gunicorn d'un conteneur, <strong>pas entre deux répliques</strong> : c'est l'une des raisons de s'en tenir à une seule instance d'API. Il est vidé à chaque recréation du conteneur.</p>
+<p>Les données temporaires gardées <strong>en base</strong> (tâches, fichiers en transit, brouillons d'import) et leur purge sont détaillées au <a href="#doc-10-release-et-donnees-temporaires-md--4-purger-les-données-temporaires">document 10</a>.</p>
+<hr>
+<h2 id="doc-09-reference-configuration-md--7-flux-réseau-sortants">7. Flux réseau sortants</h2>
+<p>À ouvrir dans le pare-feu ou le proxy sortant de l'API. Aucun de ces services ne demande de clé, sauf Albert.</p>
+<div class="scroll"><table><thead><tr><th>Service</th><th>Hôte</th><th>Employé par</th><th>Condition</th></tr></thead><tbody><tr><td>Fournisseur d'identité</td><td>hôte de <code>JWT_ISSUER_URI</code> et de son <code>jwks_uri</code></td><td>Authentification</td><td><strong>Toujours</strong> (au démarrage de chaque worker)</td></tr><tr><td>Albert (DINUM)</td><td><code>albert.api.etalab.gouv.fr</code> (<code>ALBERT_BASE_URL</code>)</td><td>IA, OCR, agents</td><td><code>ALBERT_ENABLED=True</code></td></tr><tr><td>Géoplateforme IGN</td><td><code>data.geopf.fr</code></td><td>Géocodage, WFS BD TOPO, index LiDAR, orthophoto, altimétrie</td><td>Enrichissement, Bilan thermique</td></tr><tr><td>API Adresse (ancien hôte)</td><td><code>api-adresse.data.gouv.fr</code></td><td>Anciens points d'entrée encore routés</td><td>Facultatif</td></tr><tr><td>RNB</td><td><code>rnb-api.beta.gouv.fr</code></td><td>Enrichissement</td><td></td></tr><tr><td>BDNB</td><td><code>api.bdnb.io</code></td><td>Enrichissement, agents</td><td></td></tr><tr><td>ADEME (DPE tertiaire)</td><td><code>data.ademe.fr</code></td><td>Enrichissement</td><td></td></tr><tr><td>Open-Meteo</td><td><code>api.open-meteo.com</code>, <code>archive-api.open-meteo.com</code></td><td>Altitude, météo du Bilan thermique ; DJU/DJF des Performances réelles</td><td></td></tr><tr><td>PVGIS (JRC)</td><td><code>re.jrc.ec.europa.eu</code></td><td>Bilan thermique</td><td></td></tr><tr><td>OpenStreetMap Overpass</td><td><code>overpass-api.de</code></td><td>Repli du Bilan thermique</td><td></td></tr><tr><td>Dalles LiDAR HD</td><td>hôte lu dans l'index IGN, <strong>non connu à l'avance</strong></td><td>Bilan thermique</td><td><code>THERMAL_LIDAR_ENABLED=True</code></td></tr><tr><td>Annuaire des entreprises, data.gouv</td><td><code>recherche-entreprises.api.gouv.fr</code>, <code>www.data.gouv.fr</code></td><td>Agents</td><td></td></tr><tr><td>SearXNG</td><td><code>AGENT_SEARXNG_URL</code></td><td>Agents</td><td>Si renseignée</td></tr><tr><td>Web ouvert</td><td>tout hôte public</td><td>Outils web des agents</td><td><code>AGENT_WEB_ENABLED=True</code> (défaut)</td></tr><tr><td>Flux WFS de la page carte</td><td>hôte saisi par un administrateur (Géorisques, par exemple)</td><td>Page carte</td><td>Toujours actif : pas de variable pour le couper</td></tr></tbody></table></div>
+<p>Pour vérifier ces flux <strong>depuis le conteneur</strong>, sans rien écrire en base :</p>
+<pre><code>cd /app &amp;&amp; python pyabcd/thermal_balance/check_outbound.py          # point par défaut
+cd /app &amp;&amp; python pyabcd/thermal_balance/check_outbound.py 48.85 2.35</code></pre>
+<p>La sonde interroge huit services à une requête par seconde, puis lit une partie d'une dalle LiDAR, et affiche statut, durée et taille de chaque réponse.</p>
+<hr>
+<h2 id="doc-09-reference-configuration-md--8-points-dentrée-de-contrôle">8. Points d'entrée de contrôle</h2>
+<div class="scroll"><table><thead><tr><th>Route</th><th>Ce qu'elle prouve</th><th>Ce qu'elle ne prouve pas</th></tr></thead><tbody><tr><td><code>/api-open/alive</code></td><td>Le processus répond</td><td>Ni la base, ni Keycloak : la vue renvoie toujours <code>ok</code></td></tr><tr><td><code>/monitor/queues</code></td><td>Rien : bouchon qui renvoie toujours <code>{&quot;status&quot;:&quot;ok&quot;,&quot;queues&quot;:[]}</code></td><td>L'état des tâches</td></tr><tr><td><code>/api-open/last-api-build-time</code></td><td>La valeur d'une constante de <code>cadriciel/api/build_info.py</code>, <strong>mise à jour à la main</strong></td><td>La date réelle du build</td></tr><tr><td><code>/swagger.json</code></td><td>Django a démarré et chargé toutes les routes</td><td>—</td></tr><tr><td><code>/api/user</code> (avec jeton)</td><td>Chaîne JWT complète, base comprise</td><td>—</td></tr></tbody></table></div>
+<p>Le message <code>N clés publiques chargées depuis Keycloak.</code> est émis au niveau <code>INFO</code> par le logger <code>pyabcd.settings</code>, que la configuration <code>LOGGING</code> n'affiche pas : son absence des journaux ne signifie rien. Les <strong>échecs</strong> (<code>Erreur lors de la récupération des clés publiques Keycloak</code>), émis en <code>ERROR</code>, sont visibles.</p>
+<hr>
+<p><em>Établi le 2026-11-26 par lecture du code de la branche <code>main</code> (<code>settings.py</code>, <code>Dockerfile</code>, <code>entrypoint.sh</code>, <code>requirements.txt</code>, <code>migrations/</code>, <code>sql_compiler/</code>, <code>thermal_balance/</code>, <code>enrichment/</code>, <code>albert/</code>, <code>agents/</code>, <code>frontend/src/main.ts</code>, <code>frontend/scripts/processor.ts</code>). Les hôtes de § 7 sont ceux écrits dans le code ; un fournisseur peut en ajouter par redirection.</em></p>
+<p class="haut"><a href="#sommaire">↑ Sommaire</a></p></section>
+<section class="doc" id="doc-01-deploiement-cadriciel-cerema-md" data-pour="cadriciel">
+<h1 id="doc-01-deploiement-cadriciel-cerema-md--déployer-pyabcd-sur-le-cadriciel-du-cerema">Déployer pyabcd sur le Cadriciel du CEREMA</h1>
+<span class="badge">Scénario A · Cadriciel</span>
+<div class="alerte alerte-note" role="note"><p class="alerte-titre">À savoir</p><p>Cible : développeur ou intégrateur disposant d'un compte sur <code>studio.cerema.dev</code>. Ce document décrit le chemin <strong>nominal</strong> de mise en ligne de l'application sur la plateforme Cadriciel, et les points de vigilance identifiés sur ce projet précis.</p>
+<p>Pour héberger l'application ailleurs, voir <a href="#doc-02-infrastructure-serveur-debian-md">02-infrastructure-serveur-debian.md</a> (serveur nu) et <a href="#doc-03-deploiement-cloud-md">03-deploiement-cloud.md</a> (cloud public). Variables, flux sortants et prérequis de la base : <a href="#doc-09-reference-configuration-md">09-reference-configuration.md</a>. Ce qu'il faut faire avant et après chaque release, purge des données temporaires comprise : <a href="#doc-10-release-et-donnees-temporaires-md">10-release-et-donnees-temporaires.md</a>.</p></div>
+<hr>
+<h2 id="doc-01-deploiement-cadriciel-cerema-md--1-ce-que-le-cadriciel-prend-en-charge">1. Ce que le Cadriciel prend en charge</h2>
+<p>Le Cadriciel est la plateforme low-code / PaaS interne du CEREMA. Pour un projet <code>cadriciel-python</code> (le template de pyabcd), elle fournit et pilote :</p>
+<div class="scroll"><table><thead><tr><th>Élément</th><th>Fourni par la plateforme</th></tr></thead><tbody><tr><td>Dépôt de code</td><td>GitLab CEREMA (<code>gitlab.cerema.fr</code>)</td></tr><tr><td>Environnement de développement</td><td>Cloudrun (VS Code web + SSH, runtimes Python/Node/Bun préinstallés)</td></tr><tr><td>Fournisseur d'identité</td><td>Orion (Keycloak), realm dédié au projet</td></tr><tr><td>Base de données</td><td>PostgreSQL dédié (<code>db.cerema.dev</code>), une base par projet, pooler externe port <code>6543</code></td></tr><tr><td>Administration BDD</td><td>pgAdmin (<code>pg.cerema.dev</code>)</td></tr><tr><td>Stockage objet</td><td>MinIO (S3) — provisionnable par environnement</td></tr><tr><td>Cache / files</td><td>Redis — provisionnable par environnement</td></tr><tr><td>SMTP de test</td><td>Inbucket (<code>mail.cerema.dev</code>)</td></tr><tr><td>Build d'images</td><td>Kaniko, <strong>dans le cluster</strong> (aucun Docker local requis)</td></tr><tr><td>Registre d'images</td><td>OVH Container Registry</td></tr><tr><td>Exécution</td><td>Kubernetes, un namespace par environnement</td></tr><tr><td>Entrée HTTP + TLS</td><td>Ingress nginx + cert-manager (Let's Encrypt), sous-domaines <code>*.app.cerema.dev</code></td></tr></tbody></table></div>
+<p><strong>Conséquence pratique :</strong> vous n'écrivez ni Dockerfile frontend, ni manifeste Kubernetes, ni pipeline CI. Le dépôt contient bien un chart Helm (<a href="../../kubernetes">kubernetes/</a>) et contenait un <code>.gitlab-ci.yml</code>, mais ce sont les <strong>vestiges de l'ancien mode de déploiement</strong> (Kaniko + Helm pilotés par GitLab CI) ; le <code>.gitlab-ci.yml</code> a été retiré en septembre 2026 (commits <code>e318fb5</code> / <code>4735e48</code>) au profit du pilotage par le studio. Le chart Helm n'est plus qu'un gabarit incomplet (nom <code>mon-application</code>, secret <code>cadriciel-secrets</code> attendu mais non créé, pas de frontend) : le document 03 § 3 dit ce qu'il faut en reprendre pour un hébergement hors plateforme.</p>
+<hr>
+<h2 id="doc-01-deploiement-cadriciel-cerema-md--2-état-actuel-du-projet-sur-la-plateforme">2. État actuel du projet sur la plateforme</h2>
+<p>Constaté le 2026-11-26 via le MCP Cadriciel (<code>list_deployments</code>, <code>get_project_status</code>) :</p>
+<div class="scroll"><table><thead><tr><th></th><th>Valeur</th></tr></thead><tbody><tr><td>Projet</td><td><code>pyabcd</code> (id <code>3562</code>), template <code>cadriciel-python</code></td></tr><tr><td>Dépôt</td><td><code>https://gitlab.cerema.fr/dev/perso/sma/pyabcd</code> — branche par défaut <code>main</code></td></tr><tr><td>Environnements</td><td><code>recette</code> (déployé, branche <code>recette</code>), <code>production</code> (créé, non exposé), <code>review/recette</code></td></tr><tr><td>URL publique recette</td><td><code>https://abcd.app.cerema.dev</code> (frontend), <code>https://api-abcd.app.cerema.dev</code> (API)</td></tr><tr><td>Namespace K8s recette</td><td><code>cad-pyabcd-recette-3562</code></td></tr><tr><td>Registre</td><td><code>cmnjc4hq.c1.gra9.container-registry.ovh.net/library/pyabcd-{api,frontend}</code></td></tr><tr><td>Version déployée en recette</td><td><code>3.0.15</code> (API et frontend), commit <code>272da2a</code></td></tr><tr><td>Durée d'un build</td><td>~4 min 20 (API), ~5 min (frontend)</td></tr><tr><td>Services provisionnés (recette)</td><td><code>postgres</code></td></tr><tr><td>Devbox Cloudrun</td><td><code>cloudrun-neo-sma.app.cerema.dev</code> → front <code>app-neo-sma.app.cerema.dev</code>, API <code>api-neo-sma.app.cerema.dev</code></td></tr><tr><td>Orion (dev)</td><td><code>https://orion-bouchon.cerema.dev</code></td></tr></tbody></table></div>
+<p>Ces valeurs bougent à chaque release : revérifiez-les par <code>list_deployments</code> plutôt que de vous fier à ce tableau.</p>
+<div class="alerte alerte-tip" role="note"><p class="alerte-titre">Conseil</p><p>Le pooler PostgreSQL externe est exposé sur <code>db.cerema.dev:6543</code> : utilisable depuis DBeaver / psql. Les chaînes internes (<code>…svc.cluster.local</code>) ne fonctionnent que depuis les pods.</p></div>
+<hr>
+<h2 id="doc-01-deploiement-cadriciel-cerema-md--3-prérequis">3. Prérequis</h2>
+<ol><li><strong>Compte studio</strong> actif sur <code>https://studio.cerema.dev</code> et accès au dépôt GitLab du projet.</li><li><strong>Clé SSH publique</strong> enregistrée dans <em>Configuration → Clés publiques SSH</em>, si vous voulez attaquer le Cloudrun depuis VS Code / Cursor en Remote-SSH.</li><li><strong>MCP Cadriciel</strong> (optionnel mais recommandé) : <em>Configuration → Configuration MCP</em> fournit la commande de connexion prête à copier, avec une clé d'API personnelle. Le dépôt contient déjà un <a href="../../.mcp.json">.mcp.json</a>.</li><li>Le code à déployer <strong>poussé sur la branche liée à l'environnement</strong> : la plateforme builde depuis git, pas depuis votre poste ni depuis le devbox.</li></ol>
+<hr>
+<h2 id="doc-01-deploiement-cadriciel-cerema-md--4-chemin-de-déploiement">4. Chemin de déploiement</h2>
+<p>Quatre étapes, dans cet ordre. Chacune existe en version <em>studio</em> (écran Déploiement) et en version <em>MCP</em> (utilisable depuis Claude Code).</p>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--étape-1-créer-lenvironnement">Étape 1 — Créer l'environnement</h3>
+<p>Un environnement = un namespace Kubernetes + une branche source.</p>
+<pre><code>mcp__cadriciel__create_deployment(project=&quot;pyabcd&quot;, env=&quot;recette&quot;, branch=&quot;recette&quot;)</code></pre>
+<p>Nom d'environnement en kebab-case (<code>recette</code>, <code>production</code>, <code>preprod</code>…).</p>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--étape-2-provisionner-linfrastructure">Étape 2 — Provisionner l'infrastructure</h3>
+<p><strong>Obligatoire avant tout déploiement de l'API</strong> : sans PostgreSQL provisionné, le déploiement échoue en <code>DB_NOT_PROVISIONED</code>.</p>
+<pre><code>mcp__cadriciel__provision_deployment(project=&quot;pyabcd&quot;, env=&quot;recette&quot;,
+                                     services=[&quot;postgres&quot;])</code></pre>
+<p>Par défaut la plateforme provisionne <code>postgres</code>, <code>redis</code> et <code>minio</code>. <strong>pyabcd n'a besoin que de PostgreSQL</strong> :</p>
+<ul><li>pas de Redis : les tâches longues (<code>/v1/async/...</code>) tournent dans un thread du pod API lui-même (<code>api/v1/endpoints/async_dispatch/local_executor.py</code>), il n'y a <strong>pas de worker séparé ni de broker</strong> ;</li><li>pas de MinIO : rien dans le backend ne parle à S3, et aucun code n'écrit dans <code>MEDIA_ROOT</code> ; les seuls fichiers écrits à l'exécution sont des temporaires du <code>/tmp</code> du pod (<a href="#doc-09-reference-configuration-md--6-disque-et-fichiers-temporaires">09 § 6</a>).</li></ul>
+<p>L'opération est idempotente : elle saute les services déjà présents. Des services optionnels (RabbitMQ, MongoDB, SFTPGo) sont ajoutables ensuite depuis le catalogue de l'écran <em>Environnements</em>.</p>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--étape-2-bis-préparer-la-base-première-fois-puis-quand-le-fichier-change">Étape 2 bis — Préparer la base (première fois, puis quand le fichier change)</h3>
+<p>Deux éléments du moteur de calcul SQL ne sont installés par <strong>aucune migration</strong> (<a href="#doc-09-reference-configuration-md--21-ce-qui-est-requis">09 § 2.1</a>) : l'extension <code>pg_trgm</code> et la bibliothèque <code>pyabcd.excel_*</code>. Sans eux, les calculs fonctionnent… sur l'ancien moteur Python, plus lent, sans le dire.</p>
+<p>Depuis le devbox (ou tout poste qui joint le pooler <code>db.cerema.dev:6543</code>), avec l'URI de l'environnement visée (écran <em>Environnements</em>, ou <code>list_deployments</code>, champ <code>connections.postgres</code>) :</p>
+<pre><code>psql &quot;&lt;URI postgres de l&#x27;environnement&gt;&quot; -v ON_ERROR_STOP=1 \
+     -c &quot;CREATE EXTENSION IF NOT EXISTS pg_trgm;&quot;
+psql &quot;&lt;URI postgres de l&#x27;environnement&gt;&quot; -v ON_ERROR_STOP=1 \
+     -f backend/pyabcd/api/v1/Excel/sql_compiler/excel_sql_functions.sql</code></pre>
+<p>La création d'extension demande le droit <code>CREATE</code> sur la base : si l'utilisateur de l'environnement ne l'a pas, demandez-la à l'équipe de la plateforme. La bibliothèque est à <strong>recharger à chaque release qui modifie <code>excel_sql_functions.sql</code></strong>.</p>
+<p>Si la base est neuve, faites d'abord un premier déploiement (étapes 3 et 4) pour que <code>migrate</code> crée le schéma <code>pyabcd</code>, puis jouez ces deux commandes.</p>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--étape-3-builder-les-images">Étape 3 — Builder les images</h3>
+<p>Build Kaniko dans le cluster, tags neutres auto-incrémentés (<code>3.0.14</code>, <code>3.0.15</code>…), poussés sur le registre OVH. Un même tag est redéployable sur plusieurs environnements.</p>
+<pre><code>mcp__cadriciel__build_deployment(project=&quot;pyabcd&quot;, env=&quot;recette&quot;, target=&quot;both&quot;)</code></pre>
+<ul><li><code>target</code> : <code>api</code>, <code>frontend</code> ou <code>both</code> (défaut).</li><li>L'appel <strong>attend la fin du build</strong> et rend le statut, l'image produite et la fin des logs.</li><li>Le build API utilise <a href="../../backend/Dockerfile">backend/Dockerfile</a> (python:3.12-slim, GDAL système + binding Python, <code>collectstatic</code>, gunicorn) et <a href="../../backend/.dockerignore">backend/.dockerignore</a>. Comptez ~4 min 30.</li><li>Le build frontend est généré par la plateforme (Angular 21 → nginx) : <strong>il n'y a pas de Dockerfile frontend dans le dépôt</strong>, c'est un point structurant si vous sortez de la plateforme (cf. document 02). Comptez ~5 min. Il échoue si le bundle dépasse les budgets de <code>frontend/angular.json</code> (cas du build <code>3.0.14</code>).</li></ul>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--étape-4-déployer">Étape 4 — Déployer</h3>
+<pre><code>mcp__cadriciel__deploy_build(project=&quot;pyabcd&quot;, env=&quot;recette&quot;, target=&quot;both&quot;)</code></pre>
+<p>Attend le rollout complet (pods <code>Ready</code>, ingress basculé du placeholder vers le vrai service). Sans paramètre <code>image</code>, la dernière image buildée avec succès est utilisée.</p>
+<p><strong>Raccourci</strong> — <code>build_and_deploy</code> enchaîne build puis déploiement pour chaque cible, et <strong>s'arrête au premier build en échec</strong> en rendant ses logs :</p>
+<pre><code>mcp__cadriciel__build_and_deploy(project=&quot;pyabcd&quot;, env=&quot;recette&quot;, target=&quot;both&quot;)</code></pre>
+<p>C'est la commande à privilégier en usage courant — <strong>après</strong> l'instantané de la base et la lecture des nouvelles migrations que demande le <a href="#doc-10-release-et-donnees-temporaires-md--2-avant-la-release">document 10</a> : le démarrage du pod joue <code>migrate</code>, et certaines migrations sont irréversibles.</p>
+<hr>
+<h2 id="doc-01-deploiement-cadriciel-cerema-md--5-configurer-lauthentification-et-les-urls">5. Configurer l'authentification et les URLs</h2>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--51-sous-domaine-public">5.1 Sous-domaine public</h3>
+<p>Il se règle depuis l'écran <em>Déploiement</em>. À chaque changement d'URL, la plateforme met à jour <strong>toutes</strong> les variables liées et redémarre les services concernés :</p>
+<ul><li><code>CADRICIEL_CLIENT_REDIRECT_URI</code> (se termine par <code>/login</code>)</li><li><code>DECONNEXION_URI</code> (<code>/logout</code>)</li><li><code>SERVER_API_URL</code></li><li><code>ALLOWED_HOSTS</code></li></ul>
+<div class="alerte alerte-warning" role="note"><p class="alerte-titre">Attention</p><p>Le sous-domaine ne doit <strong>pas</strong> contenir de point. Après un changement, attendez le redémarrage complet avant de tester la connexion : les redirections d'authentification dépendent de la nouvelle URL.</p></div>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--52-orion-keycloak">5.2 Orion / Keycloak</h3>
+<pre><code>mcp__cadriciel__configure_deployment(
+    project=&quot;pyabcd&quot;, env=&quot;recette&quot;,
+    orion={&quot;url&quot;: &quot;https://orion-bouchon.cerema.dev/realms/&lt;realm&gt;&quot;,
+           &quot;clientId&quot;: &quot;app&quot;,
+           &quot;realm&quot;: &quot;&lt;realm-id&gt;&quot;})</code></pre>
+<p>Cette commande écrit la configuration puis <strong>redémarre les pods</strong>. C'est elle qui a été utilisée pour câbler l'environnement <code>recette</code> (realm <code>81b4b9c6-…</code>, client <code>app</code>).</p>
+<p>À vérifier côté client Keycloak, sous peine de boucles de redirection :</p>
+<ul><li>URI de redirection <code>https://&lt;app&gt;.app.cerema.dev/login</code> et <code>/logout</code> ;</li><li>URI de redirection du Swagger : <code>https://&lt;api&gt;.app.cerema.dev/swagger/oauth2-redirect.html</code> (le bouton <em>Authorize</em> du Swagger utilise le flow <code>authorizationCode</code> + PKCE, cf. <code>SPECTACULAR_SETTINGS</code> dans <a href="../../backend/pyabcd/settings.py">settings.py</a>) ;</li><li>Web origins couvrant l'origine du frontend.</li></ul>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--53-variables-denvironnement">5.3 Variables d'environnement</h3>
+<p>Une variable à la fois, côté secret Kubernetes (défaut), variable GitLab CI, ou les deux :</p>
+<pre><code>mcp__cadriciel__save_env_var(project=&quot;pyabcd&quot;, key=&quot;DISPATCH_ENABLED&quot;,
+                             value=&quot;True&quot;, env=&quot;recette&quot;, target=&quot;both&quot;)</code></pre>
+<p><code>target=&quot;k8s&quot;</code> est appliqué à chaud sur le déploiement ; <code>target=&quot;gitlab&quot;</code> n'est repris qu'au <strong>prochain build</strong>. Pour une valeur consommée par le frontend (préfixe <code>CADRICIEL_CLIENT_*</code>), poser les deux est le plus sûr.</p>
+<h4 id="doc-01-deploiement-cadriciel-cerema-md--quelles-variables-poser">Quelles variables poser</h4>
+<p>La liste complète des variables lues par l'API et par le frontend, avec leurs valeurs par défaut, est en <a href="#doc-09-reference-configuration-md--4-variables-denvironnement-du-backend">09 § 4 et § 5</a>. Sur la plateforme, il reste à savoir ceci :</p>
+<ul><li>les variables <code>CADRICIEL_PG_DB</code>, <code>CADRICIEL_CLIENT_*</code>, <code>CADRICIEL_API_URL</code> et <code>CADRICIEL_APP_URL</code> sont <strong>posées par la plateforme</strong> ; ne les écrasez pas à la main ;</li><li>à vérifier sur chaque environnement déployé (écran <em>Environnements</em>), et à poser si la plateforme ne l'a pas fait : <code>SECRET_KEY</code>, <code>DEBUG=False</code> ; puis, selon les modules employés, <code>ALBERT_ENABLED</code> / <code>ALBERT_API_KEY</code>, <code>THERMAL_LIDAR_ENABLED</code> ;</li><li><strong><code>DEBUG</code> vaut <code>True</code> si la variable est absente</strong>, et <code>SECRET_KEY</code> a une valeur par défaut publique : un environnement où personne ne les a posées démarre sans erreur, en mode développement (<a href="#doc-09-reference-configuration-md--32-valeurs-par-défaut-à-ne-jamais-laisser-en-production">09 § 3.2</a>) ;</li><li>une variable posée <strong>vide</strong> n'est pas une variable absente : <code>SQL_ENGINE_KINDS=</code> bascule tous les calculs sur le moteur Python ;</li><li><code>CADRICIEL_CLIENT_RUNTIME_CONFIG_URL</code> n'est lue qu'au build du frontend.</li></ul>
+<hr>
+<h2 id="doc-01-deploiement-cadriciel-cerema-md--6-vérifications-après-déploiement">6. Vérifications après déploiement</h2>
+<pre><code># 1. Le processus API répond (ne teste ni la base ni Keycloak)
+curl -s https://&lt;api&gt;.app.cerema.dev/api-open/alive
+
+# 2. Constante de backend/pyabcd/cadriciel/api/build_info.py — mise à jour À LA MAIN :
+#    elle ne prouve la version déployée que si on l&#x27;a modifiée avant le build.
+#    La version réelle est celle que rend list_deployments (champ builds.api.version).
+curl -s https://&lt;api&gt;.app.cerema.dev/api-open/last-api-build-time
+
+# 3. Le schéma OpenAPI est généré (donc Django démarre proprement)
+curl -s https://&lt;api&gt;.app.cerema.dev/swagger.json | head -c 300
+
+# 4. Le frontend sert bien sa config runtime (ne doit PAS être {&quot;runtime&quot;:true} seul)
+curl -s https://&lt;app&gt;.app.cerema.dev/assets/config/environment.json
+curl -s https://&lt;app&gt;.app.cerema.dev/assets/config.json</code></pre>
+<p>Puis, dans le navigateur : ouvrir <code>https://&lt;app&gt;.app.cerema.dev</code>, se connecter via Orion, et vérifier dans l'onglet <em>Réseau</em> que les requêtes partent bien vers <code>https://api-….app.cerema.dev/api/v1/...</code> — <strong>pas</strong> vers l'origine du frontend. Connecté en ADMIN, lancez un calcul sur un groupe et suivez-le dans <strong>Admin → Dev → Tâches asynchrones</strong> : c'est le seul test de la chaîne asynchrone (<code>/monitor/queues</code> est un bouchon qui répond toujours <code>ok</code>).</p>
+<p>Côté base, la présence du moteur de calcul SQL (étape 2 bis) se vérifie ainsi :</p>
+<pre><code>psql &quot;&lt;URI postgres de l&#x27;environnement&gt;&quot; -c &quot;\dx pg_trgm&quot; -c &quot;\df pyabcd.excel_*&quot;</code></pre>
+<p>Côté plateforme :</p>
+<pre><code>mcp__cadriciel__list_deployments(project=&quot;pyabcd&quot;, env=&quot;recette&quot;)   # rollout, images, services
+mcp__cadriciel__get_project_status(project=&quot;pyabcd&quot;)                # URLs, services, état
+mcp__cadriciel__get_platform_health()                               # santé plateforme</code></pre>
+<hr>
+<h2 id="doc-01-deploiement-cadriciel-cerema-md--7-pièges-connus-sur-ce-projet">7. Pièges connus sur ce projet</h2>
+<p>Ces points ont déjà coûté du temps ; ils sont documentés dans <a href="../../frontend/README.md">frontend/README.md</a> (§ Bugs connus) et en commentaires de code.</p>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--71-config-runtime-du-frontend-en-deux-chemins">7.1 Config runtime du frontend en deux chemins</h3>
+<p>Deux mécanismes écrivent la configuration du frontend, à des endroits différents :</p>
+<ul><li>au <strong>build plateforme</strong> (contexte = dépôt git, <code>.env</code> gitignorés), <code>processor.ts</code> produit un <code>assets/config.json</code> réduit à <code>{&quot;runtime&quot;: true}</code> ;</li><li>au <strong>démarrage du pod</strong>, l'entrypoint nginx de la plateforme génère la config depuis les variables <code>CADRICIEL_CLIENT_*</code> dans <code>assets/config/environment.json</code>.</li></ul>
+<p><code>src/main.ts</code> fetche désormais <strong>les deux</strong> et fusionne, le fichier plateforme primant. Si l'un des deux chemins retourne du vide, la conséquence visible est une <strong>navigation morte</strong> : sans <code>orionUrl</code>, l'<code>AuthGuard</code> ne peut ni valider le token ni rediriger vers Keycloak, donc il annule la navigation (la home s'affiche, les clics ne font rien).</p>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--72-serverapiurl-sans-suffixe-api">7.2 <code>serverApiUrl</code> sans suffixe <code>/api</code></h3>
+<p>La plateforme écrit <code>serverApiUrl</code> sans <code>/api</code>, alors que les services passent des chemins <code>/v1/...</code>. <code>main.ts</code> normalise en ajoutant le suffixe. Si vous réimplémentez le bootstrap ailleurs, reproduisez cette normalisation, sinon les appels partent sur l'origine de la page.</p>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--73-allowed_hosts-et-lauto-appel-loopback">7.3 <code>ALLOWED_HOSTS</code> et l'auto-appel loopback</h3>
+<p>Le dispatch async s'auto-appelle en HTTP sur <code>127.0.0.1</code> <strong>depuis le pod lui-même</strong>. <code>settings.py</code> réinjecte donc systématiquement <code>127.0.0.1</code> et <code>localhost</code> dans <code>ALLOWED_HOSTS</code>, quelle que soit la valeur fournie. Ne pas « nettoyer » ce comportement : sans lui, chaque requête loopback tombe en <code>DisallowedHost</code> (400).</p>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--74-réglage-gunicorn-non-négociable">7.4 Réglage gunicorn non négociable</h3>
+<p>La ligne <code>CMD</code> du Dockerfile n'est pas cosmétique :</p>
+<pre><code>gunicorn --worker-class gthread --workers 2 --threads 4 --timeout 600</code></pre>
+<p>Le thread de calcul occupe un worker pendant plusieurs minutes (traitement d'un lot de bâtiments). Avec le défaut (1 worker sync, timeout 30 s), le pod ne répond plus à rien pendant un calcul — healthcheck compris — et gunicorn tue son propre worker.</p>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--75-les-tâches-async-ne-survivent-pas-au-redémarrage-du-pod">7.5 Les tâches async ne survivent pas au redémarrage du pod</h3>
+<p><code>local_executor.py</code> plafonne à 4 traitements concurrents (<code>MAX_CONCURRENT</code>) <strong>par processus gunicorn</strong>, soit 8 par pod, et perd les tâches en cours si le pod redémarre ; c'est le garde-fou d'ancienneté de <code>task_store.get_task</code> qui les déclare périmées à la lecture (30 minutes). À garder en tête avant de redéployer en pleine campagne de calcul. Les lignes de ces tâches restent en base ensuite : la commande <code>purge_temporaires</code> les retire (<a href="#doc-10-release-et-donnees-temporaires-md--4-purger-les-données-temporaires">document 10</a>).</p>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--76-des-migrations-irréversibles-jouées-au-démarrage">7.6 Des migrations irréversibles jouées au démarrage</h3>
+<div class="alerte alerte-caution" role="note"><p class="alerte-titre">Danger</p><p>Chaque démarrage du pod API joue <code>migrate</code>. <code>0015</code> et <code>0031</code> sont irréversibles — <code>0031_cartes_geojson_par_lots</code> <strong>supprime toutes les cartes chargées</strong> — et <code>0016</code> à <code>0028</code> remplacent les méthodes de calcul « IDF » par leur version de référence (<a href="#doc-09-reference-configuration-md--23-ce-que-les-migrations-écrivent">09 § 2.3</a>). Prenez un instantané (<code>mcp__cadriciel__create_db_snapshot</code>) avant tout déploiement qui apporte de nouvelles migrations.</p></div>
+<h3 id="doc-01-deploiement-cadriciel-cerema-md--77-écriture-de-secret-kubernetes-parfois-en-échec">7.7 Écriture de secret Kubernetes parfois en échec</h3>
+<p>Un <code>save_env_var</code> en <code>target=&quot;k8s&quot;</code> a déjà échoué côté plateforme (HTTP 500) alors que la variante GitLab passait. Vérifiez la valeur effective après coup (<code>list_deployments</code>, ou l'écran <em>Environnements</em>) plutôt que de supposer le succès.</p>
+<hr>
+<h2 id="doc-01-deploiement-cadriciel-cerema-md--8-dépannage-rapide">8. Dépannage rapide</h2>
+<div class="scroll"><table><thead><tr><th>Symptôme</th><th>Piste</th></tr></thead><tbody><tr><td><code>DB_NOT_PROVISIONED</code> au déploiement</td><td><code>provision_deployment</code> n'a pas été joué sur cet environnement</td></tr><tr><td>Build API en échec sur GDAL</td><td>Le Dockerfile aligne GDAL Python sur <code>gdal-config --version</code> ; un changement d'image de base casse l'alignement</td></tr><tr><td>Front OK, clics sans effet</td><td>Config runtime vide → § 7.1</td></tr><tr><td>Appels API vers <code>app-…</code> au lieu de <code>api-…</code></td><td><code>serverApiUrl</code> / <code>runtimeConfigUrl</code> → § 7.1 et 7.2</td></tr><tr><td><code>DisallowedHost</code> dans les logs API</td><td><code>ALLOWED_HOSTS</code> → § 7.3</td></tr><tr><td>Boucle de login / retour Keycloak KO</td><td>Redirect URIs du client Keycloak, ou changement d'URL sans attendre le redémarrage</td></tr><tr><td>504 sur un traitement long</td><td><code>--timeout</code> gunicorn, ou passer par <code>/v1/async/...</code> plutôt que l'appel synchrone</td></tr><tr><td>Swagger « Authorize » ne revient pas</td><td><code>SECURE_CROSS_ORIGIN_OPENER_POLICY</code> et l'URI <code>…/swagger/oauth2-redirect.html</code> côté Keycloak</td></tr><tr><td>Build frontend en échec sans erreur de code</td><td>Budget du bundle dépassé (<code>frontend/angular.json</code>, section <code>budgets</code>)</td></tr><tr><td>Calculs nettement plus lents qu'en recette, <code>Erreur d&#x27;exécution SQL pour kind_id=</code> dans les logs</td><td>Bibliothèque <code>excel_sql_functions.sql</code> absente ou périmée, ou <code>pg_trgm</code> manquant → étape 2 bis</td></tr><tr><td>Toutes les cartes ont disparu après un déploiement</td><td>Migration <code>0031</code> (§ 7.6) : restaurer l'instantané, ou réimporter les fichiers sources</td></tr><tr><td>Une méthode « IDF » retouchée dans l'interface est revenue à l'état d'origine</td><td>Migrations <code>0016</code>–<code>0028</code>, idempotentes par nom (§ 7.6)</td></tr><tr><td>Personne n'est administrateur sur une base neuve</td><td>Liste <code>ADMINS</code> de <code>0001_initial.py</code> (<a href="#doc-09-reference-configuration-md--24-le-premier-administrateur">09 § 2.4</a>)</td></tr><tr><td>Enrichissement ou Bilan thermique en échec hôte par hôte</td><td>Flux sortants du pod (<a href="#doc-09-reference-configuration-md--7-flux-réseau-sortants">09 § 7</a>)</td></tr></tbody></table></div>
+<p>Logs applicatifs : écran <em>Logs</em> du projet dans le studio, ou <code>mcp__cadriciel__run_command</code> sur le devbox.</p>
+<hr>
+<p><em>Rédigé le 2026-09-09 à partir du code du dépôt (branche <code>recette</code>), de la documentation du studio Cadriciel et de l'état réel de l'environnement <code>recette</code> interrogé via le MCP. Révisé le 2026-11-26 (branche <code>main</code>, environnement <code>recette</code> en version 3.0.15).</em></p>
+<p class="haut"><a href="#sommaire">↑ Sommaire</a></p></section>
+<section class="doc" id="doc-02-infrastructure-serveur-debian-md" data-pour="debian">
+<h1 id="doc-02-infrastructure-serveur-debian-md--infrastructure-requise-et-installation-sur-un-serveur-debian">Infrastructure requise et installation sur un serveur Debian</h1>
+<span class="badge">Scénario B · Serveur Debian</span>
+<div class="alerte alerte-note" role="note"><p class="alerte-titre">À savoir</p><p>Cible : administrateur système devant héberger pyabcd <strong>hors plateforme Cadriciel</strong>, sur un serveur Debian neuf (Debian 12 « bookworm » ou 13 « trixie »), par exemple chez une collectivité ou sur une VM interne.</p>
+<p>Pour le déploiement sur la plateforme CEREMA, voir <a href="#doc-01-deploiement-cadriciel-cerema-md">01-deploiement-cadriciel-cerema.md</a>. Pour les offres cloud, voir <a href="#doc-03-deploiement-cloud-md">03-deploiement-cloud.md</a>. Variables, flux sortants et prérequis de la base : <a href="#doc-09-reference-configuration-md">09-reference-configuration.md</a>. Procédure de release et purge des données temporaires : <a href="#doc-10-release-et-donnees-temporaires-md">10-release-et-donnees-temporaires.md</a>.</p></div>
+<hr>
+<h2 id="doc-02-infrastructure-serveur-debian-md--1-architecture-cible">1. Architecture cible</h2>
+<pre><code>                      Internet
+                          │  443/tcp
+                 ┌────────▼─────────┐
+                 │  nginx (hôte)    │  TLS Let&#x27;s Encrypt
+                 │  reverse proxy   │  sert aussi /static/ de l&#x27;API
+                 └───┬──────────┬───┘
+        app.exemple.fr│          │api.exemple.fr
+           ┌──────────▼──┐   ┌───▼───────────────┐
+           │  frontend   │   │  api (Django)     │──► services publics
+           │  nginx+SPA  │   │  gunicorn gthread │    (IGN, BDNB, Albert…)
+           │  :8080      │   │  :8000   /tmp     │
+           └─────────────┘   └───┬───────────┬───┘
+                                 │           │
+                    ┌────────────▼──┐   ┌────▼──────────────┐
+                    │ PostgreSQL 15 │   │ Keycloak (OIDC)   │
+                    │ + pg_trgm     │   │ auth.exemple.fr   │
+                    │ :5432         │   │ :8081             │
+                    └───────┬───────┘   └────┬──────────────┘
+                            │                │
+                     volume pgdata     base `keycloak`</code></pre>
+<div class="scroll"><table><thead><tr><th>Brique</th><th>Rôle</th><th>Obligatoire ?</th></tr></thead><tbody><tr><td><strong>Reverse proxy TLS</strong> (nginx + certbot)</td><td>Terminaison HTTPS, routage <code>app.</code> / <code>api.</code> / <code>auth.</code>, statiques de l'API</td><td>Oui</td></tr><tr><td><strong>API Django</strong> (gunicorn)</td><td>Backend REST, calculs, tâches asynchrones dans le processus</td><td>Oui</td></tr><tr><td><strong>Frontend</strong> (nginx servant le build Angular)</td><td>SPA + configuration injectée au démarrage</td><td>Oui</td></tr><tr><td><strong>PostgreSQL 15+</strong> avec <code>pg_trgm</code> et la bibliothèque <code>pyabcd.excel_*</code></td><td>Toutes les données métier, moteur de calcul SQL</td><td>Oui</td></tr><tr><td><strong>Keycloak</strong> (image <code>cerema/orion-cadriciel</code> ou Keycloak amont)</td><td>Fournisseur d'identité OIDC</td><td>Oui en mode <code>keycloak</code> ; contournable en mode <code>guest</code></td></tr><tr><td><strong>Accès sortant</strong> vers les services publics</td><td>Enrichissement, Bilan thermique, Albert</td><td>Selon les modules employés (<a href="#doc-09-reference-configuration-md--7-flux-réseau-sortants">09 § 7</a>)</td></tr></tbody></table></div>
+<p><strong>Ce dont l'application n'a PAS besoin</strong> — vérifié dans le code :</p>
+<ul><li>ni Redis, ni RabbitMQ, ni Celery : les tâches longues tournent dans des threads du processus API (<code>api/v1/endpoints/async_dispatch/local_executor.py</code>) ; leur état est en base, dans <code>async_user_tasks</code> ;</li><li>ni stockage objet S3, ni <strong>volume média</strong> : aucun code n'écrit dans <code>MEDIA_ROOT</code>. Les seuls fichiers écrits à l'exécution sont des temporaires de <code>/tmp</code> (<a href="#doc-09-reference-configuration-md--6-disque-et-fichiers-temporaires">09 § 6</a>) ;</li><li>ni <strong>PostGIS</strong> : aucun champ géométrique en base (<a href="#doc-09-reference-configuration-md--22-ce-qui-nest-pas-requis">09 § 2.2</a>) ;</li><li>ni worker séparé à déployer ou à superviser.</li></ul>
+<h3 id="doc-02-infrastructure-serveur-debian-md--11-une-seule-instance-dapi">1.1 Une seule instance d'API</h3>
+<p>L'état des tâches est en base et le verrou « un seul travail lourd à la fois » du Bilan thermique est un verrou consultatif PostgreSQL : ce n'est donc pas le suivi des tâches qui interdit plusieurs répliques. Ce sont deux autres faits :</p>
+<ol><li><strong>Les tâches meurent avec le processus.</strong> Une tâche tourne dans un thread de l'instance qui l'a acceptée : redémarrer ou supprimer l'instance perd le calcul (les tâches du Bilan thermique sont déclarées abandonnées après 30 minutes).</li><li><strong><code>/tmp</code> n'est pas partagé.</strong> Les fragments d'un envoi de document et les rapports d'import y sont écrits : derrière deux répliques sans affinité, le fragment suivant ou la lecture du rapport tombe sur l'autre instance.</li></ol>
+<p>Restez à <strong>une instance API</strong>.</p>
+<p>Le plafond de tâches simultanées vaut 4 <strong>par processus</strong> gunicorn, soit 8 par instance avec <code>--workers 2</code>. Ces tâches rappellent l'API en boucle locale et occupent chacune un thread : 8 tâches longues peuvent saturer les 2 × 4 threads, sonde de vie comprise. Ne réduisez pas <code>--threads</code>.</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--12-dimensionnement-indicatif">1.2 Dimensionnement indicatif</h3>
+<div class="scroll"><table><thead><tr><th>Usage</th><th>vCPU</th><th>RAM</th><th>Disque</th></tr></thead><tbody><tr><td>Recette / démo (1 collectivité)</td><td>2</td><td>4 Go</td><td>40 Go SSD</td></tr><tr><td>Production (quelques collectivités, calculs par lots)</td><td>4</td><td>8 Go</td><td>100 Go SSD</td></tr><tr><td>Production avec Bilan thermique sur des parcs</td><td>8</td><td>16 Go</td><td>200 Go SSD + sauvegardes externalisées</td></tr></tbody></table></div>
+<p>La consommation de l'API monte pendant les imports Excel, les analyses par lot (<code>openpyxl</code>, <code>numpy</code>) et surtout le <strong>Bilan thermique</strong> :</p>
+<div class="scroll"><table><thead><tr><th>Calcul thermique</th><th>Durée</th><th>Mémoire en plus</th></tr></thead><tbody><tr><td>1 630 triangles (mesuré)</td><td>24 s</td><td>+61 Mo</td></tr><tr><td>20 000 triangles (plafond par défaut, extrapolé)</td><td>~5 min</td><td>~+750 Mo</td></tr><tr><td>200 000 triangles (plafond maximal, extrapolé)</td><td>~50 min</td><td>~7,5 Go</td></tr></tbody></table></div>
+<p>Le LiDAR (<code>THERMAL_LIDAR_ENABLED</code>) est coupé par défaut pour la même raison. Un seul travail lourd tourne à la fois sur toute la plateforme. PostgreSQL veut au moins 2 Go pour lui.</p>
+<hr>
+<h2 id="doc-02-infrastructure-serveur-debian-md--2-ce-qui-manque-dans-le-dépôt-et-quil-faut-écrire">2. Ce qui manque dans le dépôt et qu'il faut écrire</h2>
+<p>À la différence du backend, <strong>le frontend n'a pas de Dockerfile</strong> : sur la plateforme, l'image Angular → nginx est générée côté Cadriciel. Il n'en est pas ajouté au dépôt, pour ne pas interférer avec ce build de plateforme. Pour héberger ailleurs, créez deux fichiers, donnés en intégralité au § 4.4 :</p>
+<ul><li><code>frontend/Dockerfile</code> (build Angular, puis nginx) ;</li><li><code>frontend/docker-entrypoint.sh</code> (génère <code>assets/config/environment.json</code> à partir des variables <code>CADRICIEL_CLIENT_*</code> du conteneur — ce que fait l'entrypoint nginx de la plateforme, et ce que <code>src/main.ts</code> attend).</li></ul>
+<p>Le <a href="../../nginx.conf">nginx.conf</a> à la racine du dépôt sert <code>/usr/share/nginx/html</code> avec un repli SPA <code>try_files $uri $uri/ /index.html</code>.</p>
+<p><strong>Les statiques de l'API (assets du Swagger, admin Django) ne sont servis par Django que si <code>DEBUG=True</code></strong> (<a href="../../backend/pyabcd/urls.py">urls.py</a>, dernières lignes). En production, c'est le reverse proxy qui les sert (§ 4.6).</p>
+<hr>
+<h2 id="doc-02-infrastructure-serveur-debian-md--3-préparation-du-serveur-debian">3. Préparation du serveur Debian</h2>
+<h3 id="doc-02-infrastructure-serveur-debian-md--31-système-de-base">3.1 Système de base</h3>
+<pre><code># En root
+apt update &amp;&amp; apt full-upgrade -y
+apt install -y ca-certificates curl gnupg git ufw fail2ban unattended-upgrades \
+               rsync openssl
+
+timedatectl set-timezone Europe/Paris
+hostnamectl set-hostname pyabcd-prod</code></pre>
+<p>Créer un compte de service non privilégié :</p>
+<pre><code>adduser --disabled-password --gecos &quot;&quot; pyabcd</code></pre>
+<h3 id="doc-02-infrastructure-serveur-debian-md--32-pare-feu">3.2 Pare-feu</h3>
+<pre><code>ufw default deny incoming
+ufw default allow outgoing
+ufw allow OpenSSH
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw enable</code></pre>
+<p><strong>N'ouvrez pas 5432 sur Internet.</strong> PostgreSQL reste sur le réseau Docker interne ; pour un accès administrateur, passez par un tunnel SSH : <code>ssh -L 5432:127.0.0.1:5432 pyabcd@serveur</code>.</p>
+<p>Si votre politique filtre aussi le trafic <strong>sortant</strong>, ouvrez les hôtes listés en <a href="#doc-09-reference-configuration-md--7-flux-réseau-sortants">09 § 7</a> : sans eux, l'enrichissement et le Bilan thermique échouent hôte par hôte.</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--33-durcissement-ssh">3.3 Durcissement SSH</h3>
+<p>Dans <code>/etc/ssh/sshd_config</code> : <code>PermitRootLogin no</code>, <code>PasswordAuthentication no</code>, puis <code>systemctl restart ssh</code>. Vérifiez d'abord que votre clé publique fonctionne.</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--34-docker-engine">3.4 Docker Engine</h3>
+<pre><code>install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/debian/gpg \
+  | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+chmod a+r /etc/apt/keyrings/docker.gpg
+
+echo &quot;deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
+https://download.docker.com/linux/debian $(. /etc/os-release &amp;&amp; echo $VERSION_CODENAME) stable&quot; \
+  &gt; /etc/apt/sources.list.d/docker.list
+
+apt update
+apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+usermod -aG docker pyabcd
+systemctl enable --now docker
+docker compose version   # doit répondre v2.x</code></pre>
+<p>Limitez la taille des journaux Docker dans <code>/etc/docker/daemon.json</code>, puis <code>systemctl restart docker</code> :</p>
+<pre><code>{
+  &quot;log-driver&quot;: &quot;json-file&quot;,
+  &quot;log-opts&quot;: { &quot;max-size&quot;: &quot;50m&quot;, &quot;max-file&quot;: &quot;5&quot; }
+}</code></pre>
+<h3 id="doc-02-infrastructure-serveur-debian-md--35-reverse-proxy-et-certificats">3.5 Reverse proxy et certificats</h3>
+<pre><code>apt install -y nginx certbot python3-certbot-nginx
+systemctl enable --now nginx</code></pre>
+<p>Les trois enregistrements DNS <code>A</code>/<code>AAAA</code> (<code>app.</code>, <code>api.</code>, <code>auth.</code>) doivent pointer sur le serveur <strong>avant</strong> de demander les certificats.</p>
+<hr>
+<h2 id="doc-02-infrastructure-serveur-debian-md--4-installation-de-lapplication">4. Installation de l'application</h2>
+<h3 id="doc-02-infrastructure-serveur-debian-md--41-récupérer-le-code">4.1 Récupérer le code</h3>
+<pre><code>sudo -iu pyabcd
+git clone https://gitlab.cerema.fr/dev/perso/sma/pyabcd.git /home/pyabcd/pyabcd
+cd /home/pyabcd/pyabcd
+git checkout main       # ou le tag à déployer</code></pre>
+<h3 id="doc-02-infrastructure-serveur-debian-md--42-désigner-le-premier-administrateur">4.2 Désigner le premier administrateur</h3>
+<div class="alerte alerte-important" role="note"><p class="alerte-titre">Important</p><p><strong>Avant le premier démarrage</strong>, remplacez le contenu de la liste <code>ADMINS</code> de <code>backend/pyabcd/migrations/0001_initial.py</code> par l'adresse de votre administrateur (celle du claim <code>email</code> de son jeton). Telle que livrée, elle ne contient qu'un compte de l'équipe de développement : sans cette étape, <strong>personne</strong> n'est administrateur sur votre installation. L'autre méthode, après coup, est en <a href="#doc-09-reference-configuration-md--24-le-premier-administrateur">09 § 2.4</a>.</p></div>
+<h3 id="doc-02-infrastructure-serveur-debian-md--43-générer-les-secrets">4.3 Générer les secrets</h3>
+<p>Des secrets alphanumériques évitent tout problème d'échappement dans le fichier d'environnement (Compose interprète <code>$</code> dans un <code>--env-file</code>) :</p>
+<pre><code>cd /home/pyabcd/pyabcd
+umask 077
+DJANGO_SECRET=$(openssl rand -base64 64 | tr -dc &#x27;A-Za-z0-9&#x27; | head -c 60)
+PG_PASSWORD=$(openssl rand -base64 48 | tr -dc &#x27;A-Za-z0-9&#x27; | head -c 32)
+KC_PASSWORD=$(openssl rand -base64 48 | tr -dc &#x27;A-Za-z0-9&#x27; | head -c 24)</code></pre>
+<h3 id="doc-02-infrastructure-serveur-debian-md--44-fichier-denvironnement-de-production">4.4 Fichier d'environnement de production</h3>
+<p><code>/home/pyabcd/pyabcd/.env.prod</code> (mode <code>600</code>, <strong>jamais commité</strong>) :</p>
+<pre><code># --- Domaines ---------------------------------------------------------------
+APP_DOMAIN=app.exemple.fr
+API_DOMAIN=api.exemple.fr
+AUTH_DOMAIN=auth.exemple.fr
+
+# --- PostgreSQL -------------------------------------------------------------
+POSTGRES_DB=pyabcd
+POSTGRES_USER=pyabcd
+POSTGRES_PASSWORD=&lt;PG_PASSWORD&gt;
+
+# --- Django -----------------------------------------------------------------
+SECRET_KEY=&lt;DJANGO_SECRET&gt;
+DEBUG=False
+ALLOWED_HOSTS=api.exemple.fr
+CORS_ALLOWED_ORIGINS=https://app.exemple.fr
+API_URI=api.exemple.fr
+DB_HOST=db
+DB_PGPORT=5432
+DB_NAME=pyabcd
+DB_USER=pyabcd
+DB_PASSWORD=&lt;PG_PASSWORD&gt;
+DISPATCH_ENABLED=True
+
+# --- Authentification OIDC --------------------------------------------------
+CADRICIEL_AUTH_STRATEGY=keycloak
+CADRICIEL_CLIENT_ORION_URL=https://auth.exemple.fr/realms/pyabcd
+JWT_ISSUER_URI=https://auth.exemple.fr/realms/pyabcd/.well-known/openid-configuration
+KEYCLOAK_CLIENT_ID=app
+
+# --- Keycloak (administrateur initial) --------------------------------------
+KEYCLOAK_ADMIN_USER=admin
+KEYCLOAK_ADMIN_PASSWORD=&lt;KC_PASSWORD&gt;
+
+# --- Frontend (injectées au démarrage du conteneur) -------------------------
+CADRICIEL_CLIENT_CLIENT_ID=app
+CADRICIEL_CLIENT_REDIRECT_URI=https://app.exemple.fr/login
+CADRICIEL_CLIENT_DECONNEXION_URI=https://app.exemple.fr/logout
+CADRICIEL_CLIENT_SERVER_API_URL=https://api.exemple.fr
+
+# --- Modules facultatifs (cf. 09-reference-configuration.md § 4) ------------
+# ALBERT_ENABLED=True
+# ALBERT_API_KEY=&lt;clé de la plateforme&gt;
+# THERMAL_LIDAR_ENABLED=False</code></pre>
+<pre><code>chmod 600 .env.prod</code></pre>
+<ul><li><code>ALLOWED_HOSTS</code> n'a pas besoin de <code>127.0.0.1</code> : <code>settings.py</code> l'ajoute toujours pour la boucle locale des tâches asynchrones.</li><li><code>CADRICIEL_CLIENT_SERVER_API_URL</code> s'écrit sans <code>/api</code> final : <code>main.ts</code> l'ajoute.</li><li><code>MEDIA_ROOT</code>, <code>MEDIA_URL</code> et <code>ASYNC_LOOPBACK_URL</code> sont inutiles ici (valeurs par défaut correctes).</li><li><strong>Ne laissez aucun <code>backend/.env.local</code></strong> sur le serveur : <code>settings.py</code> le charge en priorité sur l'environnement du conteneur (<a href="#doc-09-reference-configuration-md--31-ordre-de-chargement">09 § 3.1</a>).</li></ul>
+<h3 id="doc-02-infrastructure-serveur-debian-md--45-créer-limage-du-frontend">4.5 Créer l'image du frontend</h3>
+<p><code>frontend/Dockerfile</code>, construit <strong>depuis la racine du dépôt</strong> (<code>docker build -f frontend/Dockerfile .</code>) :</p>
+<pre><code># ---- Étape 1 : build Angular ------------------------------------------------
+# Node &gt;= 22.12 : processor.ts est lancé par `node --experimental-strip-types`.
+FROM node:22-bookworm-slim AS build
+WORKDIR /src
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+# `npm run build` appelle `bunx ng build` : les deux étapes sont lancées sans Bun.
+# 1. processor.ts génère les routes, src/environments/environment.ts et
+#    src/assets/config.json (réduit à {&quot;runtime&quot;: true} faute de fichier .env) ;
+# 2. ng build produit dist/front2/browser.
+RUN npm run generate &amp;&amp; npx ng build
+
+# ---- Étape 2 : service statique --------------------------------------------
+FROM nginx:1.27-alpine
+COPY --from=build /src/dist/front2/browser /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY frontend/docker-entrypoint.sh /docker-entrypoint.d/40-app-config.sh
+RUN chmod +x /docker-entrypoint.d/40-app-config.sh
+EXPOSE 80</code></pre>
+<ul><li>Le <a href="../../.dockerignore">.dockerignore</a> de la racine doit exclure <code>**/node_modules</code>, sinon le <code>node_modules</code> d'un poste de développement écrase celui de <code>npm ci</code>.</li><li><code>dist/front2/browser</code> est la sortie par défaut du projet <code>front2</code> de <a href="../../frontend/angular.json">frontend/angular.json</a> (aucun <code>outputPath</code> n'y est fixé). Vérifiez-la si vous changez de version d'Angular.</li></ul>
+<p><code>frontend/docker-entrypoint.sh</code> — <strong>la pièce qui remplace l'entrypoint de la plateforme</strong>. Il écrit les variables <code>CADRICIEL_CLIENT_*</code> du conteneur, en camelCase, dans le fichier que <code>main.ts</code> lit en second et qui prime :</p>
+<pre><code>#!/bin/sh
+# Génère la configuration runtime du SPA à partir des variables CADRICIEL_CLIENT_*.
+set -e
+
+TARGET_DIR=/usr/share/nginx/html/assets
+mkdir -p &quot;$TARGET_DIR/config&quot;
+
+cat &gt; &quot;$TARGET_DIR/config/environment.json&quot; &lt;&lt;EOF
+{
+  &quot;runtime&quot;: true,
+  &quot;orionUrl&quot;: &quot;${CADRICIEL_CLIENT_ORION_URL}&quot;,
+  &quot;clientId&quot;: &quot;${CADRICIEL_CLIENT_CLIENT_ID}&quot;,
+  &quot;redirectUri&quot;: &quot;${CADRICIEL_CLIENT_REDIRECT_URI}&quot;,
+  &quot;deconnexionUri&quot;: &quot;${CADRICIEL_CLIENT_DECONNEXION_URI}&quot;,
+  &quot;serverApiUrl&quot;: &quot;${CADRICIEL_CLIENT_SERVER_API_URL}&quot;
+}
+EOF
+
+# main.ts lit d&#x27;abord assets/config.json : on garantit son existence.
+[ -f &quot;$TARGET_DIR/config.json&quot; ] || echo &#x27;{&quot;runtime&quot;: true}&#x27; &gt; &quot;$TARGET_DIR/config.json&quot;
+
+echo &quot;[entrypoint] config runtime générée pour ${CADRICIEL_CLIENT_SERVER_API_URL}&quot;</code></pre>
+<ul><li>Les clés doivent être en <strong>camelCase</strong> : <code>auth.service.ts</code> lit <code>orionUrl</code>, <code>clientId</code>, <code>redirectUri</code>, <code>deconnexionUri</code>, et <code>main.ts</code> lit <code>serverApiUrl</code>. Une clé mal nommée produit le symptôme « navigation morte » décrit au § 7.1 du document 01.</li><li>Ce script ne fait pas tout ce que fait <code>processor.ts</code> : il ne type pas les valeurs et ne gère pas les clés imbriquées. Il suffit aux cinq clés ci-dessus.</li><li><code>CADRICIEL_CLIENT_RUNTIME_CONFIG_URL</code> est inutile au démarrage : <code>main.ts</code> ne la lit qu'au build.</li></ul>
+<h3 id="doc-02-infrastructure-serveur-debian-md--46-composition-de-production">4.6 Composition de production</h3>
+<p><code>/home/pyabcd/pyabcd/docker-compose.prod.yml</code> :</p>
+<pre><code>services:
+  db:
+    image: postgres:15-alpine          # PostGIS inutile ; postgis/postgis convient aussi
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}&quot;]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [back]
+
+  keycloak:
+    image: cerema/orion-cadriciel      # ou quay.io/keycloak/keycloak:&lt;version figée&gt;
+    restart: unless-stopped
+    command: start
+    environment:
+      # Keycloak &gt;= 26 : KC_BOOTSTRAP_ADMIN_* ; versions antérieures : KEYCLOAK_ADMIN*
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_HTTP_ENABLED: &quot;true&quot;
+      KC_HOSTNAME: https://${AUTH_DOMAIN}
+      KC_PROXY_HEADERS: xforwarded
+    depends_on:
+      db: {condition: service_healthy}
+    ports:
+      - &quot;127.0.0.1:8081:8080&quot;
+    networks: [back]
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    env_file: .env.prod
+    volumes:
+      # Les statiques sont copiés ici par `collectstatic` à chaque release (§ 4.7)
+      - /var/lib/pyabcd/static:/app/static
+    depends_on:
+      db: {condition: service_healthy}
+    ports:
+      - &quot;127.0.0.1:8000:8000&quot;
+    networks: [back]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    env_file: .env.prod
+    ports:
+      - &quot;127.0.0.1:8080:80&quot;
+    networks: [back]
+
+volumes:
+  pgdata:
+
+networks:
+  back:</code></pre>
+<ul><li>Les ports sont publiés <strong>sur la boucle locale uniquement</strong> : seul nginx de l'hôte est exposé.</li><li><strong>Pas de volume sur <code>/tmp</code></strong> : ce qui y est écrit est temporaire, et le vider à chaque recréation du conteneur est le comportement voulu (<a href="#doc-10-release-et-donnees-temporaires-md--4-purger-les-données-temporaires">10 § 4</a>).</li><li><a href="../../docker/init-db/01-create-keycloak-db.sql">docker/init-db/01-create-keycloak-db.sql</a> crée la base <code>keycloak</code> au premier démarrage de PostgreSQL, sur volume vide seulement.</li><li>Keycloak : <code>start</code> construit sa configuration au démarrage (<code>start --optimized</code> suppose une image préconstruite). Aucun realm n'est importé : il se crée au § 4.9. Vérifiez les noms des variables d'administrateur sur la version de l'image retenue.</li></ul>
+<p>Premier démarrage, <strong>base seule d'abord</strong> :</p>
+<pre><code>cd /home/pyabcd/pyabcd
+sudo mkdir -p /var/lib/pyabcd/static
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d db</code></pre>
+<h3 id="doc-02-infrastructure-serveur-debian-md--47-préparer-la-base-puis-démarrer-lapi">4.7 Préparer la base, puis démarrer l'API</h3>
+<p>Deux éléments que <code>migrate</code> <strong>n'installe pas</strong> (<a href="#doc-09-reference-configuration-md--21-ce-qui-est-requis">09 § 2.1</a>) :</p>
+<pre><code>C=&quot;docker compose --env-file .env.prod -f docker-compose.prod.yml&quot;
+
+# 1. Extension pg_trgm
+$C exec -T db psql -U pyabcd -d pyabcd -v ON_ERROR_STOP=1 \
+   -c &quot;CREATE EXTENSION IF NOT EXISTS pg_trgm;&quot;
+
+# 2. Bibliothèque PL/pgSQL du moteur de calcul SQL
+$C exec -T db psql -U pyabcd -d pyabcd -v ON_ERROR_STOP=1 \
+   &lt; backend/pyabcd/api/v1/Excel/sql_compiler/excel_sql_functions.sql</code></pre>
+<p>Si le fichier crée ses fonctions dans le schéma <code>pyabcd</code> et que ce schéma n'existe pas encore, démarrez d'abord l'API (étape suivante, qui joue <code>migrate</code>), puis rejouez le 2.</p>
+<pre><code>$C build
+$C up -d
+$C exec api python manage.py collectstatic --noinput --clear
+$C ps</code></pre>
+<p>L'entrypoint du backend (<a href="../../backend/entrypoint.sh">backend/entrypoint.sh</a>) applique <code>migrate</code> à chaque démarrage. <strong><code>migrate</code> écrit des données, et certaines migrations sont irréversibles</strong> (rôles, administrateurs, catalogues, méthodes de calcul, et <code>0031</code> qui supprime toutes les cartes) : le détail est en <a href="#doc-09-reference-configuration-md--23-ce-que-les-migrations-écrivent">09 § 2.3</a>. Sur une base neuve, cela ne détruit rien ; sur une base existante, c'est la raison de l'instantané qui précède chaque release.</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--48-reverse-proxy-nginx">4.8 Reverse proxy nginx</h3>
+<p><code>/etc/nginx/sites-available/pyabcd</code> :</p>
+<pre><code># ---- Frontend ---------------------------------------------------------------
+server {
+    server_name app.exemple.fr;
+    listen 80;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+# ---- API --------------------------------------------------------------------
+server {
+    server_name api.exemple.fr;
+    listen 80;
+
+    # Imports Excel volumineux (le chart Helm est réglé à 25m)
+    client_max_body_size 25m;
+
+    # Les calculs par lot durent plusieurs minutes : sans ça, 504 avant la fin
+    proxy_read_timeout    600s;
+    proxy_send_timeout    600s;
+    proxy_connect_timeout 60s;
+
+    # DEBUG=False : Django ne sert plus /static/ (cf. urls.py)
+    location /static/ { alias /var/lib/pyabcd/static/; expires 7d; }
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+# ---- Keycloak ---------------------------------------------------------------
+server {
+    server_name auth.exemple.fr;
+    listen 80;
+
+    location / {
+        proxy_pass http://127.0.0.1:8081;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}</code></pre>
+<ul><li><code>X-Forwarded-Proto</code> est <strong>indispensable</strong> : <code>settings.py</code> déclare <code>SECURE_PROXY_SSL_HEADER</code> et <code>USE_X_FORWARDED_HOST</code>. Sans lui, Django croit servir en <code>http://</code> (URLs absolues, redirections, cookies <code>Secure</code>).</li><li>nginx transmet par défaut l'en-tête <code>X-Albert-Key</code> (clé Albert personnelle d'un utilisateur). <strong>Ne l'ajoutez pas à un <code>log_format</code></strong> : c'est un secret.</li><li>Pas de <code>location /media/</code> : rien n'y est jamais écrit.</li></ul>
+<p>Activer et sécuriser :</p>
+<pre><code>ln -s /etc/nginx/sites-available/pyabcd /etc/nginx/sites-enabled/
+rm -f /etc/nginx/sites-enabled/default
+nginx -t &amp;&amp; systemctl reload nginx
+
+certbot --nginx -d app.exemple.fr -d api.exemple.fr -d auth.exemple.fr \
+        --agree-tos -m contact@exemple.fr --redirect
+systemctl status certbot.timer     # renouvellement automatique</code></pre>
+<h3 id="doc-02-infrastructure-serveur-debian-md--49-configurer-le-realm-keycloak">4.9 Configurer le realm Keycloak</h3>
+<p>Sur <code>https://auth.exemple.fr</code>, se connecter avec le compte d'administration puis :</p>
+<ol class="etapes"><li>Créer le realm <strong><code>pyabcd</code></strong> (il doit correspondre au segment <code>/realms/&lt;realm&gt;</code> de <code>CADRICIEL_CLIENT_ORION_URL</code>).</li><li>Créer un client <strong><code>app</code></strong>, type <em>public</em>, flow <em>Standard</em> (authorization code) + PKCE.</li><li><p><strong>Valid redirect URIs</strong> :</p>
+<ul><li><code>https://app.exemple.fr/login</code></li><li><code>https://app.exemple.fr/logout</code></li><li><code>https://api.exemple.fr/swagger/oauth2-redirect.html</code> <em>(bouton « Authorize » du Swagger)</em></li></ul></li><li><strong>Valid post logout redirect URIs</strong> : <code>https://app.exemple.fr/logout</code></li><li><strong>Web origins</strong> : <code>https://app.exemple.fr</code> et <code>https://api.exemple.fr</code></li><li>Créer au moins un utilisateur, <strong>avec une adresse électronique</strong>.</li></ol>
+<p>Le backend décode le JWT avec <code>CustomJWTAuthentication</code> et lit <code>email</code>, <code>sub</code> (→ <code>orion_id</code>) et <code>realm_access.roles</code>. <strong>L'<code>email</code> doit être présent dans le jeton</strong> : vérifiez que le mapper <code>email</code> est actif sur le client.</p>
+<div class="alerte alerte-important" role="note"><p class="alerte-titre">Important</p><p><strong>Les rôles de realm Keycloak n'autorisent rien.</strong> L'application lit ses rôles (<code>GUEST</code>, <code>CONTRIBUTEUR</code>, <code>GESTIONNAIRE</code>, <code>ANALYSTE</code>, <code>ADMIN</code>) dans sa propre table <code>profil</code>, alimentée par la migration initiale (§ 4.2) puis par la page <strong>Admin → Gestion des rôles</strong>. Créer les mêmes rôles dans le realm est inutile. Un utilisateur n'apparaît dans <strong>Gestion des rôles</strong> qu'après sa première connexion.</p></div>
+<div class="alerte alerte-caution" role="note"><p class="alerte-titre">Danger</p><p><strong>Mode dégradé sans Keycloak</strong> : <code>CADRICIEL_AUTH_STRATEGY=guest</code> rend l'authentification <em>facultative</em>. Utile pour une maquette, <strong>pas</strong> pour une mise en production : sans identité, le cloisonnement par groupe ne s'applique plus.</p></div>
+<hr>
+<h2 id="doc-02-infrastructure-serveur-debian-md--5-vérifier-que-tout-est-correctement-relié">5. Vérifier que tout est correctement relié</h2>
+<p>À jouer dans l'ordre : chaque étape suppose la précédente verte. On note <code>C=&quot;docker compose --env-file .env.prod -f docker-compose.prod.yml&quot;</code>.</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--51-conteneurs-et-démarrage">5.1 Conteneurs et démarrage</h3>
+<pre><code>$C ps                              # tous Up, db healthy
+$C logs --tail=80 api</code></pre>
+<p>Les journaux de démarrage ne doivent contenir <strong>ni</strong> <code>JWT_ISSUER_URI non défini</code>, <strong>ni</strong> <code>Erreur lors de la récupération des clés publiques Keycloak</code>. Le message de succès (<code>N clés publiques chargées</code>) est émis en <code>INFO</code> et <strong>n'apparaît pas</strong> avec la configuration de journalisation livrée : son absence ne prouve rien, c'est le test du § 5.3 qui fait foi.</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--52-liaison-api-base-de-données">5.2 Liaison API → base de données</h3>
+<pre><code>$C exec api python manage.py showmigrations pyabcd | tail -5    # toutes [X]
+$C exec api python manage.py check --deploy                     # aucun avertissement DEBUG/SECRET_KEY/ALLOWED_HOSTS
+$C exec -T db psql -U pyabcd -d pyabcd -c &quot;\dx pg_trgm&quot;         # extension présente
+$C exec -T db psql -U pyabcd -d pyabcd -c &quot;\df pyabcd.excel_*&quot;  # bibliothèque présente</code></pre>
+<p>Si <code>\df pyabcd.excel_*</code> ne rend rien, les calculs fonctionneront… sur l'ancien moteur Python, sans le dire : rejouez le § 4.7.</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--53-liaison-api-keycloak">5.3 Liaison API → Keycloak</h3>
+<pre><code># Discovery joignable depuis le conteneur API (pas seulement depuis votre poste)
+$C exec api python -c &quot;import os,requests;print(requests.get(os.environ[&#x27;JWT_ISSUER_URI&#x27;],timeout=5).status_code)&quot;
+# attendu : 200</code></pre>
+<p>Un <code>404</code> signale généralement la différence de chemin entre Keycloak récent (<code>/realms/…</code>) et ancien (<code>/auth/realms/…</code>) : <code>settings.py</code> bascule de l'un à l'autre, mais autant poser la bonne valeur.</p>
+<p>Obtenir un jeton et appeler un endpoint protégé (le flow <em>password</em> doit être activé temporairement sur le client — <em>Direct access grants</em> — puis désactivé) :</p>
+<pre><code>TOKEN=$(curl -s -X POST \
+  &quot;https://auth.exemple.fr/realms/pyabcd/protocol/openid-connect/token&quot; \
+  -d &quot;client_id=app&quot; -d &quot;grant_type=password&quot; \
+  -d &quot;username=&lt;user&gt;&quot; -d &quot;password=&lt;pwd&gt;&quot; | python3 -c &quot;import sys,json;print(json.load(sys.stdin)[&#x27;access_token&#x27;])&quot;)
+
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; https://api.exemple.fr/api/user</code></pre>
+<p>Un <code>401</code> avec un jeton valide = clés publiques non chargées ou <code>kid</code> inconnu (redémarrez l'API une fois Keycloak joignable : les clés sont lues au démarrage de chaque worker) ; un <code>200</code> = la chaîne JWT est complète, base comprise.</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--54-liaison-api-services-publics">5.4 Liaison API → services publics</h3>
+<pre><code>$C exec -w /app api python pyabcd/thermal_balance/check_outbound.py</code></pre>
+<p>Chaque service doit répondre ; un hôte en échec est à ouvrir dans le filtrage sortant (<a href="#doc-09-reference-configuration-md--7-flux-réseau-sortants">09 § 7</a>).</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--55-exposition-http-et-tls">5.5 Exposition HTTP et TLS</h3>
+<pre><code>curl -sI https://api.exemple.fr/api-open/alive          # 200 (le processus répond, rien de plus)
+curl -s  https://api.exemple.fr/swagger.json | head -c 200
+curl -sI https://api.exemple.fr/static/drf_spectacular_sidecar/swagger-ui-dist/swagger-ui.css   # 200
+curl -sI https://app.exemple.fr/                        # 200, content-type text/html
+curl -sI https://auth.exemple.fr/realms/pyabcd/.well-known/openid-configuration  # 200</code></pre>
+<h3 id="doc-02-infrastructure-serveur-debian-md--56-liaison-frontend-api-le-point-le-plus-souvent-cassé">5.6 Liaison frontend → API (le point le plus souvent cassé)</h3>
+<pre><code>curl -s https://app.exemple.fr/assets/config/environment.json</code></pre>
+<p>La réponse doit contenir des valeurs <strong>non vides</strong> pour <code>orionUrl</code>, <code>clientId</code>, <code>redirectUri</code> et <code>serverApiUrl</code>. Un <code>{&quot;runtime&quot;: true}</code> seul, ou un 404, reproduit le bug de « navigation morte » documenté dans <a href="../../frontend/README.md">frontend/README.md</a> : la home s'affiche, les clics ne font rien, et une URL profonde retombe à la racine.</p>
+<p>Puis, dans le navigateur, sur <code>https://app.exemple.fr</code> :</p>
+<ol><li>la redirection vers Keycloak part bien ;</li><li>après connexion, le retour se fait sur <code>/login</code> sans boucle ;</li><li>dans l'onglet <em>Réseau</em>, les appels partent vers <code>https://api.exemple.fr/api/v1/...</code> — <strong>pas</strong> vers <code>https://app.exemple.fr/api/...</code> (symptôme d'un <code>serverApiUrl</code> vide) ;</li><li>aucune erreur CORS en console.</li></ol>
+<h3 id="doc-02-infrastructure-serveur-debian-md--57-chaîne-des-tâches-asynchrones">5.7 Chaîne des tâches asynchrones</h3>
+<p><code>/monitor/queues</code> est un bouchon qui répond toujours <code>ok</code> : il ne teste rien. Le vrai test est fonctionnel. Connecté en ADMIN, lancez un calcul sur un groupe, puis ouvrez <strong>Admin → Dev → Tâches asynchrones</strong> : la tâche doit passer de <code>PENDING</code> à <code>STARTED</code> puis <code>SUCCESS</code>. En parallèle :</p>
+<pre><code>$C logs api | grep -iE &quot;disallowedhost|async&quot;</code></pre>
+<p>Un <code>DisallowedHost</code> signifie que <code>ASYNC_LOOPBACK_URL</code> vise un hôte absent de <code>ALLOWED_HOSTS</code> : laissez la valeur par défaut sauf raison précise.</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--58-checklist-de-liaison">5.8 Checklist de liaison</h3>
+<div class="scroll"><table><thead><tr><th>Lien</th><th>Test</th><th>Signe de succès</th></tr></thead><tbody><tr><td>API → PostgreSQL</td><td><code>showmigrations</code></td><td>toutes <code>[X]</code></td></tr><tr><td>Base → moteur SQL</td><td><code>\df pyabcd.excel_*</code>, <code>\dx pg_trgm</code></td><td>fonctions et extension présentes</td></tr><tr><td>API → Keycloak</td><td><code>/api/user</code> avec jeton</td><td><code>200</code></td></tr><tr><td>API → services publics</td><td><code>check_outbound.py</code></td><td>aucun échec</td></tr><tr><td>API → elle-même (boucle locale)</td><td>une tâche asynchrone</td><td><code>SUCCESS</code>, pas de <code>DisallowedHost</code></td></tr><tr><td>nginx → API</td><td><code>/api-open/alive</code></td><td><code>200</code></td></tr><tr><td>nginx → statiques</td><td>asset du Swagger</td><td><code>200</code>, pas <code>404</code></td></tr><tr><td>nginx → frontend</td><td><code>GET /</code></td><td><code>200 text/html</code></td></tr><tr><td>Frontend → config runtime</td><td><code>assets/config/environment.json</code></td><td>clés non vides</td></tr><tr><td>Frontend → API</td><td>onglet réseau du navigateur</td><td>appels vers <code>api.</code></td></tr><tr><td>Frontend → Keycloak</td><td>connexion complète</td><td>retour sans boucle</td></tr><tr><td>Swagger → Keycloak</td><td>bouton <em>Authorize</em></td><td>jeton obtenu</td></tr><tr><td>Droits</td><td><strong>Admin → Gestion des rôles</strong> visible pour le premier administrateur</td><td>page accessible</td></tr><tr><td>TLS</td><td><code>certbot certificates</code></td><td>3 domaines, expiration &gt; 30 j</td></tr></tbody></table></div>
+<hr>
+<h2 id="doc-02-infrastructure-serveur-debian-md--6-exploitation">6. Exploitation</h2>
+<h3 id="doc-02-infrastructure-serveur-debian-md--61-démarrage-automatique">6.1 Démarrage automatique</h3>
+<p>Docker redémarre les conteneurs (<code>restart: unless-stopped</code>), mais la pile elle-même gagne à être pilotée par systemd — <code>/etc/systemd/system/pyabcd.service</code> :</p>
+<pre><code>[Unit]
+Description=pyabcd (docker compose)
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/home/pyabcd/pyabcd
+ExecStart=/usr/bin/docker compose --env-file .env.prod -f docker-compose.prod.yml up -d
+ExecStop=/usr/bin/docker compose --env-file .env.prod -f docker-compose.prod.yml down
+User=pyabcd
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+<pre><code>systemctl daemon-reload &amp;&amp; systemctl enable --now pyabcd</code></pre>
+<h3 id="doc-02-infrastructure-serveur-debian-md--62-sauvegardes">6.2 Sauvegardes</h3>
+<p>La donnée critique tient dans <strong>PostgreSQL</strong> : base applicative et base <code>keycloak</code> (realm, clients, comptes). Il n'y a pas de fichiers applicatifs à sauvegarder.</p>
+<p><code>/usr/local/bin/pyabcd-backup.sh</code> :</p>
+<pre><code>#!/bin/bash
+set -euo pipefail
+APP_DIR=/home/pyabcd/pyabcd
+BACKUP_DIR=/var/backups/pyabcd
+STAMP=$(date +%F-%H%M)
+# cron ne connaît pas les variables de .env.prod : on lit la seule utile.
+PGUSER=$(grep -E &#x27;^POSTGRES_USER=&#x27; &quot;$APP_DIR/.env.prod&quot; | cut -d= -f2-)
+COMPOSE=&quot;docker compose --env-file $APP_DIR/.env.prod -f $APP_DIR/docker-compose.prod.yml&quot;
+mkdir -p &quot;$BACKUP_DIR&quot;
+
+# Base applicative + base keycloak
+$COMPOSE exec -T db pg_dumpall -U &quot;$PGUSER&quot; | gzip &gt; &quot;$BACKUP_DIR/pg-$STAMP.sql.gz&quot;
+
+# Rétention 30 jours
+find &quot;$BACKUP_DIR&quot; -type f -name &#x27;pg-*.sql.gz&#x27; -mtime +30 -delete</code></pre>
+<pre><code>chmod 700 /usr/local/bin/pyabcd-backup.sh
+# crontab -e  (root)
+# 15 2 * * * /usr/local/bin/pyabcd-backup.sh &gt;&gt; /var/log/pyabcd-backup.log 2&gt;&amp;1</code></pre>
+<p><strong>Externalisez</strong> ces archives (rsync vers un autre site, S3, bandes) : une sauvegarde sur le même disque que la production ne protège de rien. Et <strong>testez la restauration</strong> au moins une fois, sur un serveur de test avec un volume <code>pgdata</code> vide :</p>
+<pre><code>gunzip -c pg-2026-11-26-0215.sql.gz | $C exec -T db psql -U pyabcd -d postgres</code></pre>
+<h3 id="doc-02-infrastructure-serveur-debian-md--63-mise-à-jour-applicative">6.3 Mise à jour applicative</h3>
+<p>La procédure complète — instantané, lecture des nouvelles migrations, bibliothèque SQL, statiques, purge, contrôles — est au <a href="#doc-10-release-et-donnees-temporaires-md">document 10</a>. En résumé :</p>
+<pre><code>cd /home/pyabcd/pyabcd
+/usr/local/bin/pyabcd-backup.sh                 # instantané d&#x27;abord
+git fetch --all &amp;&amp; git checkout &lt;tag&gt;
+$C build
+$C up -d                                        # migrate joué par l&#x27;entrypoint
+$C exec api python manage.py collectstatic --noinput --clear
+$C logs --tail=100 api</code></pre>
+<p><strong>Ne redéployez pas pendant un calcul</strong> : les tâches in-process ne survivent pas au redémarrage du conteneur.</p>
+<h3 id="doc-02-infrastructure-serveur-debian-md--64-supervision-minimale">6.4 Supervision minimale</h3>
+<ul><li>Sonde HTTP externe sur <code>https://api.exemple.fr/api-open/alive</code> et <code>https://app.exemple.fr/</code>. <code>alive</code> ne teste ni la base ni Keycloak : ajoutez une sonde authentifiée sur <code>/api/user</code> si votre outil le permet.</li><li>Alerte disque (<code>df</code>) : la base, les journaux Docker et le <code>/tmp</code> du conteneur API (cache d'orthophotos sans éviction) sont les postes qui grossissent.</li><li><code>docker compose ps</code> dans un contrôle périodique (état <code>unhealthy</code> de <code>db</code>).</li><li>RAM pendant les campagnes de calcul et les calculs thermiques (§ 1.2).</li><li>Journaux de l'API : un <code>Erreur d&#x27;exécution SQL pour kind_id=</code> signale un repli sur le moteur Python (bibliothèque SQL absente ou périmée).</li></ul>
+<hr>
+<h2 id="doc-02-infrastructure-serveur-debian-md--7-points-de-vigilance-récapitulés">7. Points de vigilance récapitulés</h2>
+<div class="scroll"><table><thead><tr><th>Sujet</th><th>Ce qu'il faut retenir</th></tr></thead><tbody><tr><td>Premier administrateur</td><td>Liste <code>ADMINS</code> de <code>0001_initial.py</code> à remplacer <strong>avant</strong> le premier démarrage (§ 4.2)</td></tr><tr><td>Base</td><td><code>pg_trgm</code> et <code>excel_sql_functions.sql</code> à installer à la main, et la bibliothèque à recharger quand elle change (§ 4.7). PostGIS inutile</td></tr><tr><td>Migrations</td><td>Jouées à chaque démarrage, certaines irréversibles : instantané avant chaque release</td></tr><tr><td>Frontend</td><td>Aucun Dockerfile dans le dépôt — à écrire (§ 4.5), avec l'entrypoint de configuration</td></tr><tr><td>Statiques</td><td>Non servis par Django en <code>DEBUG=False</code> ; <code>collectstatic --clear</code> à chaque release</td></tr><tr><td>Médias</td><td>Aucun : pas de volume à prévoir ni à sauvegarder</td></tr><tr><td>gunicorn</td><td>Conserver <code>--worker-class gthread --workers 2 --threads 4 --timeout 600</code></td></tr><tr><td>Réplication API</td><td>Une seule instance (§ 1.1)</td></tr><tr><td>Timeouts proxy</td><td>600 s côté nginx, sinon 504 sur les calculs longs</td></tr><tr><td>Taille d'envoi</td><td><code>client_max_body_size 25m</code> minimum</td></tr><tr><td><code>X-Forwarded-Proto</code></td><td>Obligatoire</td></tr><tr><td><code>X-Albert-Key</code></td><td>Transmis, jamais journalisé</td></tr><tr><td>Flux sortants</td><td>Liste en <a href="#doc-09-reference-configuration-md--7-flux-réseau-sortants">09 § 7</a></td></tr><tr><td>Secrets</td><td><code>SECRET_KEY</code> unique, <code>.env.prod</code> en <code>600</code>, jamais commité, aucun <code>backend/.env.local</code></td></tr><tr><td><code>DEBUG</code></td><td><code>False</code>, toujours : la valeur par défaut est <code>True</code></td></tr><tr><td>Sauvegardes</td><td><code>pg_dumpall</code> quotidien, externalisé et testé</td></tr></tbody></table></div>
+<hr>
+<p><em>Révisé le 2026-11-26 par lecture du code de la branche <code>main</code> : <code>backend/Dockerfile</code>, <code>backend/entrypoint.sh</code>, <code>backend/pyabcd/settings.py</code>, <code>backend/pyabcd/urls.py</code>, <code>backend/pyabcd/migrations/</code>, <code>docker/</code>, <code>nginx.conf</code>, <code>frontend/</code>. Première rédaction le 2026-09-09. Les extraits de configuration sont des modèles à adapter à votre nommage de domaines ; ils n'ont pas été exécutés sur un serveur cible.</em></p>
+<p class="haut"><a href="#sommaire">↑ Sommaire</a></p></section>
+<section class="doc" id="doc-03-deploiement-cloud-md" data-pour="cloud">
+<h1 id="doc-03-deploiement-cloud-md--déploiement-sur-les-solutions-cloud-usuelles">Déploiement sur les solutions cloud usuelles</h1>
+<span class="badge">Scénario C · Cloud public</span>
+<div class="alerte alerte-note" role="note"><p class="alerte-titre">À savoir</p><p>Cible : architecte ou DevOps devant héberger pyabcd sur une offre cloud (Kubernetes managé, conteneurs managés, PaaS), pour une collectivité ou un opérateur public.</p>
+<p>Ce document reprend l'architecture décrite dans <a href="#doc-02-infrastructure-serveur-debian-md">02-infrastructure-serveur-debian.md</a> et la décline sur les modèles d'hébergement courants. Les contraintes applicatives (§ 1) sont <strong>communes à toutes les options</strong> : lisez-les avant de choisir. Pour la plateforme CEREMA, voir <a href="#doc-01-deploiement-cadriciel-cerema-md">01-deploiement-cadriciel-cerema.md</a>. Variables, flux sortants et prérequis de la base : <a href="#doc-09-reference-configuration-md">09-reference-configuration.md</a>. Procédure de release : <a href="#doc-10-release-et-donnees-temporaires-md">10-release-et-donnees-temporaires.md</a>.</p></div>
+<hr>
+<h2 id="doc-03-deploiement-cloud-md--1-contraintes-applicatives-à-connaître-avant-de-choisir">1. Contraintes applicatives à connaître avant de choisir</h2>
+<p>Elles découlent du code, pas de préférences d'architecture. Elles disqualifient certaines offres et en imposent le réglage sur d'autres.</p>
+<h3 id="doc-03-deploiement-cloud-md--11-lapi-est-stateful-pour-les-tâches-longues">1.1 L'API est <em>stateful</em> pour les tâches longues</h3>
+<p><code>api/v1/endpoints/async_dispatch/local_executor.py</code> exécute les traitements longs dans un <strong>thread du process API lui-même</strong> — pas de Celery, pas de broker, pas de worker. Le endpoint <code>/v1/async/dispatch</code> rend la main immédiatement ; l'état des tâches est en base (table <code>async_user_tasks</code>), et le verrou « un seul calcul thermique à la fois » est un verrou PostgreSQL : le <em>suivi</em> d'une tâche ne dépend donc pas de l'instance.</p>
+<p>Ce qui en dépend :</p>
+<div class="scroll"><table><thead><tr><th>Conséquence</th><th>Impact sur le choix cloud</th></tr></thead><tbody><tr><td>Une tâche <strong>s'exécute</strong> dans l'instance qui l'a acceptée et ne survit pas à son redémarrage</td><td><strong>Scale-to-zero, autoscaling agressif et remplacement d'instance en cours de journée sont à proscrire</strong> en production</td></tr><tr><td>Les fragments d'un envoi de document et les rapports d'import vivent dans le <code>/tmp</code> <strong>local</strong> de l'instance</td><td>Le <strong>scale-out horizontal casse</strong> ces envois : le fragment suivant peut tomber sur une autre instance</td></tr><tr><td>L'API s'auto-appelle en HTTP sur <code>127.0.0.1</code></td><td>L'offre doit autoriser le <strong>trafic loopback sur l'instance</strong></td></tr></tbody></table></div>
+<p>En pratique : <strong>une seule instance API</strong>, ou une file de messages à introduire au préalable si vous voulez vraiment répliquer.</p>
+<h3 id="doc-03-deploiement-cloud-md--12-traitements-longs-timeouts-élevés">1.2 Traitements longs = timeouts élevés</h3>
+<p><code>gunicorn --timeout 600</code> dans <a href="../../backend/Dockerfile">backend/Dockerfile</a> : les calculs par lot durent plusieurs minutes. Toute couche devant l'API (load balancer, ingress, plateforme serverless) doit tolérer <strong>au moins 600 s</strong> de requête ouverte.</p>
+<p>C'est le critère qui écarte le plus d'offres : beaucoup de plateformes serverless plafonnent à 60–300 s.</p>
+<h3 id="doc-03-deploiement-cloud-md--13-images-et-pile-technique">1.3 Images et pile technique</h3>
+<div class="scroll"><table><thead><tr><th>Composant</th><th>Contrainte</th></tr></thead><tbody><tr><td>Image API</td><td><code>python:3.12-slim</code> + <strong>GDAL système</strong> aligné sur le binding Python (<code>pip install GDAL==$(gdal-config --version)</code>). Image lourde, build de plusieurs minutes.</td></tr><tr><td>Image frontend</td><td><strong>N'existe pas dans le dépôt</strong> — à écrire (voir § 4.5 du document 02)</td></tr><tr><td>Base</td><td>PostgreSQL 15+, extension <strong><code>pg_trgm</code></strong> et droit de créer des fonctions <strong>PL/pgSQL</strong> (bibliothèque <code>excel_sql_functions.sql</code>, chargée à la main). <strong>PostGIS n'est pas requis</strong> (<a href="#doc-09-reference-configuration-md--2-prérequis-de-la-base-de-données">09 § 2</a>)</td></tr><tr><td>Identité</td><td>Fournisseur <strong>OIDC</strong> exposant <code>.well-known/openid-configuration</code>, JWT RS256 signé avec <code>x5c</code> dans le JWKS, claims <code>email</code>, <code>sub</code> et <code>realm_access.roles</code></td></tr><tr><td>Stockage</td><td><strong>Aucun stockage durable</strong> : rien n'est écrit dans <code>MEDIA_ROOT</code>. Il faut seulement un <code>/tmp</code> inscriptible de quelques Go (fragments d'envoi, rapports d'import, cache d'orthophotos)</td></tr><tr><td>Statiques</td><td>Non servis par Django en <code>DEBUG=False</code> : à confier au proxy ou au CDN</td></tr><tr><td>Réseau sortant</td><td>Une quinzaine de services publics (IGN, BDNB, RNB, ADEME, Open-Meteo, Albert…) : liste en <a href="#doc-09-reference-configuration-md--7-flux-réseau-sortants">09 § 7</a></td></tr></tbody></table></div>
+<h3 id="doc-03-deploiement-cloud-md--14-le-claim-realm_accessroles-nest-pas-standard">1.4 Le claim <code>realm_access.roles</code> n'est pas standard</h3>
+<p><code>CustomJWTAuthentication</code> lit <code>realm_access.roles</code> — une <strong>spécificité Keycloak</strong>. Un fournisseur d'identité managé non-Keycloak (Cognito, Entra ID, Auth0…) place les rôles ailleurs. Deux options :</p>
+<ol><li>déployer <strong>Keycloak vous-même</strong> dans le cloud choisi (le plus direct : aucun code à toucher) ;</li><li>utiliser un IdP managé et <strong>configurer un mapper de claims</strong> produisant <code>realm_access.roles</code>, ou adapter <code>backend/pyabcd/cadriciel/auth/custom_jwt_auth.py</code>.</li></ol>
+<p>L'option 1 est recommandée pour une première mise en ligne.</p>
+<h3 id="doc-03-deploiement-cloud-md--15-souveraineté-et-données">1.5 Souveraineté et données</h3>
+<p>L'application traite des données de patrimoine bâti de collectivités : consommations, adresses, diagnostics. Pour un porteur public français, cela oriente vers un hébergement <strong>dans l'UE</strong> (RGPD), et souvent vers une offre qualifiée <strong>SecNumCloud</strong> ou une offre d'un opérateur français (OVHcloud, Scaleway, Clever Cloud, Outscale, Cloud π Native). À arbitrer avec le DPO avant de choisir un hyperscaler non européen.</p>
+<hr>
+<h2 id="doc-03-deploiement-cloud-md--2-trois-modèles-dhébergement">2. Trois modèles d'hébergement</h2>
+<pre><code>Modèle A — Kubernetes managé            Modèle B — Conteneurs managés         Modèle C — PaaS
+┌──────────────────────────┐            ┌──────────────────────────┐          ┌────────────────────────┐
+│ Ingress + cert-manager   │            │ Load balancer / CDN      │          │ Routeur PaaS (TLS auto)│
+│  ├─ Deployment api (1)   │            │  ├─ Service conteneur api│          │  ├─ App api (conteneur)│
+│  ├─ Deployment frontend  │            │  ├─ Bucket + CDN (SPA)   │          │  ├─ Static hosting SPA │
+│  └─ Deployment keycloak  │            │  └─ Service keycloak     │          │  └─ Add-on Keycloak    │
+│ PG managé (+ pg_trgm)    │            │ PG managé (+ pg_trgm)    │          │ Add-on PostgreSQL      │
+└──────────────────────────┘            └──────────────────────────┘          └────────────────────────┘
+   Le chart kubernetes/ existe déjà        Découplage front/back maximal        Zéro infra à opérer
+   Effort ★★★  Contrôle ★★★                Effort ★★   Contrôle ★★              Effort ★    Contrôle ★</code></pre>
+<h3 id="doc-03-deploiement-cloud-md--matrice-de-choix">Matrice de choix</h3>
+<div class="scroll"><table><thead><tr><th>Critère</th><th>A — Kubernetes managé</th><th>B — Conteneurs managés</th><th>C — PaaS</th></tr></thead><tbody><tr><td>Effort de mise en place</td><td>Élevé</td><td>Moyen</td><td>Faible</td></tr><tr><td>Compétence requise</td><td>K8s, Helm</td><td>Conteneurs, IaC</td><td>Git push</td></tr><tr><td>Réutilise le <a href="../../kubernetes">chart Helm existant</a></td><td><strong>Oui</strong></td><td>Non</td><td>Non</td></tr><tr><td>Requête à 600 s</td><td>Oui</td><td>À vérifier offre par offre</td><td>Généralement oui</td></tr><tr><td>Une seule instance API imposable</td><td>Oui</td><td>Oui (désactiver l'autoscaling)</td><td>Oui</td></tr><tr><td><code>pg_trgm</code> et fonctions PL/pgSQL sur la base</td><td>Oui</td><td>À vérifier sur la base managée</td><td>À vérifier sur l'add-on</td></tr><tr><td>Coût à faible charge</td><td>Élevé (control plane + nœuds)</td><td>Moyen</td><td>Faible</td></tr><tr><td>Pertinent si</td><td>Déjà un cluster, plusieurs applis</td><td>Une appli, exigence d'élasticité</td><td>Petite équipe, time-to-market</td></tr></tbody></table></div>
+<p><strong>Recommandation pour ce projet</strong> : si vous avez déjà un cluster Kubernetes, prenez le <strong>modèle A</strong> — le chart du dépôt donne un point de départ, à compléter (§ 3.2). Sinon, le <strong>modèle C</strong> (PaaS français avec add-on PostgreSQL) offre le meilleur rapport effort/résultat pour une collectivité, à condition de vérifier le timeout de 600 s et la disponibilité de <code>pg_trgm</code>.</p>
+<hr>
+<h2 id="doc-03-deploiement-cloud-md--3-modèle-a-kubernetes-managé">3. Modèle A — Kubernetes managé</h2>
+<p>Offres : OVHcloud Managed Kubernetes, Scaleway Kapsule, GKE, EKS, AKS, Cloud π Native.</p>
+<h3 id="doc-03-deploiement-cloud-md--31-point-de-départ-le-chart-existant">3.1 Point de départ : le chart existant</h3>
+<p><a href="../../kubernetes">kubernetes/</a> contient un chart Helm hérité du déploiement GitLab CI historique. <strong>Ce n'est qu'un gabarit</strong> : <code>Chart.yaml</code> porte encore le nom par défaut <code>mon-application</code> (version 0.0.1), le Deployment API exige un secret <code>cadriciel-secrets</code> (clé <code>JWT_ISSUER_URI</code>) que le chart ne crée pas, et il n'y a ni frontend ni Keycloak :</p>
+<div class="scroll"><table><thead><tr><th>Fichier</th><th>Contenu</th></tr></thead><tbody><tr><td><a href="../../kubernetes/Chart.yaml">Chart.yaml</a></td><td>Métadonnées du chart</td></tr><tr><td><a href="../../kubernetes/config/values.yaml">config/values.yaml</a></td><td>Valeurs paramétrées par variables <code>${CI_*}</code>, substituées par <code>envsubst</code></td></tr><tr><td><a href="../../kubernetes/templates/api.yaml">templates/api.yaml</a></td><td>Secret Django, Deployment API (init-container d'attente PostgreSQL), Service, Ingress + TLS</td></tr><tr><td><a href="../../kubernetes/templates/postgres.yaml">templates/postgres.yaml</a></td><td>Secret, Deployment PostgreSQL, PVC</td></tr><tr><td><a href="../../kubernetes/templates/pgadmin.yaml">templates/pgadmin.yaml</a></td><td>pgAdmin (à retirer en production)</td></tr></tbody></table></div>
+<p>Le pipeline supprimé faisait exactement ceci — reproduisez-le hors GitLab :</p>
+<pre><code>envsubst &lt; ./kubernetes/config/values.yaml &gt; ./kubernetes/values.yaml
+helm upgrade --install pyabcd-prod ./kubernetes \
+     --values ./kubernetes/values.yaml \
+     --namespace pyabcd-prod --create-namespace \
+     --wait --timeout 5m</code></pre>
+<h3 id="doc-03-deploiement-cloud-md--32-adaptations-à-faire-avant-la-première-mise-en-production">3.2 Adaptations à faire avant la première mise en production</h3>
+<p>Le chart est un point de départ, pas un livrable de production. À reprendre :</p>
+<ol><li><strong>Sortir PostgreSQL du cluster.</strong> <code>templates/postgres.yaml</code> contient un init-container <code>fs-owner-change</code> qui exécute <code>rm -Rvf /var/lib/postgresql/data/*</code> — <strong>il efface les données à chaque démarrage du pod</strong>. C'est acceptable pour un environnement jetable, destructeur en production. Remplacez-le par une <strong>base managée</strong> (OVH Cloud Databases, Scaleway Database, Cloud SQL, RDS, Azure Database) offrant <code>pg_trgm</code>, sauvegardes automatiques et PITR.</li><li><strong>Ajouter le Deployment frontend</strong> — absent du chart (la plateforme le gère de son côté). Service + Ingress sur <code>app.&lt;domaine&gt;</code>, avec les variables <code>CADRICIEL_CLIENT_*</code> en <code>env</code>.</li><li><strong>Créer le secret <code>cadriciel-secrets</code></strong> attendu par <code>templates/api.yaml</code> (clé <code>JWT_ISSUER_URI</code>), ou retirer cette référence. Aucun PVC n'est nécessaire pour l'API (rien n'est écrit dans <code>MEDIA_ROOT</code>) ; posez plutôt une limite <code>ephemeral-storage</code> de quelques Go pour le <code>/tmp</code> du pod.</li><li><strong>Retirer pgAdmin</strong> de la production, ou le placer derrière une authentification forte.</li><li><strong>Sortir les secrets du chart.</strong> <code>values.yaml</code> porte aujourd'hui <code>secretKey</code>, mot de passe DB et identifiants pgAdmin en clair. Passez à <em>External Secrets Operator</em>, <em>Sealed Secrets</em> ou le gestionnaire de secrets du fournisseur.</li><li><strong>Régler les timeouts d'ingress</strong> (§ 1.2) — l'annotation de taille de corps est déjà là, pas celles de timeout :</li></ol>
+<pre><code>metadata:
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: &quot;25m&quot;          # déjà présent
+    nginx.ingress.kubernetes.io/proxy-read-timeout: &quot;600&quot;       # à ajouter
+    nginx.ingress.kubernetes.io/proxy-send-timeout: &quot;600&quot;       # à ajouter</code></pre>
+<ol><li><strong>Ne pas ajouter de HorizontalPodAutoscaler sur l'API</strong> (§ 1.1). <code>replicas: 1</code> avec <code>strategy: Recreate</code> évite deux instances simultanées pendant un rollout.</li><li><strong>Ajouter un Deployment Keycloak</strong> (ou pointer vers un Keycloak existant), avec sa propre base.</li><li><strong>Préparer la base</strong> : <code>pg_trgm</code> et <code>excel_sql_functions.sql</code> (<a href="#doc-09-reference-configuration-md--21-ce-qui-est-requis">09 § 2.1</a>), et le premier administrateur (<a href="#doc-09-reference-configuration-md--24-le-premier-administrateur">09 § 2.4</a>).</li><li><strong>Ajouter les variables</strong> que le chart ignore : Albert, Bilan thermique, <code>DEBUG=False</code> (<a href="#doc-09-reference-configuration-md--4-variables-denvironnement-du-backend">09 § 4</a>).</li></ol>
+<h3 id="doc-03-deploiement-cloud-md--33-sondes">3.3 Sondes</h3>
+<p>Le chart utilise déjà <code>/api-open/alive</code> en readiness et liveness. Ne durcissez pas le <code>livenessProbe</code> : pendant un calcul lourd, l'API peut répondre lentement, et un probe trop strict tuerait le pod — donc le calcul en cours.</p>
+<h3 id="doc-03-deploiement-cloud-md--34-registre-et-build">3.4 Registre et build</h3>
+<p>Sans le Kaniko de la plateforme, il faut une chaîne de build :</p>
+<ul><li><strong>GitLab CI CEREMA</strong> avec Kaniko ou Buildah (le <code>.gitlab-ci.yml</code> supprimé — commit <code>4735e48</code> — peut servir de modèle : <code>git show 4735e48^:.gitlab-ci.yml</code> ; il appelait probablement <code>npm run build:ci</code>, dont le script <code>.cadriciel/bin/build.js</code> vise aujourd'hui des fichiers et une configuration Angular <code>ci</code> qui n'existent plus : à remplacer par les étapes du Dockerfile frontend du document 02 § 4.5) ;</li><li>ou GitHub Actions / Forgejo Actions vers le registre du fournisseur ;</li><li>ou un build local <code>docker buildx</code> poussé manuellement, pour un rythme de release lent.</li></ul>
+<p>Conservez la <strong>numérotation en tags neutres</strong> (<code>2.0.7</code>) plutôt que <code>latest</code> : une image identifiée est redéployable et permet un retour arrière immédiat.</p>
+<hr>
+<h2 id="doc-03-deploiement-cloud-md--4-modèle-b-conteneurs-managés">4. Modèle B — Conteneurs managés</h2>
+<p>Offres : Scaleway Serverless Containers, OVH Managed Private Registry + instances, Google Cloud Run, AWS ECS Fargate / App Runner, Azure Container Apps.</p>
+<p>Découpage naturel :</p>
+<div class="scroll"><table><thead><tr><th>Composant</th><th>Cible</th></tr></thead><tbody><tr><td>API</td><td>Service conteneur, <strong>min 1 instance / max 1 instance</strong>, timeout requête ≥ 600 s</td></tr><tr><td>Frontend</td><td>Bucket objet + CDN (le SPA est du statique), <strong>ou</strong> conteneur nginx</td></tr><tr><td>PostgreSQL</td><td>Base managée offrant <code>pg_trgm</code> et les fonctions PL/pgSQL</td></tr><tr><td>Keycloak</td><td>Second service conteneur, ou IdP managé + mapper de claims (§ 1.4)</td></tr><tr><td>Fichiers</td><td>Aucun volume : un <code>/tmp</code> inscriptible suffit</td></tr></tbody></table></div>
+<h3 id="doc-03-deploiement-cloud-md--41-le-point-bloquant-les-timeouts">4.1 Le point bloquant : les timeouts</h3>
+<div class="scroll"><table><thead><tr><th>Plateforme</th><th>Timeout requête max</th><th>Verdict pour l'API</th></tr></thead><tbody><tr><td>Google Cloud Run</td><td>3600 s (configurable)</td><td>Convient</td></tr><tr><td>Azure Container Apps</td><td>Configurable, long</td><td>Convient</td></tr><tr><td>AWS ECS Fargate (derrière ALB)</td><td>Timeout ALB configurable (jusqu'à 4000 s)</td><td>Convient</td></tr><tr><td>AWS App Runner</td><td>120 s</td><td><strong>Ne convient pas</strong> pour les calculs synchrones</td></tr><tr><td>Scaleway Serverless Containers</td><td>Quelques minutes</td><td>À vérifier au moment du choix</td></tr></tbody></table></div>
+<p>Si la plateforme retenue plafonne bas, il reste un chemin : <strong>passer systématiquement par <code>/v1/async/...</code></strong> (le dispatch rend la main immédiatement, le client poll le statut) et n'exposer aucun endpoint de calcul synchrone. Cela suppose que le front n'appelle que les variantes async — à vérifier route par route avant de s'y engager.</p>
+<h3 id="doc-03-deploiement-cloud-md--42-les-deux-autres-pièges">4.2 Les deux autres pièges</h3>
+<p><strong>Scale-to-zero.</strong> Séduisant côté coût, incompatible avec le § 1.1 : l'instance qui s'endort emporte les tâches en cours. Fixez <code>min-instances = 1</code>.</p>
+<p><strong>Système de fichiers éphémère.</strong> Sur la plupart de ces offres, le FS du conteneur est volatile. Ce n'est <strong>pas</strong> un obstacle pour pyabcd : l'application n'écrit aucun fichier durable, seulement des temporaires dans <code>/tmp</code>, qu'un redémarrage peut effacer sans perte. Deux vérifications seulement : <code>/tmp</code> doit être inscriptible, et assez grand (quelques Go : le cache d'orthophotos n'a pas d'éviction). Sur les offres qui montent <code>/tmp</code> en mémoire, cette taille compte dans la RAM de l'instance.</p>
+<h3 id="doc-03-deploiement-cloud-md--43-frontend-sur-bucket-cdn">4.3 Frontend sur bucket + CDN</h3>
+<p>Le SPA est du statique : <code>dist/front2/browser</code> déposé sur un bucket avec distribution CDN. Deux réglages obligatoires :</p>
+<ul><li><strong>fallback SPA</strong> : toute 404 doit renvoyer <code>index.html</code> (équivalent du <code>try_files $uri $uri/ /index.html</code> de <a href="../../nginx.conf">nginx.conf</a>), sinon les URLs profondes cassent au rechargement ;</li><li><strong>config runtime</strong> : plus d'entrypoint pour générer <code>assets/config/environment.json</code>. Il faut le <strong>produire au moment du déploiement</strong> (étape de CI qui écrit le JSON avant l'upload) et veiller à ce qu'il ne soit <strong>pas mis en cache longuement</strong> par le CDN — sinon un changement d'URL d'API met des heures à se propager. <code>Cache-Control: no-cache</code> sur ce fichier, cache long sur les bundles hashés.</li></ul>
+<hr>
+<h2 id="doc-03-deploiement-cloud-md--5-modèle-c-paas">5. Modèle C — PaaS</h2>
+<p>Offres pertinentes pour un porteur public français : <strong>Clever Cloud</strong> (SecNumCloud), <strong>Scalingo</strong> (hébergement français, certifié HDS), Platform.sh, Heroku, Render.</p>
+<p>Découpage :</p>
+<div class="scroll"><table><thead><tr><th>Composant</th><th>Cible PaaS</th></tr></thead><tbody><tr><td>API</td><td>Application conteneur (Dockerfile du dépôt) ou buildpack Python</td></tr><tr><td>Frontend</td><td>Application statique, ou seconde app conteneur nginx</td></tr><tr><td>PostgreSQL</td><td>Add-on PostgreSQL — <strong>vérifier <code>pg_trgm</code> et le droit de créer des fonctions</strong></td></tr><tr><td>Keycloak</td><td>Troisième app conteneur avec sa propre base, ou add-on IdP</td></tr><tr><td>Fichiers</td><td>Aucun stockage persistant requis</td></tr></tbody></table></div>
+<h3 id="doc-03-deploiement-cloud-md--51-ce-quil-faut-vérifier-auprès-de-loffre">5.1 Ce qu'il faut vérifier auprès de l'offre</h3>
+<p>Quatre questions à poser avant de s'engager :</p>
+<ol><li><strong><code>pg_trgm</code> est-il activable, et peut-on créer des fonctions PL/pgSQL</strong> sur l'add-on PostgreSQL ? Le moteur de calcul SQL en dépend (PostGIS, lui, n'est pas requis).</li><li><strong>Quel est le timeout maximal d'une requête HTTP ?</strong> Il faut ≥ 600 s (§ 1.2).</li><li><strong>Le trafic sortant est-il libre</strong>, ou filtré ? Liste des hôtes en <a href="#doc-09-reference-configuration-md--7-flux-réseau-sortants">09 § 7</a>.</li><li><strong>Peut-on figer le nombre d'instances à 1 ?</strong> (§ 1.1)</li></ol>
+<h3 id="doc-03-deploiement-cloud-md--52-déploiement-type">5.2 Déploiement type</h3>
+<p>Le Dockerfile backend est directement utilisable ; il expose <code>8000</code> et lance gunicorn avec les bons réglages. Points d'attention :</p>
+<ul><li>certaines plateformes imposent le port via <code>$PORT</code> : adaptez le <code>CMD</code> (<code>--bind 0.0.0.0:$PORT</code>) ou déclarez le port dans la configuration de l'app ;</li><li>l'entrypoint joue <code>migrate</code> <strong>à chaque démarrage</strong> ; sur une plateforme qui démarre plusieurs instances en parallèle lors d'un déploiement, cela peut produire des migrations concurrentes. Avec une seule instance (§ 1.1), le problème ne se pose pas ;</li><li>l'image est lourde (GDAL) : prévoyez des builds longs et un cache de couches.</li></ul>
+<hr>
+<h2 id="doc-03-deploiement-cloud-md--6-choix-communs-à-toutes-les-options">6. Choix communs à toutes les options</h2>
+<h3 id="doc-03-deploiement-cloud-md--61-base-de-données">6.1 Base de données</h3>
+<p>Toujours une <strong>base managée</strong> plutôt qu'un conteneur PostgreSQL que vous exploitez : sauvegardes automatiques, PITR, bascule, mises à jour mineures. Exigences :</p>
+<ul><li>PostgreSQL <strong>15 ou plus</strong>, extension <strong><code>pg_trgm</code></strong> disponible et droit de créer des fonctions PL/pgSQL (bibliothèque <code>excel_sql_functions.sql</code>, à recharger quand elle change) ; PostGIS inutile ;</li><li>chiffrement au repos et TLS en transit ;</li><li>sauvegardes quotidiennes avec rétention ≥ 30 jours, <strong>restauration testée</strong> ;</li><li>accès restreint au réseau privé de l'application, pas d'exposition publique.</li></ul>
+<p>La connexion se configure soit par <code>CADRICIEL_PG_DB</code> (URI complète, parsée par <code>settings.py</code>), soit par les variables <code>DB_HOST</code> / <code>DB_NAME</code> / <code>DB_USER</code> / <code>DB_PASSWORD</code> / <code>DB_PGPORT</code> — ces dernières l'emportent. Si le fournisseur impose un schéma dédié, <code>CADRICIEL_PG_DB_SCHEMA</code> positionne le <code>search_path</code>.</p>
+<h3 id="doc-03-deploiement-cloud-md--62-identité">6.2 Identité</h3>
+<p>Le plus simple reste <strong>Keycloak auto-hébergé</strong> dans l'infrastructure choisie (§ 1.4), avec sa propre base. Configuration du realm et du client : voir § 4.7 du <a href="#doc-02-infrastructure-serveur-debian-md--49-configurer-le-realm-keycloak">document 02</a> — les URIs de redirection, les Web origins et la présence du claim <code>email</code> sont identiques quelle que soit l'infrastructure. Les droits applicatifs, eux, ne viennent pas de l'IdP mais de la table <code>profil</code> de l'application : désignez le premier administrateur avant le premier démarrage (<a href="#doc-09-reference-configuration-md--24-le-premier-administrateur">09 § 2.4</a>).</p>
+<h3 id="doc-03-deploiement-cloud-md--63-secrets">6.3 Secrets</h3>
+<p>Ne mettez jamais <code>SECRET_KEY</code>, le mot de passe PostgreSQL ou les identifiants Keycloak dans un fichier versionné. Selon la cible : <em>External Secrets Operator</em> / <em>Sealed Secrets</em> (K8s), Secret Manager / Secrets Manager / Key Vault (hyperscalers), variables chiffrées de la plateforme (PaaS). <code>SECRET_KEY</code> doit être <strong>unique par environnement</strong> et rotable.</p>
+<h3 id="doc-03-deploiement-cloud-md--64-cicd">6.4 CI/CD</h3>
+<p>Chaîne minimale, indépendante de la cible :</p>
+<pre><code>push git → build image API (+ frontend) → push registre avec tag versionné
+        → déploiement sur recette → tests de fumée (§ 6.6)
+        → validation manuelle → déploiement production (même tag)</code></pre>
+<p>Le <code>.gitlab-ci.yml</code> supprimé (<code>git show 4735e48^:.gitlab-ci.yml</code>) fournit une base Kaniko + Helm réutilisable. Déployez <strong>le tag déjà validé en recette</strong>, jamais une reconstruction : c'est ce qui rend le retour arrière fiable.</p>
+<h3 id="doc-03-deploiement-cloud-md--65-observabilité">6.5 Observabilité</h3>
+<ul><li><strong>Logs</strong> : sortie standard des conteneurs vers le collecteur du fournisseur. <code>settings.py</code> ne configure que le logger <code>django</code>, à <code>WARNING</code> : les messages <code>INFO</code> des modules <code>pyabcd.*</code> (chargement des clés Keycloak, CORS) ne sortent pas, et passer <code>django</code> à <code>INFO</code> n'y change rien. Les <code>WARNING</code> et <code>ERROR</code> de l'application, eux, sont visibles — dont <code>Erreur d&#x27;exécution SQL pour kind_id=</code>, signe d'un repli sur le moteur Python.</li><li><strong>Métriques</strong> : CPU/RAM du service API (pics pendant les calculs et le Bilan thermique), connexions PostgreSQL, latence de l'ingress, taille de la base (les données temporaires y grossissent sans <code>purge_temporaires</code>, cf. document 10).</li><li><strong>Sondes externes</strong> : <code>/api-open/alive</code> (le processus répond — ni la base ni Keycloak ne sont testées) et la home du frontend.</li><li><strong>Ce qui ne trace rien</strong> : <code>/monitor/queues</code> est un bouchon qui répond toujours <code>ok</code>, et <code>/api-open/last-api-build-time</code> rend une constante mise à jour à la main. La version déployée se lit sur le registre ou l'orchestrateur ; l'état des tâches, dans <strong>Admin → Dev → Tâches asynchrones</strong>.</li></ul>
+<h3 id="doc-03-deploiement-cloud-md--66-tests-de-fumée-post-déploiement">6.6 Tests de fumée post-déploiement</h3>
+<p>Identiques quelle que soit l'infrastructure — la version détaillée est au <a href="#doc-02-infrastructure-serveur-debian-md--5-vérifier-que-tout-est-correctement-relié">§ 5 du document 02</a> :</p>
+<pre><code>curl -sI https://&lt;api&gt;/api-open/alive                        # 200
+curl -s  https://&lt;api&gt;/api-open/last-api-build-time          # constante manuelle (build_info.py)
+curl -s  https://&lt;api&gt;/swagger.json | head -c 200            # Django démarre
+curl -s  https://&lt;app&gt;/assets/config/environment.json        # clés NON vides
+curl -sI https://&lt;auth&gt;/realms/&lt;realm&gt;/.well-known/openid-configuration  # 200</code></pre>
+<p>Puis dans le navigateur : login complet, et vérification que les appels partent vers le domaine de l'API et non vers celui du frontend.</p>
+<h3 id="doc-03-deploiement-cloud-md--67-ordre-de-grandeur-des-coûts-mensuels">6.7 Ordre de grandeur des coûts mensuels</h3>
+<p>Indicatif, pour un usage « une collectivité, production », hors remises :</p>
+<div class="scroll"><table><thead><tr><th>Modèle</th><th>Composants</th><th>Ordre de grandeur</th></tr></thead><tbody><tr><td>A — Kubernetes managé</td><td>control plane + 2 nœuds + PG managé + LB</td><td>150–350 €/mois</td></tr><tr><td>B — Conteneurs managés</td><td>1 instance API always-on + PG managé + CDN</td><td>80–200 €/mois</td></tr><tr><td>C — PaaS</td><td>2 apps + add-on PG + stockage</td><td>60–150 €/mois</td></tr></tbody></table></div>
+<p>Le modèle A n'est économiquement pertinent que si le cluster héberge déjà d'autres applications. Dans tous les cas, la contrainte « API always-on, une instance » (§ 1.1) supprime l'essentiel des économies promises par le serverless.</p>
+<hr>
+<h2 id="doc-03-deploiement-cloud-md--7-récapitulatif-des-décisions-à-prendre">7. Récapitulatif des décisions à prendre</h2>
+<div class="scroll"><table><thead><tr><th>Décision</th><th>Options</th><th>Recommandation</th></tr></thead><tbody><tr><td>Modèle d'hébergement</td><td>K8s / conteneurs / PaaS</td><td>K8s si cluster existant, sinon PaaS français</td></tr><tr><td>Localisation</td><td>UE / SecNumCloud / hors UE</td><td>UE au minimum ; SecNumCloud si données sensibles</td></tr><tr><td>PostgreSQL</td><td>Managé / auto-hébergé</td><td><strong>Managé</strong>, avec <code>pg_trgm</code> et fonctions PL/pgSQL</td></tr><tr><td>Identité</td><td>Keycloak auto-hébergé / IdP managé</td><td>Keycloak (aucun code à modifier)</td></tr><tr><td>Fichiers</td><td>—</td><td>Aucun stockage persistant ; <code>/tmp</code> de quelques Go</td></tr><tr><td>Réplication API</td><td>1 instance / file de messages</td><td><strong>1 instance</strong> tant que le dispatch est in-process</td></tr><tr><td>Frontend</td><td>Conteneur nginx / bucket + CDN</td><td>Conteneur si vous voulez l'entrypoint de config runtime</td></tr><tr><td>Build</td><td>GitLab CI / Actions / manuel</td><td>GitLab CI CEREMA (le modèle supprimé est réutilisable)</td></tr></tbody></table></div>
+<hr>
+<p><em>Rédigé le 2026-09-09, révisé le 2026-11-26. Les contraintes applicatives (§ 1) sont issues du code du dépôt (branche <code>main</code>) : <code>local_executor.py</code>, <code>task_store.py</code>, <code>documents/chunked_upload.py</code>, <code>backend/Dockerfile</code>, <code>settings.py</code>, <code>urls.py</code>, <code>kubernetes/</code>. Les caractéristiques des offres cloud citées (timeouts, disponibilité de <code>pg_trgm</code>, stockage persistant, tarifs) évoluent : vérifiez-les auprès du fournisseur au moment du choix — elles sont données ici comme grille de questions, pas comme état des lieux garanti.</em></p>
+<p class="haut"><a href="#sommaire">↑ Sommaire</a></p></section>
+<section class="doc" id="doc-10-release-et-donnees-temporaires-md">
+<h1 id="doc-10-release-et-donnees-temporaires-md--release-et-données-temporaires">Release et données temporaires</h1>
+<span class="badge">Tous les scénarios · à chaque release</span>
+<div class="alerte alerte-note" role="note"><p class="alerte-titre">À savoir</p><p>Cible : la personne qui met une nouvelle version en ligne, quelle que soit la cible (<a href="#doc-01-deploiement-cadriciel-cerema-md">Cadriciel</a>, <a href="#doc-02-infrastructure-serveur-debian-md">Debian</a>, <a href="#doc-03-deploiement-cloud-md">cloud</a>).</p>
+<p>Ce document répond à deux questions : <strong>que faire autour d'une mise en production</strong>, et <strong>comment faire disparaître ce qui est temporaire</strong> — dans le dépôt, dans l'image et sur le serveur — pour qu'il ne s'accumule pas d'une release à l'autre.</p></div>
+<hr>
+<h2 id="doc-10-release-et-donnees-temporaires-md--1-trois-endroits-où-le-temporaire-saccumule">1. Trois endroits où le temporaire s'accumule</h2>
+<div class="scroll"><table><thead><tr><th>Où</th><th>Quoi</th><th>Ce qui l'empêche de durer</th></tr></thead><tbody><tr><td><strong>Le dépôt</strong></td><td>Notes de reprise, scripts ponctuels, sauvegardes <code>.bak</code>, sorties générées, rapports de chantier</td><td>Règles du <code>.gitignore</code>, dossier <code>scratch/</code> (§ 5)</td></tr><tr><td><strong>L'image</strong></td><td>Ce que <code>COPY . .</code> emporte : secrets locaux, caches, dumps, sorties de mesure</td><td><code>backend/.dockerignore</code> et <code>.dockerignore</code> (§ 5)</td></tr><tr><td><strong>Le serveur</strong></td><td>Tâches terminées, fichiers en transit, brouillons d'import abandonnés, historique des calculs thermiques, cache d'orthophotos</td><td>La commande <code>purge_temporaires</code>, à chaque release (§ 4)</td></tr></tbody></table></div>
+<p>Un redémarrage du conteneur vide <code>/tmp</code>, mais <strong>pas la base</strong> : tout ce qui y est écrit « pour un moment » reste jusqu'à ce qu'on le retire.</p>
+<hr>
+<h2 id="doc-10-release-et-donnees-temporaires-md--2-avant-la-release">2. Avant la release</h2>
+<p>À faire dans cet ordre, sur la branche ou le tag à déployer. <code>&lt;avant&gt;</code> désigne la version en production, <code>&lt;après&gt;</code> celle qu'on déploie.</p>
+<ol class="etapes"><li><p><strong>Lire les nouvelles migrations.</strong> Le démarrage de l'API joue <code>migrate</code>, sans confirmation.</p>
+<pre><code>git diff --stat &lt;avant&gt; &lt;après&gt; -- backend/pyabcd/migrations/</code></pre>
+<p>Ouvrez chaque nouveau fichier : une migration qui supprime ou remplace des données le dit dans sa docstring (« Irréversible », « Supprime… »). Les précédents : <code>0015</code> (protections solaires), <code>0016</code>–<code>0028</code> (méthodes « IDF » remplacées par leur version de référence), <code>0031</code> (<strong>toutes les cartes supprimées</strong>). Détail en <a href="#doc-09-reference-configuration-md--23-ce-que-les-migrations-écrivent">09 § 2.3</a>. Si une migration détruit des données, <strong>prévenez les utilisateurs</strong> concernés (pour <code>0031</code> : garder les fichiers GeoJSON sources, à réimporter).</p></li><li><p><strong>Prendre un instantané de la base.</strong></p>
+<ul><li>Cadriciel : <code>mcp__cadriciel__create_db_snapshot</code> sur l'environnement visé.</li><li>Debian : <code>/usr/local/bin/pyabcd-backup.sh</code> (<a href="#doc-02-infrastructure-serveur-debian-md--62-sauvegardes">02 § 6.2</a>).</li><li>Cloud : instantané de la base managée.</li></ul></li><li><p><strong>Repérer si la bibliothèque SQL change.</strong></p>
+<pre><code>git diff --stat &lt;avant&gt; &lt;après&gt; -- backend/pyabcd/api/v1/Excel/sql_compiler/excel_sql_functions.sql</code></pre>
+<p>Si oui, il faudra la recharger après le déploiement (§ 3, étape 2).</p></li><li><strong>Mettre à jour la date de build</strong>, si vous voulez que <code>/api-open/last-api-build-time</code> dise quelque chose : c'est une constante de <code>backend/pyabcd/cadriciel/api/build_info.py</code>, que rien ne met à jour seul.</li><li><strong>Vérifier qu'aucun calcul ne tourne.</strong> Les tâches s'exécutent dans le processus de l'API et meurent avec lui : <strong>Admin → Dev → Tâches asynchrones</strong> ne doit montrer aucune tâche <code>STARTED</code>, et aucune étude du Bilan thermique ne doit être en cours.</li></ol>
+<hr>
+<h2 id="doc-10-release-et-donnees-temporaires-md--3-pendant-et-juste-après">3. Pendant et juste après</h2>
+<ol class="etapes"><li><strong>Construire et déployer</strong> selon la cible : <a href="#doc-01-deploiement-cadriciel-cerema-md--4-chemin-de-déploiement">01 § 4</a>, <a href="#doc-02-infrastructure-serveur-debian-md--63-mise-à-jour-applicative">02 § 6.3</a>, <a href="#doc-03-deploiement-cloud-md--64-cicd">03 § 6.4</a>. <code>migrate</code> est joué au démarrage du conteneur API.</li><li><p><strong>Recharger la bibliothèque SQL</strong> si elle a changé (§ 2, étape 3) :</p>
+<pre><code>psql &quot;&lt;connexion à la base&gt;&quot; -v ON_ERROR_STOP=1 \
+     -f backend/pyabcd/api/v1/Excel/sql_compiler/excel_sql_functions.sql</code></pre></li><li><p><strong>Rafraîchir les statiques</strong> (hébergement Debian ou tout montage de <code>/app/static</code>) :</p>
+<pre><code>docker compose --env-file .env.prod -f docker-compose.prod.yml \
+  exec api python manage.py collectstatic --noinput --clear</code></pre>
+<p><code>--clear</code> retire les statiques de la version précédente au lieu de les laisser s'empiler. Sur la plateforme Cadriciel, ils sont dans l'image : rien à faire.</p></li><li><strong>Contrôler</strong> : tests de fumée de <a href="#doc-03-deploiement-cloud-md--66-tests-de-fumée-post-déploiement">03 § 6.6</a> et checklist de <a href="#doc-02-infrastructure-serveur-debian-md--58-checklist-de-liaison">02 § 5.8</a>.</li><li><strong>Purger les données temporaires</strong> : § 4.</li></ol>
+<hr>
+<h2 id="doc-10-release-et-donnees-temporaires-md--4-purger-les-données-temporaires">4. Purger les données temporaires</h2>
+<h3 id="doc-10-release-et-donnees-temporaires-md--41-la-commande">4.1 La commande</h3>
+<pre><code>python manage.py purge_temporaires              # simulation : compte et liste, n&#x27;écrit rien
+python manage.py purge_temporaires --appliquer  # supprime</code></pre>
+<p>Elle commence par afficher <strong>la base visée</strong> (hôte, port, base, utilisateur) et le mode. Lancez toujours la simulation d'abord, lisez ce qu'elle annonce, puis appliquez.</p>
+<div class="scroll"><table><thead><tr><th>Option</th><th>Défaut</th><th>Ce qui est retiré</th></tr></thead><tbody><tr><td><code>--taches-jours N</code></td><td>30</td><td>Lignes de <code>async_user_tasks</code> dans un état terminal depuis plus de N jours. Les tâches restées <code>PENDING</code> ou <code>STARTED</code> depuis plus de 2 jours sont mortes (elles ne survivent pas au processus) et sont retirées aussi</td></tr><tr><td><code>--fichiers-heures N</code></td><td>24</td><td>Lignes de <code>pyabcd.temp_files</code> (fichiers envoyés à une tâche asynchrone, stockés en base) plus vieilles que N heures</td></tr><tr><td><code>--brouillons-jours N</code></td><td>14</td><td>Brouillons d'import abandonnés : tables <code>temp_bat_import_…</code> et leur ligne <code>currentimports</code> (import de bâtiments), tables <code>temp_rp_import_…</code> et leur session <code>rp_import_sessions</code> (import de relevés)</td></tr><tr><td><code>--historique-jours N</code></td><td>180</td><td>Lignes terminées (<code>DONE</code>, <code>ERROR</code>) de <code>tb_job</code> et <code>tb_parc_run</code> (Bilan thermique) plus vieilles que N jours. Le plus récent de chaque série est toujours gardé : par étude <strong>et par genre de tâche</strong> pour <code>tb_job</code> (les pages relisent la dernière tâche de chaque genre), par groupe pour <code>tb_parc_run</code></td></tr><tr><td><code>--cache-jours N</code></td><td>7</td><td>Fichiers du cache d'orthophotos et des répertoires de fragments et de rapports d'import dans <code>/tmp</code>, plus vieux que N jours, et fichiers <code>.tmp</code> orphelins</td></tr><tr><td><em>(toujours)</em></td><td>—</td><td>Accusés de <code>carte_import_paquet</code> dont la carte n'existe plus (ni ligne de registre, ni table de features). Rien n'est supprimé si le registre des cartes est absent ou vide</td></tr></tbody></table></div>
+<p>Chaque <code>N</code> est un entier au moins égal à 1.</p>
+<p>Garanties :</p>
+<ul><li>une ligne <strong>sans date</strong> n'est jamais supprimée, seulement comptée ; un brouillon dont une seule ligne de registre n'a pas de date est protégé en entier ;</li><li>les seules tables supprimées sont des tables de brouillon dont le nom suit le motif exact du code d'import (<code>temp_bat_import_</code> ou <code>temp_rp_import_</code> suivi d'un UUID), motif revérifié juste avant le <code>DROP</code>, sans <code>CASCADE</code> ;</li><li>chaque catégorie a sa transaction, et chaque brouillon la sienne ; l'attente d'un verrou est bornée à 5 s : une table occupée fait échouer son seul élément ;</li><li>sur disque, seuls les répertoires que le code définit sont examinés, sur un seul niveau, pour les seuls noms de fichiers que le code produit, sans jamais suivre de lien ; chaque fichier est revérifié (type, âge) juste avant sa suppression ;</li><li>la simulation n'exécute que des lectures, dans une transaction annulée en sortie.</li></ul>
+<div class="alerte alerte-warning" role="note"><p class="alerte-titre">Attention</p><p>Code de sortie : <code>0</code>, sauf si une catégorie ou un élément a échoué ; la commande lève alors une erreur <strong>après</strong> avoir traité toutes les catégories et affiché le bilan. Conséquence : <strong>ne la placez pas dans <code>entrypoint.sh</code></strong> (qui tourne en <code>set -e</code>) — un simple verrou occupé empêcherait l'API de démarrer. C'est une étape de release, lancée à part.</p></div>
+<h3 id="doc-10-release-et-donnees-temporaires-md--41-bis-ce-quil-faut-savoir-avant-de-lappliquer">4.1 bis Ce qu'il faut savoir avant de l'appliquer</h3>
+<ul><li><strong>L'âge d'un brouillon est sa date de création</strong>, pas sa dernière activité : un import commencé il y a plus de <code>--brouillons-jours</code> et que quelqu'un reprend encore sera supprimé. Prévenez les utilisateurs, ou relevez le seuil.</li><li><strong>Le cache d'orthophotos ne rajeunit pas à la lecture</strong> : une image très consultée est retéléchargée auprès de l'IGN tous les <code>--cache-jours</code>.</li><li><strong>Les passages de <code>tb_parc_run</code> supprimés</strong> ne sont plus consultables par leur identifiant.</li><li><strong>Les tables <code>temp_*_import_*</code> sans ligne de registre</strong> sont listées, jamais supprimées : rien ne date une table de façon fiable. Ne les retirez pas avec l'outil <code>v1/admin/delete-tables-by-prefix</code>, qui emporterait aussi les brouillons en cours : un <code>DROP TABLE</code> nommé, après vérification.</li><li><strong>Sur Kubernetes, la partie disque ne trouve rien juste après un déploiement</strong> : le <code>/tmp</code> du nouveau pod est vide. Elle sert sur Debian, sur le devbox, ou par <code>kubectl exec</code> dans un pod qui tourne depuis longtemps.</li><li><strong><code>search_path</code></strong> : si vous surchargez les <code>DB_*</code> sans <code>CADRICIEL_PG_DB_SCHEMA</code>, les tables Django (<code>tb_job</code>…) peuvent apparaître « absentes ». Le <code>search_path</code> est affiché en tête de sortie : vérifiez-le.</li></ul>
+<h3 id="doc-10-release-et-donnees-temporaires-md--41-ter-valider-la-commande-sur-un-environnement-de-recette">4.1 ter Valider la commande sur un environnement de recette</h3>
+<div class="alerte alerte-important" role="note"><p class="alerte-titre">Important</p><p>Elle a été écrite le 2026-11-26 sans pouvoir être exécutée. Avant la première application en production, depuis <code>backend/</code> :</p></div>
+<pre><code>python run_pure_tests.py pyabcd.management.test_purge_temporaires
+python manage.py test --settings=pyabcd.settings_test pyabcd.management.test_purge_temporaires
+python manage.py purge_temporaires          # sur la recette, en simulation : lire la sortie</code></pre>
+<p>Le test de cohérence relit les fichiers sources qui produisent les noms de tables et de fichiers : un changement de convention dans ces fichiers le fait échouer, et c'est voulu.</p>
+<h3 id="doc-10-release-et-donnees-temporaires-md--42-où-la-lancer">4.2 Où la lancer</h3>
+<div class="scroll"><table><thead><tr><th>Cible</th><th>Comment</th></tr></thead><tbody><tr><td>Debian</td><td><code>docker compose --env-file .env.prod -f docker-compose.prod.yml exec api python manage.py purge_temporaires</code></td></tr><tr><td>Kubernetes / cloud</td><td><code>kubectl exec deploy/&lt;api&gt; -- python manage.py purge_temporaires</code>, ou l'équivalent « exécuter une commande » de l'offre</td></tr><tr><td>Cadriciel</td><td>Depuis un terminal du pod API de l'environnement si la plateforme en donne un. Sinon, depuis le devbox, en surchargeant <code>DB_HOST</code>, <code>DB_PGPORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code> pour viser la base de l'environnement — <strong>vérifiez la base affichée en tête</strong> : <code>settings.py</code> charge les fichiers <code>.env</code> de <code>.cadriciel/.store/</code> en priorité sur la ligne de commande. Depuis le devbox, la partie disque porte sur le <code>/tmp</code> du devbox, pas sur celui du pod (qui est vidé à chaque déploiement de toute façon)</td></tr></tbody></table></div>
+<p>Elle peut tourner application ouverte : les seuils ne visent que ce qui a cessé d'être utilisé depuis des jours. Juste après une release, c'est le moment le plus sûr.</p>
+<h3 id="doc-10-release-et-donnees-temporaires-md--43-lautre-purge-le-bilan-thermique-orphelin">4.3 L'autre purge : le Bilan thermique orphelin</h3>
+<p><code>purge_temporaires</code> ne touche pas aux études. Les études dont le groupe a disparu, et les bâtiments d'étude dont la ligne de parc a été supprimée, relèvent de :</p>
+<pre><code>python manage.py tb_purge_orphans --dry-run
+python manage.py tb_purge_orphans</code></pre>
+<p>Elle refuse de tourner si la table des groupes est vide, et reprojette ensuite les colonnes « BT … » des groupes touchés.</p>
+<h3 id="doc-10-release-et-donnees-temporaires-md--44-ce-qui-nest-purgé-par-rien">4.4 Ce qui n'est purgé par rien</h3>
+<p>À connaître, pour ne pas le chercher dans la sortie de la commande :</p>
+<div class="scroll"><table><thead><tr><th>Élément</th><th>Pourquoi il reste</th><th>Que faire</th></tr></thead><tbody><tr><td>Tables <code>bat&lt;groupe&gt;…</code> d'un groupe supprimé</td><td>La suppression d'un groupe ne retire que sa ligne et son Bilan thermique</td><td>Outil d'administration <code>v1/admin/delete-tables-by-prefix</code> (ADMIN), avec prudence</td></tr><tr><td>Accusés et features d'un import de carte jamais finalisé, sur une carte qui existe encore</td><td>La table des accusés n'a pas de date : on ne distingue pas un import abandonné d'un import en cours</td><td>Finaliser ou annuler l'import depuis la page carte</td></tr><tr><td>Clés d'accès expirées jamais réutilisées</td><td>Supprimées seulement quand on les présente</td><td>Sans gravité</td></tr><tr><td>Sessions Django (<code>/admin/</code>)</td><td>L'API passe par JWT ; volume faible</td><td><code>python manage.py clearsessions</code></td></tr><tr><td>Résultats de degrés-heures de chaque température de référence essayée</td><td>Ce sont des résultats métier</td><td>Rien</td></tr><tr><td>Journal des révisions</td><td>Durable par conception</td><td>Rien</td></tr></tbody></table></div>
+<hr>
+<h2 id="doc-10-release-et-donnees-temporaires-md--5-ce-qui-ne-doit-pas-entrer-dans-le-dépôt-ni-dans-une-image">5. Ce qui ne doit pas entrer dans le dépôt ni dans une image</h2>
+<h3 id="doc-10-release-et-donnees-temporaires-md--51-le-dépôt">5.1 Le dépôt</h3>
+<p>Le <code>.gitignore</code> refuse déjà, en plus des caches habituels :</p>
+<div class="scroll"><table><thead><tr><th>Motif</th><th>Pour</th></tr></thead><tbody><tr><td><code>/scratch/</code></td><td><strong>Brouillons personnels</strong> : notes de reprise de session, essais, exports ponctuels. C'est l'endroit où les poser</td></tr><tr><td><code>.aiw-scripts/</code></td><td>Scripts ponctuels déposés par la passerelle <code>aiw</code> avant exécution</td></tr><tr><td><code>.doc/**/*_completed.html</code></td><td>Versions autoportantes des documentations, régénérables par <code>.doc/outils/integrer_ressources_html.py</code></td></tr><tr><td><code>*.bak</code>, <code>*.orig</code>, <code>*.rej</code>, <code>*.swp</code>, <code>*~</code></td><td>Sauvegardes d'éditeurs et restes de patchs</td></tr><tr><td><code>backend/pyabcd/scripts/golden_dataset/</code>, <code>bench_reports/</code></td><td>Sorties des scripts de mesure</td></tr></tbody></table></div>
+<p>Les règles de tri, pour un fichier qui n'est pas du code :</p>
+<ul><li>une <strong>note de travail</strong> (reprise de session, plan, correctif à reporter) va dans <code>scratch/</code> et n'est pas commitée ;</li><li>un <strong>rapport de chantier</strong> que le code cite va dans <a href="historique/README.md">historique/</a> ;</li><li>ce qui décrit <strong>l'état actuel</strong> pour un lecteur futur va dans <code>.doc/</code>, et se tient à jour.</li></ul>
+<h3 id="doc-10-release-et-donnees-temporaires-md--52-limage-de-lapi">5.2 L'image de l'API</h3>
+<p>Le Dockerfile copie tout <code>backend/</code> (<code>COPY . .</code>). <a href="../../backend/.dockerignore">backend/.dockerignore</a> en écarte :</p>
+<ul><li>les fichiers <code>.env</code> et <code>.env.*</code> — <strong><code>settings.py</code> charge <code>backend/.env.local</code> avec priorité sur l'environnement du conteneur</strong> : copié dans l'image, il écraserait la configuration du déploiement ;</li><li>les caches Python, <code>static/</code> et <code>media/</code> locaux ;</li><li>les sorties de mesure et les dumps de <code>migrations/data/</code>, que seuls des scripts lancés à la main lisent.</li></ul>
+<p>Le <a href="../../.dockerignore">.dockerignore</a> de la racine fait de même pour le build du frontend (<code>node_modules</code> à toutes profondeurs, <code>.env</code>, outillage, documentation).</p>
+<h3 id="doc-10-release-et-donnees-temporaires-md--53-le-nettoyage-du-2026-11-26">5.3 Le nettoyage du 2026-11-26</h3>
+<p>Pour mémoire, ce qui a été retiré du dépôt ce jour-là, et pourquoi :</p>
+<div class="scroll"><table><thead><tr><th>Retiré</th><th>Raison</th></tr></thead><tbody><tr><td><code>SETUP.md</code>, <code>Scratchpad.md</code>, <code>Daily Notes/</code></td><td>Restes d'un outil tiers d'assistance, sans rapport avec le projet</td></tr><tr><td><code>REPRISE_SSH_TRANSVERSALITE.md</code>, <code>recette/prompts_a_relancer/04_…</code></td><td>Passation et prompt terminés</td></tr><tr><td><code>launch.json</code> (racine)</td><td>Ancienne copie de <code>.vscode/launch.json</code>, que VS Code est seul à lire</td></tr><tr><td><code>.aiw-scripts/renommer_sap_id.py</code>, <code>map_add.py.bak</code></td><td>Script ponctuel déjà appliqué et sa sauvegarde</td></tr><tr><td><code>backend/test.py</code></td><td>Brouillon contenant un jeton JWT en dur (expiré) — il reste dans l'historique git</td></tr><tr><td><code>backend/setup.py</code></td><td>Fichier setuptools obsolète ; l'image installe <code>requirements.txt</code></td></tr><tr><td><code>endpoints/{auth,buildings,…,values}.py</code>, <code>endpoints/tasks/</code>, <code>auth/hello.py</code>, <code>auth/secure.py</code>, <code>v1/secure.py</code>, <code>Excel/ExcelData.py</code>, deux fichiers vides, <code>test_excluded_values.py</code></td><td>Code mort : masqué par des paquets homonymes, jamais importé, ou ne compilant pas</td></tr><tr><td><code>html-editor</code>, <code>shared/template-agent</code>, <code>rp_ui.ts</code>, <code>shared/entities</code>, <code>api_recursive_call.ts</code>, <code>assets/logo.png</code>, <code>frontend/settings.json</code>, <code>ACCESS_KEYS_GENERATION.md</code></td><td>Code et fichiers frontend importés nulle part, ou note obsolète</td></tr><tr><td><code>*_completed.html</code></td><td>Sorties générées</td></tr><tr><td>14 rapports <code>backend/pyabcd/scripts/*_REPORT.md</code></td><td><strong>Déplacés</strong> dans <a href="historique/README.md">historique/</a> : le code les cite, l'image n'en a pas besoin</td></tr></tbody></table></div>
+<hr>
+<h2 id="doc-10-release-et-donnees-temporaires-md--6-récapitulatif">6. Récapitulatif</h2>
+<pre><code>AVANT    lire les migrations nouvelles · instantané de la base · bibliothèque SQL modifiée ?
+         · build_info.py · aucune tâche en cours
+PENDANT  build · déploiement (migrate au démarrage)
+APRÈS    recharger excel_sql_functions.sql si modifié · collectstatic --clear (Debian)
+         · tests de fumée · purge_temporaires (simulation, puis --appliquer)
+         · tb_purge_orphans --dry-run, puis sans</code></pre>
+<hr>
+<p><em>Rédigé le 2026-11-26 à partir du code de la branche <code>main</code> (<code>entrypoint.sh</code>, <code>migrations/</code>, <code>management/commands/</code>, <code>api/v1/Utils/temp_file_store.py</code>, <code>endpoints/async_dispatch/task_store.py</code>, <code>documents/chunked_upload.py</code>, <code>documents/rapport_import.py</code>, <code>thermal_balance/services.py</code>, <code>thermal_balance/cleanup.py</code>). La commande <code>purge_temporaires</code> a été écrite le même jour sans pouvoir être exécutée sur le poste de rédaction : validez-la d'abord en simulation sur un environnement de recette.</em></p>
+<p class="haut"><a href="#sommaire">↑ Sommaire</a></p></section>
+<footer>Page générée le 2026-11-26 par <code>.doc/outils/assembler_documentation_html.py</code> à partir de 6 fichiers Markdown de <code>.doc/documentation_technique/</code>. Ce sont eux qu'il faut corriger : cette page est réécrite à chaque génération.</footer>
+</div>
+<script>
+(function(){
+  var cases=[].slice.call(document.querySelectorAll('#choix input'));
+  var cibles=[].slice.call(document.querySelectorAll('[data-pour]'));
+  var etat=document.getElementById('etat');
+  function maj(){
+    var on=cases.filter(function(c){return c.checked;}).map(function(c){return c.value;});
+    var masquees=0;
+    cibles.forEach(function(el){
+      var cles=el.getAttribute('data-pour').split(' ');
+      var visible=!on.length||cles.some(function(k){return on.indexOf(k)>=0;});
+      el.hidden=!visible;
+      if(!visible&&el.tagName==='SECTION'){masquees++;}
+    });
+    if(etat){
+      etat.textContent=!on.length?'Rien de choisi : toutes les pages sont affichées.'
+        :masquees===0?'Aucune page masquée.'
+        :masquees===1?'1 page masquée.':masquees+' pages masquées.';
+    }
+  }
+  function toutAfficher(){cases.forEach(function(c){c.checked=false;});maj();}
+  cases.forEach(function(c){c.addEventListener('change',maj);});
+  var tout=document.getElementById('tout');
+  if(tout){tout.addEventListener('click',toutAfficher);}
+  function suivre(){
+    var id;
+    try{id=decodeURIComponent(location.hash.slice(1));}catch(e){return;}
+    var el=id&&document.getElementById(id);
+    if(!el){return;}
+    if(el.closest('[hidden]')){toutAfficher();}
+    var d=el.closest('details');
+    if(d){d.open=true;}
+    el.scrollIntoView();
+  }
+  window.addEventListener('hashchange',suivre);
+  window.addEventListener('beforeprint',function(){
+    [].forEach.call(document.querySelectorAll('details'),function(d){d.open=true;});
+  });
+  maj();
+  if(location.hash){suivre();}
+})();
+</script>
+</body>
+</html>

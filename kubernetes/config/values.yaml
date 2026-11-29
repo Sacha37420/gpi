@@ -1,0 +1,26 @@
+name: pyabcd
+project: ${CI_PROJECT_PATH_SLUG}
+registry: ${CI_REGISTRY_URI}
+environment: ${CI_ENVIRONMENT_SLUG}
+version: ${APP_VERSION}
+namespace: ${CI_CADRICIEL_NS}
+url:
+  app: ${CI_ENVIRONMENT_URL}
+  pgadmin: pgadmin-${CI_PROJECT_NAME}-${CI_ENVIRONMENT_NAME}.${CI_DOMAIN}
+  api: ${CI_PROJECT_NAME}-api-${CI_ENVIRONMENT_NAME}.${CI_DOMAIN}
+app:
+  domain: ${CI_DOMAIN}
+  pgadmin:
+    login: ${CI_PGADMIN_LOGIN}
+    password: ${CI_PGADMIN_PASSWORD}
+  db:
+    database: ${CI_DATABASE_NAME}
+    user: ${CI_DATABASE_USER}
+    password: ${CI_DATABASE_PASSWORD}
+  orion:
+    url: ${CI_ORION_URL}
+    realm: ${CI_ORION_REALM}
+  keycloak:
+    clientId: ${CI_KEYCLOAK_CLIENT_ID}
+  django:
+    secretKey: ${CI_DJANGO_SECRET_KEY}

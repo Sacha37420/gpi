@@ -1,0 +1,46 @@
+/* Résumé des colonnes select.
+
+   Les règles `.select-summary-block` qui occupaient ce fichier ont été
+   retirées : aucune de ces classes n'existait dans le gabarit (le composant est
+   en encapsulation émulée, le fichier ne peut donc servir que ce gabarit-ci) —
+   c'était cinq couleurs en dur sans aucun consommateur. */
+
+/* Puce « valeur conforme ». Jetons sémantiques de `src/styles/_tokens.scss`
+   plutôt que le vert Material en dur (#e8f5e9 / #2e7d32) : il ne suivait ni le
+   thème ni le mode sombre, et répondait d'un « succès » déjà défini une fois
+   pour toute l'application. */
+.cd-chip-ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    margin: 0 0.25em 0.25em 0;
+    padding: 0.2em 0.75em;
+    font-size: 0.9em;
+    color: var(--app-success-text);
+    background: var(--app-success-subtle);
+    border: 1px solid var(--app-success-border);
+    border-radius: var(--app-radius-pill);
+}
+
+/* Variante monospace, pour une valeur telle qu'elle est écrite en base. */
+.cd-chip-ok--code {
+    font-family: var(--app-font-family-mono);
+}
+
+/* Liste déroulante de remappage : une valeur à réécrire est un avertissement,
+   pas une erreur — d'où les jetons `warn` et non `danger`.
+
+   L'ancienne version était stylée en ligne et portait `outline: none`, ce qui
+   supprimait l'anneau de focus : dans un tableau de plusieurs dizaines de
+   lignes, un utilisateur au clavier perdait tout repère de sa position.
+   Aucune suppression ici : l'anneau universel de `src/styles/_a11y.scss`
+   s'applique. */
+.cd-remap-select {
+    padding: 0.25em 0.6em;
+    font-size: 0.93em;
+    color: var(--app-warn-text);
+    cursor: pointer;
+    background: var(--app-warn-subtle);
+    border: 1.5px solid var(--app-warn-border);
+    border-radius: var(--app-radius-sm);
+}

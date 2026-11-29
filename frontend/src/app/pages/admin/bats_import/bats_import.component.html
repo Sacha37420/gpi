@@ -1,0 +1,734 @@
+<div class="ui-with-panel">
+<div class="import-page ui-with-panel__main">
+
+  <!-- ══════════════════════════════════════════════════
+       EN-TÊTE + INDICATEUR D'ÉTAPES
+  ══════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <h2>Import de bâtiments</h2>
+
+    <nav class="step-indicator" *ngIf="!uploadResult || isOptimizedImporting">
+      <div class="step" [class.step--active]="getActiveStep() === 1" [class.step--done]="getActiveStep() > 1">
+        <span class="step__num">1</span>
+        <span class="step__label">Configuration</span>
+      </div>
+      <div class="step__line" [class.step__line--done]="getActiveStep() > 1"></div>
+      <div class="step" [class.step--active]="getActiveStep() === 2" [class.step--done]="getActiveStep() > 2">
+        <span class="step__num">2</span>
+        <span class="step__label">Confirmation</span>
+      </div>
+      <div class="step__line" [class.step__line--done]="getActiveStep() > 2"></div>
+      <div class="step" [class.step--active]="getActiveStep() === 3">
+        <span class="step__num">3</span>
+        <span class="step__label">Traitement</span>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Le même sélecteur que dans le reste de l'application : il porte le parc de
+       l'import et, avec la méthode, celui du modèle Excel en bas de page. -->
+  <app-group-kind-selector
+    [showBatCount]="false"
+    [showPotMode]="false"
+    [showFilters]="false"
+    [showAdvancedFilters]="false"
+    [showExport]="false"
+    [controlsDisabled]="selectionVerrouillee"
+    (selectionReady)="onSelectionReady()"
+    (groupChanged)="onGroupChange()">
+  </app-group-kind-selector>
+
+  <!-- Erreur globale -->
+  <div *ngIf="uploadError" class="alert alert--error">
+    <span>❌ {{ uploadError }}</span>
+    <button type="button" class="ui-btn ui-btn--icon" aria-label="Fermer" (click)="uploadError = ''">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <!-- Ce que la page a fait d'une proposition de l'assistant. En haut de page : le
+       tableau de correspondance n'existe pas toujours, ce retour doit se voir quand même. -->
+  <div *ngIf="retourAgent" id="retour-agent" class="ui-notice ui-notice--info retour-agent" role="status">
+    <i class="pi pi-info-circle" aria-hidden="true"></i>
+    <span class="retour-agent__texte">{{ retourAgent }}</span>
+    <button type="button" class="ui-btn ui-btn--icon" aria-label="Fermer ce message"
+            (click)="retourAgent = ''">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div *ngIf="recalculAgent as calcul" class="ui-notice retour-agent" role="status"
+       [class.ui-notice--info]="calcul.enCours"
+       [class.ui-notice--success]="!calcul.enCours && !calcul.echecs.length"
+       [class.ui-notice--warn]="!calcul.enCours && calcul.echecs.length">
+    <span *ngIf="calcul.enCours" class="ui-spinner ui-spinner--sm" aria-hidden="true"></span>
+    <i *ngIf="!calcul.enCours" class="pi" aria-hidden="true"
+       [class.pi-check]="!calcul.echecs.length"
+       [class.pi-exclamation-triangle]="calcul.echecs.length"></i>
+    <span class="retour-agent__texte">
+      Calcul des bâtiments ajoutés par l'assistant
+      {{ calcul.enCours ? '(en cours)' : '(terminé)' }} :
+      {{ calcul.reussis }} réussi(s), {{ calcul.echecs.length }} en échec, sur {{ calcul.total }}.
+      <ng-container *ngIf="!calcul.enCours && calcul.echecs.length">
+        Bâtiments à recalculer : {{ calcul.echecs.join(', ') }}.
+      </ng-container>
+    </span>
+    <button *ngIf="!calcul.enCours" type="button" class="ui-btn ui-btn--icon"
+            aria-label="Fermer ce message" (click)="recalculAgent = null">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════════════
+       ÉTAPE 1 — CONFIGURATION
+       Visible : phase idle ET pas de résultat
+  ══════════════════════════════════════════════════ -->
+  <section *ngIf="getWorkflowPhase() === 'idle' && !uploadResult">
+
+    <div class="card">
+      <div class="card__head card__head--blue">Fichier à importer</div>
+      <div class="card__body">
+        <p class="inline-hint">
+          Parc de destination : <strong>{{ getSelectedGroupName() }}</strong>
+        </p>
+        <table class="config-table">
+          <thead>
+            <tr>
+              <th>Fichier Excel</th>
+              <th>Ligne d'en-tête</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+
+              <!-- ── Fichier ── -->
+              <td>
+                <input type="file" accept=".xlsx,.xls,.xlsm"
+                       (change)="onFileSelected($event)"
+                       [disabled]="isValidatingFile" />
+
+                <div *ngIf="isValidatingFile" class="inline-hint anim-pulse">
+                  ⏳ Validation en cours…
+                </div>
+
+                <div *ngIf="availableSheets.length > 0 && !isValidatingFile" class="sheet-row">
+                  <label>Feuille :</label>
+                  <select [(ngModel)]="selectedSheetName" (change)="onSheetChange()"
+                          [disabled]="isValidatingFile" class="select-sm">
+                    <option *ngFor="let s of availableSheets" [value]="s">{{ s }}</option>
+                  </select>
+                </div>
+
+                <div *ngIf="fileValidationError" class="inline-error">❌ {{ fileValidationError }}</div>
+
+                <div *ngIf="selectedFile && fileInfo?.isValid" class="file-summary">
+                  <div class="file-summary__name">
+                    📁 {{ selectedFile.name }}
+                    <span class="file-summary__size">({{ (selectedFile.size / 1024 / 1024) | number:'1.1-1' }} MB)</span>
+                  </div>
+                  <div class="file-summary__stats">
+                    {{ getFileInfoSummary() }} &bull; ✓ validé en {{ fileInfo!.loadTime }} ms
+                  </div>
+                  <div *ngIf="fileInfo!.columns.length" class="file-summary__cols">
+                    🏷️ {{ fileInfo!.columns.slice(0,5).join(', ') }}{{ fileInfo!.columns.length > 5 ? '…' : '' }}
+                  </div>
+                  <div *ngIf="fileInfo!.excelErrors?.hasErrors" class="inline-warn">
+                    ⚠️ <strong>{{ fileInfo!.excelErrors!.errorCount }} erreur(s) Excel</strong>
+                    sur {{ fileInfo!.excelErrors!.affectedRows.length }} ligne(s) — corrigez avant d'importer.
+                    <details>
+                      <summary>Voir les exemples</summary>
+                      <ul><li *ngFor="let s of fileInfo!.excelErrors!.sample">{{ s }}</li></ul>
+                    </details>
+                  </div>
+                </div>
+              </td>
+
+              <!-- ── Ligne d'en-tête ── -->
+              <td>
+                <input type="number" [(ngModel)]="nhead" min="1" max="100"
+                       class="input-sm" placeholder="ex. 1" />
+                <div class="inline-hint">Numéro de la ligne contenant les noms de colonnes.</div>
+              </td>
+            </tr>
+
+            <tr>
+              <td colspan="2" class="submit-cell">
+                <button type="button" class="ui-btn ui-btn--primary"
+                        (click)="onUpload()"
+                        [attr.aria-busy]="isValidatingFile"
+                        [disabled]="!selectedFile || !selectedGroupId || isValidatingFile || !fileInfo?.isValid">
+                  Déposer
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── Mapping colonnes — apparaît inline après validation ── -->
+    <div *ngIf="showMapping && fileInfo?.isValid" class="card card--mapping">
+      <div class="card__head card__head--grey">
+        🗂️ Correspondance des colonnes
+        <span *ngIf="isLoadingInputs" class="card__head-sub">⏳ chargement des champs…</span>
+        <span *ngIf="!isLoadingInputs" class="card__head-sub">
+          Associez chaque colonne détectée (fichier Excel ou formulaire JSON) à un champ du
+          groupe. Les colonnes de type <strong>liste</strong> affichent un second tableau pour
+          mapper leurs valeurs.
+        </span>
+      </div>
+
+      <div *ngIf="!isLoadingInputs && availableInputs.length > 0" class="card__body">
+
+        <!-- Tableau de mapping colonnes → champs -->
+        <table class="mapping-table">
+          <thead>
+            <tr>
+              <th>Colonne Excel</th>
+              <th>Champ associé</th>
+              <th>Type</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let col of fileInfo!.columns"
+                [ngClass]="{
+                  'row-mapped-exact': columnMapping[col] && columnMapping[col] === col,
+                  'row-mapped-diff':  columnMapping[col] && columnMapping[col] !== col
+                }">
+              <td class="excel-col-name">{{ col }}</td>
+              <td>
+                <select [(ngModel)]="columnMapping[col]" (change)="onColumnMappingChange(col)"
+                        class="input-select">
+                  <option value="">(non mappé)</option>
+                  <option *ngFor="let inp of availableInputs" [value]="inp.name">{{ inp.name }}</option>
+                </select>
+                <div *ngIf="raisonsAgentColonnes[col] as raison" class="raison-agent">
+                  <span class="ui-badge ui-badge--info">
+                    <i class="pi pi-comments" aria-hidden="true"></i>Modifié par l'assistant
+                  </span>
+                  <span>{{ raison }}</span>
+                </div>
+              </td>
+              <td class="col-type">
+                <span *ngIf="columnMapping[col]" class="type-badge"
+                      [class.type-set]="isSetType(columnMapping[col])"
+                      [class.type-scalar]="!isSetType(columnMapping[col])">
+                  {{ isSetType(columnMapping[col]) ? 'liste' : 'valeur' }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Mapping valeurs pour colonnes de type liste -->
+        <div *ngIf="getMappedSetTypeColumns().length > 0" class="value-mapping-section">
+          <h4>🔁 Correspondance des valeurs (colonnes de type liste)</h4>
+          <div *ngFor="let col of getMappedSetTypeColumns()" class="value-mapping-block">
+            <details open>
+              <summary class="value-mapping-summary">
+                <strong>{{ col }}</strong> &rarr; <em>{{ columnMapping[col] }}</em>
+                <span class="value-count">({{ (excelDistinctValues[col] || []).length }} valeurs distinctes)</span>
+              </summary>
+              <table class="value-mapping-table">
+                <thead>
+                  <tr>
+                    <th>Valeur dans Excel</th>
+                    <th>Correspond à ({{ columnMapping[col] }})</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let excelVal of (excelDistinctValues[col] || [])"
+                      [ngClass]="{
+                        'row-mapped-exact': valueMapping[col]?.[excelVal] && valueMapping[col][excelVal] === excelVal,
+                        'row-mapped-diff':  valueMapping[col]?.[excelVal] && valueMapping[col][excelVal] !== excelVal
+                      }">
+                    <td class="excel-val">{{ excelVal }}</td>
+                    <td>
+                      <select [(ngModel)]="valueMapping[col][excelVal]" class="value-select"
+                              (change)="oublierRaisonValeurAgent(col, excelVal)">
+                        <option value="">(ignorer)</option>
+                        <option *ngFor="let tv of getSetTypeValues(getInputTypeForColumn(col))" [value]="tv">
+                          {{ tv }}
+                        </option>
+                      </select>
+                      <div *ngIf="raisonsAgentValeurs[col]?.[excelVal] as raison" class="raison-agent">
+                        <span class="ui-badge ui-badge--info">
+                          <i class="pi pi-comments" aria-hidden="true"></i>Modifié par l'assistant
+                        </span>
+                        <span>{{ raison }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </details>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Import formulaire offline (JSON) ── -->
+    <div class="card" style="margin-top:16px;">
+      <div class="card__head card__head--purple">📄 Import formulaire offline (JSON)</div>
+      <div class="card__body">
+        <p style="color:#555;margin-bottom:8px;font-size:0.92em;">
+          Importe un ou plusieurs fichiers JSON exportés depuis le formulaire de site offline —
+          sélectionnez-en plusieurs à la fois pour un import en masse. Le groupe de destination
+          est celui sélectionné ci-dessus. Comme pour un import Excel, la correspondance des
+          colonnes détectées devra être vérifiée (section « 🗂️ Correspondance des colonnes »
+          ci-dessus) avant de lancer l'import — les noms de champs du formulaire peuvent avoir
+          évolué depuis l'export. Le mapping des valeurs (colonnes de type liste) est calculé sur
+          l'ensemble des fichiers : une valeur présente dans un seul fichier apparaît quand même
+          à mapper.
+        </p>
+
+        <details style="margin-bottom:12px;font-size:0.86em;color:#555;">
+          <summary style="cursor:pointer;font-weight:600;">ℹ️ Formats JSON acceptés</summary>
+          <div style="margin-top:8px;">
+            <p style="margin-bottom:4px;"><strong>Format actuel</strong> (export du formulaire de site en ligne) :</p>
+            <pre style="background:#f5f5f5;padding:8px;border-radius:4px;overflow-x:auto;margin:0 0 10px;">{{ '{' }}
+  "main_form": {{ '{' }} "Id Site": "...", "Id Batiment": "...", ... {{ '}' }},
+  "potential_form": {{ '{' }} ... {{ '}' }}   // optionnel, si "bâtiment potentiel" coché
+{{ '}' }}</pre>
+            <p style="margin-bottom:4px;"><strong>Ancien format</strong> (anciennes exportations du formulaire offline) :</p>
+            <pre style="background:#f5f5f5;padding:8px;border-radius:4px;overflow-x:auto;margin:0;">{{ '{' }}
+  "timestamp": "...",
+  "responses": [
+    {{ '{' }} "name": "Id Site", "type": "str", "value": "..." {{ '}' }},
+    {{ '{' }} "name": "Id Batiment", "type": "str", "value": "..." {{ '}' }},
+    ...
+  ]
+{{ '}' }}</pre>
+            <p style="margin:8px 0 0;">L'ancien format ne comporte pas de bâtiment potentiel séparé. Le format est détecté automatiquement.</p>
+          </div>
+        </details>
+
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <input type="file" accept=".json" multiple
+                 (change)="onJsonFileSelected($event)"
+                 [disabled]="isConvertingJson"
+                 style="font-size:0.9em;" />
+        </div>
+
+        <!-- Aperçu des fichiers sélectionnés -->
+        <div *ngIf="jsonImportFiles.length > 0" style="margin-top:12px;">
+          <div style="font-size:0.88em;color:#555;margin-bottom:6px;">
+            <strong>{{ validJsonImportFiles.length }}</strong> bâtiment(s) valide(s) détecté(s)
+            sur {{ jsonImportFiles.length }} fichier(s) sélectionné(s)
+            <span *ngIf="invalidJsonImportFilesCount > 0" style="color:#c62828;">
+              — {{ invalidJsonImportFilesCount }} fichier(s) en erreur, ignoré(s)
+            </span>
+          </div>
+          <div style="max-height:240px;overflow-y:auto;border:1px solid #c5b8f0;border-radius:6px;">
+            <table style="width:100%;font-size:0.85em;border-collapse:collapse;">
+              <thead>
+                <tr style="background:#f3f0ff;">
+                  <th style="text-align:left;padding:4px 8px;">Fichier</th>
+                  <th style="text-align:left;padding:4px 8px;">Site</th>
+                  <th style="text-align:left;padding:4px 8px;">Bâtiment</th>
+                  <th style="text-align:left;padding:4px 8px;">Section</th>
+                  <th style="text-align:left;padding:4px 8px;">Format</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let info of jsonImportFiles" [style.color]="info.error ? '#c62828' : 'inherit'">
+                  <td style="padding:4px 8px;">{{ info.name }}</td>
+                  <ng-container *ngIf="!info.error; else jsonFileErrorCell">
+                    <td style="padding:4px 8px;"><code>{{ info.site }}</code></td>
+                    <td style="padding:4px 8px;"><code>{{ info.bat }}</code></td>
+                    <td style="padding:4px 8px;"><code>{{ info.sect }}</code></td>
+                    <td style="padding:4px 8px;">
+                      {{ info.format === 'responses' ? 'ancien' : 'actuel' }}
+                      <span *ngIf="info.potential" title="Bâtiment potentiel inclus">➕</span>
+                    </td>
+                  </ng-container>
+                  <ng-template #jsonFileErrorCell>
+                    <td colspan="4" style="padding:4px 8px;">❌ {{ info.error }}</td>
+                  </ng-template>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Erreur -->
+        <div *ngIf="jsonImportError" style="margin-top:10px;color:#c62828;font-size:0.88em;">❌ {{ jsonImportError }}</div>
+
+        <div class="ui-actions ui-actions--start mt-3" *ngIf="validJsonImportFiles.length > 0">
+          <button type="button" class="ui-btn ui-btn--primary"
+                  (click)="startJsonImport()"
+                  [attr.aria-busy]="isConvertingJson"
+                  [disabled]="isConvertingJson || !selectedGroupId">
+            <i class="pi pi-refresh" aria-hidden="true"></i>Convertir {{ validJsonImportFiles.length }} bâtiment(s) et préparer le mapping
+          </button>
+        </div>
+        <p *ngIf="validJsonImportFiles.length > 0 && !selectedGroupId" style="margin-top:6px;color:#f57c00;font-size:0.85em;">
+          ⚠️ Sélectionnez un groupe de destination avant de lancer l'import.
+        </p>
+
+        <!-- Conversion terminée : renvoi vers le mapping ci-dessus, puis import -->
+        <div *ngIf="jsonConversionDone" style="margin-top:14px;padding:10px 14px;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:6px;font-size:0.88em;">
+          ✅ {{ jsonConversionCount }} bâtiment(s) converti(s) ({{ fileInfo?.columns?.length || 0 }} champs distincts détectés).
+          Vérifiez la correspondance des colonnes ci-dessus (section « 🗂️ Correspondance des
+          colonnes »), puis lancez l'import.
+          <!-- `onUpload()` est la MÊME action que « Déposer » plus haut : même
+               niveau, donc même apparence. Elle était ici en vert et là en
+               bleu. -->
+          <div class="ui-actions ui-actions--start mt-2">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    (click)="resetJsonConversion()">
+              <i class="pi pi-refresh" aria-hidden="true"></i>Choisir un autre fichier
+            </button>
+            <button type="button" class="ui-btn ui-btn--primary"
+                    (click)="onUpload()"
+                    [attr.aria-busy]="isValidatingFile"
+                    [disabled]="!selectedFile || !fileInfo?.isValid || !selectedGroupId || isValidatingFile">
+              Lancer l'import
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+
+  <!-- ══════════════════════════════════════════════════
+       VÉRIFICATION AU DÉMARRAGE (non bloquant)
+  ══════════════════════════════════════════════════ -->
+  <div *ngIf="getWorkflowPhase() === 'checking'" class="checking-banner">
+    ⏳ {{ existingImportsMessage }}
+  </div>
+
+
+  <!-- ══════════════════════════════════════════════════
+       ÉTAPE 2a — CONFIRMATION : imports existants
+  ══════════════════════════════════════════════════ -->
+  <section *ngIf="getWorkflowPhase() === 'existing-confirmation'">
+    <div class="card">
+      <div class="card__head card__head--teal">🔄 Imports en attente détectés</div>
+      <div class="card__body">
+        <p><strong>{{ existingImportsMessage }}</strong></p>
+        <p>Ces sessions contiennent des données non encore traitées que vous pouvez reprendre.</p>
+        <p *ngIf="hasUselessSessions" class="hint-warn">
+          ⚠️ Certaines sessions sont vides ou illisibles : elles ne pourront jamais se terminer
+          et resteront affichées ici tant qu'elles n'auront pas été supprimées.
+        </p>
+
+        <div class="confirm-details">
+          <div *ngIf="selectedGroupId" class="confirm-detail">
+            📁 <strong>Groupe :</strong> {{ getSelectedGroupName() }}
+          </div>
+          <div class="confirm-detail">
+            📊 <strong>Sessions :</strong> {{ getImportsSummary() }}
+          </div>
+        </div>
+
+        <!-- Détail + suppression par session -->
+        <table class="sessions-table">
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>Créée le</th>
+              <th>Lignes restantes</th>
+              <th>État</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let info of availableImports">
+              <td class="sessions-table__id">{{ info.session.session_id }}</td>
+              <td>{{ info.session.created_at || '—' }}</td>
+              <td>{{ info.unreadable ? '?' : info.rowCount }}</td>
+              <td>
+                <span *ngIf="info.unreadable" class="tag tag--err">Illisible</span>
+                <span *ngIf="!info.unreadable && info.rowCount === 0" class="tag tag--warn">Vide</span>
+                <span *ngIf="!info.unreadable && info.rowCount > 0" class="tag tag--ok">À traiter</span>
+              </td>
+              <td>
+                <button type="button" class="ui-btn ui-btn--danger ui-btn--sm"
+                        (click)="deleteImportSession(info)"
+                        [attr.aria-busy]="info.deleting"
+                        [disabled]="info.deleting || isDeletingSessions">
+                  <i class="pi pi-trash" aria-hidden="true"></i>Supprimer
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- « Tout supprimer » est posé à l'écart de l'action principale :
+             destructif et non confirmé, il ne voisine pas le bouton visé en
+             premier. -->
+        <div class="ui-actions confirm-actions">
+          <button type="button" class="ui-btn ui-btn--danger ui-btn--sm"
+                  (click)="deleteAllImportSessions()"
+                  [attr.aria-busy]="isDeletingSessions"
+                  [disabled]="isDeletingSessions">
+            <i class="pi pi-trash" aria-hidden="true"></i>Tout supprimer
+          </button>
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                  (click)="cancelProcessing()" [disabled]="isDeletingSessions">
+            Plus tard — nouveau fichier
+          </button>
+          <button type="button" class="ui-btn ui-btn--primary"
+                  (click)="confirmProcessing()"
+                  [disabled]="isDeletingSessions || pendingRowsTotal === 0">
+            Reprendre ces imports
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════════════════════════════════
+       ÉTAPE 2b — CONFIRMATION : nouvel import prêt
+  ══════════════════════════════════════════════════ -->
+  <section *ngIf="getWorkflowPhase() === 'confirmation'">
+    <div class="card">
+      <div class="card__head card__head--green">📤 Prêt à importer</div>
+      <div class="card__body">
+        <div class="confirm-details">
+          <div *ngIf="fileInfo" class="confirm-detail">
+            📄 <strong>Fichier :</strong> {{ fileInfo.name }} — {{ fileInfo.dataRows }} lignes
+          </div>
+          <div *ngIf="selectedGroupId" class="confirm-detail">
+            📁 <strong>Groupe cible :</strong> {{ getSelectedGroupName() }}
+          </div>
+          <div class="confirm-detail">
+            📋 <strong>Sessions préparées :</strong> {{ getImportsSummary() }}
+          </div>
+        </div>
+        <div class="ui-actions confirm-actions">
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="cancelProcessing()">Annuler</button>
+          <button type="button" class="ui-btn ui-btn--primary" (click)="confirmProcessing()" [disabled]="pendingRowsTotal === 0">
+            Lancer l'import
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════════════════════════════════
+       ÉTAPE 3 — TRAITEMENT EN COURS
+  ══════════════════════════════════════════════════ -->
+  <section *ngIf="isOptimizedImporting">
+    <div class="card">
+      <div class="card__head card__head--blue">
+        🚀 Import en cours…
+        <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="cancelImport()">
+          Annuler
+        </button>
+      </div>
+      <div class="card__body">
+
+        <!-- Barre globale -->
+        <div class="progress-row">
+          <div class="progress-row__label">
+            <span>Progression globale</span>
+            <span>
+              {{ optimizedCurrentRow }} / {{ optimizedTotalRows }} lignes
+              ({{ optimizedProgress | number:'1.0-0' }}%)
+            </span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-bar__fill" [style.width.%]="optimizedProgress"></div>
+          </div>
+        </div>
+
+        <!-- Session courante -->
+        <div class="session-row">
+          <span class="badge badge--session">Session {{ optimizedCurrentSession }} / {{ totalChunks }}</span>
+          <span class="badge"
+                [class.badge--prepare]="optimizedCurrentStep === 'prepare'"
+                [class.badge--process]="optimizedCurrentStep === 'process'"
+                [class.badge--cleanup]="optimizedCurrentStep === 'cleanup'">
+            {{ optimizedCurrentStep === 'prepare' ? '🔄 Préparation'
+             : optimizedCurrentStep === 'process' ? '⚙️ Traitement'
+             : optimizedCurrentStep === 'cleanup' ? '🧹 Nettoyage'
+             : '⏳ En cours…' }}
+          </span>
+          <span class="session-msg">{{ optimizedMessage }}</span>
+        </div>
+
+        <!-- Vitesse & temps restant -->
+        <div *ngIf="optimizedCurrentRow > 0" class="speed-row">
+          <span>⚡ ~{{ getProcessingSpeed() }} lignes/s</span>
+          <span>⏱️ Temps restant : ~{{ getEstimatedTimeRemaining() }}</span>
+        </div>
+
+        <!-- Statistiques temps réel : visibles dès la première ligne traitée, y compris
+             lorsque toutes échouent avant l'étape de recalcul. -->
+        <div *ngIf="optimizedCurrentRow > 0" class="stats-live">
+          <span class="stats-live__item stats-live__item--ok">
+            ✅ Recalculs {{ immediateRecalculations.success }}/{{ immediateRecalculations.total }}
+          </span>
+          <span class="stats-live__item stats-live__item--ok">
+            🗑️ Lignes temporaires purgées {{ immediateRemovals.success }}/{{ immediateRemovals.total }}
+          </span>
+          <span *ngIf="immediateRemovals.skipped > 0" class="stats-live__item stats-live__item--warn">
+            ⏭️ Lignes en échec, conservées {{ immediateRemovals.skipped }}
+          </span>
+          <span *ngIf="immediateRemovals.errors > 0" class="stats-live__item stats-live__item--err">
+            ❌ Purges en erreur {{ immediateRemovals.errors }}
+          </span>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════════════════════════════════
+       RÉSULTATS
+  ══════════════════════════════════════════════════ -->
+  <section *ngIf="uploadResult && !isOptimizedImporting">
+    <div class="card">
+      <div class="card__head" [class.card__head--green]="!importHasErrors" [class.card__head--orange]="importHasErrors">
+        {{ importHasErrors ? '⚠️ Import terminé avec des erreurs' : '✅ Import terminé' }}
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="clearResults()">Nouvel import</button>
+      </div>
+      <div class="card__body">
+
+        <!-- KPIs -->
+        <div class="kpis">
+          <div class="kpi">
+            <span class="kpi__val kpi__val--ok">{{ uploadResult.success_count }}</span>
+            <span class="kpi__lbl">Importées</span>
+          </div>
+          <div class="kpi" *ngIf="uploadResult.error_count > 0">
+            <span class="kpi__val kpi__val--err">{{ uploadResult.error_count }}</span>
+            <span class="kpi__lbl">En échec</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi__val">{{ uploadResult.success_rate | number:'1.0-0' }}%</span>
+            <span class="kpi__lbl">Réussite</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi__val kpi__val--created">{{ uploadResult.operations.created }}</span>
+            <span class="kpi__lbl">Créés</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi__val kpi__val--updated">{{ uploadResult.operations.updated }}</span>
+            <span class="kpi__lbl">Mis à jour</span>
+          </div>
+        </div>
+
+        <p class="result-msg">📄 {{ uploadResult.filename }} — {{ uploadResult.status_message }}</p>
+        <p class="result-msg">🧮 {{ uploadResult.recalculation.message }}</p>
+
+        <!-- Sessions restées incomplètes : sans suppression manuelle elles réapparaîtront
+             indéfiniment au chargement de la page. -->
+        <div *ngIf="unfinishedSessions.length > 0" class="error-list">
+          <h4>⏳ {{ unfinishedSessions.length }} session(s) non terminée(s)</h4>
+          <p>
+            Leurs lignes en échec sont conservées côté serveur. Reprenez-les ou supprimez-les
+            pour ne plus les voir réapparaître.
+          </p>
+          <ul><li *ngFor="let s of unfinishedSessions">{{ s }}</li></ul>
+          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="reloadPendingSessions()">
+            Gérer les sessions en attente
+          </button>
+        </div>
+
+        <!-- Erreurs d'import -->
+        <div *ngIf="uploadResult.errors?.length" class="error-list">
+          <h4>⚠️ {{ uploadResult.errors?.length }} erreur(s) d'import</h4>
+          <ul><li *ngFor="let e of uploadResult.errors">{{ e }}</li></ul>
+
+          <!-- Groupées par cause. Le préfixe « Ligne N : » est lu par le
+               serveur comme une localisation, sans rien retirer au message. -->
+          <app-import-errors-panel
+            [groupId]="groupId"
+            surface="BATIMENTS_XLSX"
+            [erreurs]="uploadResult.errors || []">
+          </app-import-errors-panel>
+        </div>
+
+        <!-- Erreurs de recalcul -->
+        <div *ngIf="recalculationErrorDetails.length > 0" class="error-list">
+          <h4>❗ {{ recalculationErrorDetails.length }} erreur(s) de recalcul</h4>
+          <ul>
+            <li *ngFor="let e of recalculationErrorDetails">
+              <span *ngIf="e.rowIndex">Ligne {{ e.rowIndex }} · </span>
+              <span *ngIf="e.buildingId">Bâtiment {{ e.buildingId }} · </span>
+              {{ e.message }}
+            </li>
+          </ul>
+        </div>
+
+        <!-- Colonnes détectées -->
+        <details class="columns-details">
+          <summary>📋 Colonnes détectées ({{ uploadResult.columns_found.length }})</summary>
+          <div class="columns-list">
+            <span *ngFor="let col of uploadResult.columns_found" class="column-tag">{{ col }}</span>
+          </div>
+        </details>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════════════════════════════════
+       SÉPARATEUR + EXPORT (toujours en bas de page)
+  ══════════════════════════════════════════════════ -->
+  <hr class="divider" />
+
+  <div class="card card--export">
+    <div class="card__head card__head--grey">📥 Télécharger un modèle Excel</div>
+    <div class="card__body">
+      <p class="card__intro">
+        Générez un fichier Excel pré-formaté avec les colonnes exactes du parc et de la
+        méthode sélectionnés en haut de page. Utile pour préparer un fichier d'import sans
+        erreur de correspondance.
+      </p>
+      <table class="config-table">
+        <thead>
+          <tr>
+            <th>Parc</th>
+            <th>Méthode</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ getSelectedGroupName() }}</td>
+            <td>{{ getExportSelectedKindName() }}</td>
+            <td>
+              <!-- Action principale de cette carte : le vert n'est pas un
+                   niveau, c'est une couleur de retour. -->
+              <button type="button" class="ui-btn ui-btn--primary"
+                      (click)="downloadExcel()"
+                      [attr.aria-busy]="isExporting"
+                      [disabled]="!exportPossible || isExporting">
+                <i class="pi pi-download" aria-hidden="true"></i>Télécharger Excel
+              </button>
+              <div *ngIf="!exportPossible" class="inline-hint">
+                Choisissez une méthode dans le sélecteur en haut de page.
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div *ngIf="exportError" class="alert alert--error mt-sm">❌ {{ exportError }}</div>
+      <div *ngIf="exportSuccess" class="alert alert--success mt-sm">{{ exportSuccess }}</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- L'assistant propose ; la correspondance s'applique ici, et rien n'est importé
+     sans « Déposer ». -->
+<app-agent-panel class="ui-with-panel__aside"
+                 page="import"
+                 [groupId]="groupId"
+                 [fournirContexte]="fournirContexte"
+                 (proposition)="appliquerPropositionAgent($event)"
+                 (parcModifie)="recalculerBatimentsAgent($event)">
+</app-agent-panel>
+</div>

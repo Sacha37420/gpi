@@ -1,0 +1,25 @@
+# Contexte de build de l'image API (docker build ./backend).
+# Ce qui suit ne sert pas à l'exécution et ne doit pas finir dans l'image.
+# Cf. .doc/documentation_technique/10-release-et-donnees-temporaires.md § 5.
+
+# Secrets locaux : settings.py charge backend/.env.local avec override=True,
+# donc un fichier copié dans l'image l'emporterait sur la configuration du
+# déploiement.
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Caches et sorties locales
+**/__pycache__
+**/*.pyc
+.pytest_cache
+/static
+/media
+
+# Sorties des scripts de mesure (déjà ignorées par git) et dumps de référence,
+# lus seulement par des scripts lancés à la main sur un poste de développement
+# (aucune migration ne les lit).
+pyabcd/scripts/golden_dataset/
+pyabcd/scripts/bench_reports/
+pyabcd/migrations/data/

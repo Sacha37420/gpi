@@ -1,0 +1,18 @@
+/* =========================================================================
+   FICHIER DÉSORMAIS INUTILISÉ — NE PAS RÉIMPORTER
+   =========================================================================
+
+   Ce fichier redéclarait `@layer tailwind-base, primeng, tailwind-utilities;`
+   et réémettait `@tailwind base`, `@tailwind components` et
+   `@tailwind utilities`, exactement comme src/styles.scss. Comme les deux
+   feuilles sont déclarées dans `angular.json`, la préflight Tailwind et
+   l'intégralité des utilitaires générés étaient embarqués DEUX FOIS dans le
+   bundle.
+
+   Le point d'entrée Tailwind unique est désormais `src/styles.scss`.
+
+   Son unique importateur était `cerema-styles.scss`, qui ne le référence
+   plus. Le fichier est conservé vide plutôt que supprimé pour que son
+   remplacement soit explicite dans l'historique Git ; il peut être supprimé
+   sans précaution.
+   ========================================================================= */

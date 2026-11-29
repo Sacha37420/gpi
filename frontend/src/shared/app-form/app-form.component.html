@@ -1,0 +1,52 @@
+<button style="margin-left:12px" *ngIf="design===true" (click)="addRow()" pButton icon="pi pi-plus"></button>
+<div class="flex-grid" *ngFor="let line of grid; let i = index">
+    <div *ngFor="let component of line; let j = index" class="col" [ngClass]="component.cssClass">
+        <ng-container *ngIf="component.type" appDynamicComponent>
+            <div class="actionbtn">
+                <button
+                    pButton
+                    icon="pi pi-trash"
+                    (click)="deleteColumn(i, j)"
+                    class="p-button p-button-danger p-button-sm actionbtn-button"
+                ></button>
+                <button
+                    pButton
+                    icon="pi pi-cog"
+                    class="p-button p-button-secondary p-button-sm actionbtn-button"
+                ></button>
+                <button
+                *ngIf="design && component.slots > 1"
+                pButton
+                icon="pi pi-angle-double-left"
+                (click)="shrinkColumn(i, j)"
+                class="p-button p-button-secondary p-button-sm actionbtn-button"
+            ></button>
+                <button
+                *ngIf="design && getRemainingSlots(i) > 0"
+                pButton
+                icon="pi pi-angle-double-right"
+                (click)="extendColumn(i, j)"
+                class="p-button p-button-secondary p-button-sm actionbtn-button"
+                ></button>
+            </div>
+        </ng-container>
+        <div *ngIf="design && !component.type">
+            <button
+                *ngIf="getRemainingSlots(i) > 0"
+                pButton
+                icon="pi pi-plus"
+                (click)="toggleDropdown(i, j)"
+                class="p-button"
+            ></button>
+            
+            <p-select
+                *ngIf="showDropdown && activeRow === i && activeCol === j"
+                [options]="getAvailableSlots(i)"
+                (onChange)="addColumn(i, $event.value)"
+                placeholder="Select slots"
+                [style]="{ 'min-width': '100px', 'left': '10px' }"
+                appendTo="body"
+            ></p-select>
+        </div>
+    </div>
+</div>

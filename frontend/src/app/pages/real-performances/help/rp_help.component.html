@@ -1,0 +1,971 @@
+<div class="p-4 max-w-4xl">
+
+  <app-group-kind-selector
+      [disableWithPot]="true"
+      (groupChanged)="onGroupChanged($event)"
+      (kindChanged)="onKindChanged($event)"
+      (filtersChanged)="onFiltersChanged()">
+  </app-group-kind-selector>
+
+  <h2 class="text-xl font-bold mb-1">Guide — Performances réelles</h2>
+  <p class="text-sm text-gray-500 mb-6">
+    Cette page explique le fonctionnement du contrôle qualité et de l'analyse de performance
+    pour chaque type de donnée importée.
+  </p>
+
+  <!-- =====================================================================
+       NAV INTERNE
+  ====================================================================== -->
+  <nav class="flex flex-wrap gap-2 mb-8 text-sm">
+    <a href="#import"        class="ui-link">Import</a>
+    <span class="text-gray-300">·</span>
+    <a href="#quality"       class="ui-link">Contrôle qualité</a>
+    <span class="text-gray-300">·</span>
+    <a href="#q-electricite" class="ui-link">Électricité</a>
+    <span class="text-gray-300">·</span>
+    <a href="#q-chauffage"   class="ui-link">Chauffage</a>
+    <span class="text-gray-300">·</span>
+    <a href="#q-froid"       class="ui-link">Froid</a>
+    <span class="text-gray-300">·</span>
+    <a href="#q-env"         class="ui-link">Capteurs env.</a>
+    <span class="text-gray-300">·</span>
+    <a href="#q-dju"         class="ui-link">DJU / DJF</a>
+    <span class="text-gray-300">·</span>
+    <a href="#meteo"         class="ui-link">Météo</a>
+    <span class="text-gray-300">·</span>
+    <a href="#analyse"       class="ui-link">Analyse performance</a>
+    <span class="text-gray-300">·</span>
+    <a href="#degre-heures"  class="ui-link">Degrés heures</a>
+    <span class="text-gray-300">·</span>
+    <a href="#reutiliser"    class="ui-link">Réutiliser dans une méthode</a>
+  </nav>
+
+  <!-- =====================================================================
+       1. IMPORT
+  ====================================================================== -->
+  <section id="import" class="mb-8">
+    <h3 class="text-lg font-semibold border-b pb-1 mb-3">Import de données</h3>
+
+    <!-- Format général -->
+    <h4 class="font-medium text-sm mb-2 mt-4">Format général — tableau large</h4>
+    <p class="text-sm mb-2">
+      Le fichier doit être en <strong>format large</strong> : <em>une ligne = un instant, une colonne par capteur/compteur</em>.
+      Chaque ligne contient l'identifiant du site (et optionnellement du bâtiment et de la section),
+      l'horodatage, et les valeurs mesurées à cet instant.
+    </p>
+    <div class="bg-gray-50 rounded p-3 text-xs font-mono mb-4 overflow-x-auto whitespace-nowrap">
+      id_site,id_batiment,datetime,elec_kwh,gaz_kwh,temp_int,temp_ext<br>
+      SITE_A,BAT_1,2023-01-01 08:00,1250,840,19.4,3.2<br>
+      SITE_A,BAT_1,2023-01-01 09:00,1310,860,19.8,3.5<br>
+      SITE_A,BAT_2,2023-01-01 08:00,980,,21.1,<br>
+      SITE_B,,2023-01-01 08:00,2100,1200,,4.1
+    </div>
+
+    <!-- Colonnes -->
+    <h4 class="font-medium text-sm mb-2">Colonnes attendues</h4>
+    <table class="text-xs w-full border-collapse mb-4">
+      <thead><tr class="bg-gray-100">
+        <th class="p-1 text-left border-b">Colonne</th>
+        <th class="p-1 text-left border-b">Obligatoire</th>
+        <th class="p-1 text-left border-b">Description</th>
+      </tr></thead>
+      <tbody>
+        <tr class="border-b"><td class="p-1 font-mono">id_site</td><td class="p-1 text-green-700">✓</td><td class="p-1">Identifiant du site géographique. Toutes les lignes d'un même site doivent utiliser la même valeur.</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">datetime</td><td class="p-1 text-green-700">✓</td><td class="p-1">Horodatage du relevé (voir formats acceptés ci-dessous).</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">id_batiment</td><td class="p-1 text-gray-400">optionnel</td><td class="p-1">Identifiant du bâtiment. Si absent, les compteurs sont rattachés au niveau site.</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">id_section</td><td class="p-1 text-gray-400">optionnel</td><td class="p-1">Identifiant d'une zone / section dans le bâtiment. Requiert <code>id_batiment</code>.</td></tr>
+        <tr><td class="p-1 font-mono">colonnes de données</td><td class="p-1 text-green-700">≥ 1</td><td class="p-1">Valeurs numériques. Les noms sont libres : vous les associez aux types de capteurs dans l'interface de mapping.</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Niveaux d'entité -->
+    <h4 class="font-medium text-sm mb-2">Hiérarchie des entités</h4>
+    <p class="text-sm mb-2">
+      La granularité d'un compteur est déterminée par les colonnes d'identification présentes :
+    </p>
+    <ul class="text-sm list-disc ml-5 mb-4 space-y-1">
+      <li>Seul <strong>id_site</strong> renseigné → compteur au niveau <em>site</em></li>
+      <li><strong>id_site + id_batiment</strong> → compteur au niveau <em>bâtiment</em></li>
+      <li><strong>id_site + id_batiment + id_section</strong> → compteur au niveau <em>section</em></li>
+    </ul>
+    <div class="bg-amber-50 border border-amber-200 rounded p-3 text-xs text-amber-700 mb-4">
+      <strong>Données extérieures :</strong> les colonnes de type environnemental (température, humidité, DJU…)
+      peuvent être marquées <em>Extérieure</em> dans le mapping. Elles seront toujours rattachées au niveau site,
+      quelle que soit la valeur de <code>id_batiment</code> dans le fichier, et seront disponibles comme
+      référence climatique pour l'analyse de performance.
+    </div>
+
+    <!-- Capteurs multiples du même type -->
+    <h4 class="font-medium text-sm mb-2">Plusieurs capteurs du même type</h4>
+    <p class="text-sm mb-2">
+      Un bâtiment peut avoir plusieurs capteurs de température, plusieurs compteurs électriques, etc.
+      Pour les distinguer, renseignez le champ <strong>Réf. compteur</strong> dans le mapping :
+    </p>
+    <ul class="text-sm list-disc ml-5 mb-2 space-y-1">
+      <li>Deux colonnes <code>temp_salle_A</code> et <code>temp_salle_B</code> toutes deux typées <em>temperature</em>
+          avec des refs différentes (<em>Salle A</em> / <em>Salle B</em>) créent deux compteurs distincts.</li>
+      <li>Un import ultérieur utilisant la même ref retrouvera le bon compteur et mettra à jour ses relevés.</li>
+      <li>Si la ref est laissée vide, un seul compteur est créé par type par entité (comportement par défaut).</li>
+    </ul>
+    <div class="bg-gray-50 rounded p-3 text-xs font-mono mb-4 overflow-x-auto whitespace-nowrap">
+      Colonne fichier &nbsp;&nbsp;| Type &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| Réf. compteur | Extérieure<br>
+      temp_salle_a &nbsp;&nbsp;&nbsp;&nbsp;| temperature | Salle A &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| ☐<br>
+      temp_salle_b &nbsp;&nbsp;&nbsp;&nbsp;| temperature | Salle B &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| ☐<br>
+      temp_meteo &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| temperature | Station météo | ☑
+    </div>
+
+    <!-- Formats de fichier -->
+    <h4 class="font-medium text-sm mb-2">Formats de fichier acceptés</h4>
+    <table class="text-xs w-full border-collapse mb-4">
+      <thead><tr class="bg-gray-100">
+        <th class="p-1 text-left border-b">Format</th>
+        <th class="p-1 text-left border-b">Extension</th>
+        <th class="p-1 text-left border-b">Détails</th>
+      </tr></thead>
+      <tbody>
+        <tr class="border-b">
+          <td class="p-1">CSV</td>
+          <td class="p-1 font-mono">.csv</td>
+          <td class="p-1">Séparateur détecté automatiquement parmi <code>,</code> <code>;</code> <code>tabulation</code>. Encodage UTF-8 (avec ou sans BOM). Les guillemets doubles autour des valeurs sont supportés.</td>
+        </tr>
+        <tr class="border-b">
+          <td class="p-1">Excel</td>
+          <td class="p-1 font-mono">.xlsx / .xls</td>
+          <td class="p-1">Premier onglet utilisé. Les cellules de type date/heure Excel sont converties automatiquement.</td>
+        </tr>
+        <tr>
+          <td class="p-1">JSON</td>
+          <td class="p-1 font-mono">.json</td>
+          <td class="p-1">Tableau d'objets JSON : <code>[&#123;"id_site":"A","datetime":"…","elec":1250&#125;, …]</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Formats de date -->
+    <h4 class="font-medium text-sm mb-2">Formats de date / heure acceptés</h4>
+    <ul class="text-xs font-mono list-disc ml-5 mb-4 space-y-1 text-gray-700">
+      <li>2023-01-15 08:30:00</li>
+      <li>2023-01-15 08:30</li>
+      <li>2023-01-15T08:30:00 &nbsp;<span class="font-sans text-gray-400">(ISO 8601)</span></li>
+      <li>2023-01-15 &nbsp;<span class="font-sans text-gray-400">(date seule → 00:00:00 implicite)</span></li>
+      <li>15/01/2023 08:30:00 &nbsp;<span class="font-sans text-gray-400">(format FR)</span></li>
+      <li>15/01/2023</li>
+    </ul>
+
+    <!-- Types de capteurs -->
+    <h4 class="font-medium text-sm mb-2">Types de capteurs / compteurs</h4>
+    <table class="text-xs w-full border-collapse mb-4">
+      <thead><tr class="bg-gray-100">
+        <th class="p-1 text-left border-b">Identifiant</th>
+        <th class="p-1 text-left border-b">Libellé</th>
+        <th class="p-1 text-left border-b">Unité</th>
+        <th class="p-1 text-left border-b">Extérieure possible</th>
+      </tr></thead>
+      <tbody>
+        <tr class="border-b bg-yellow-50"><td class="p-1 font-mono">electricite</td><td class="p-1">Électricité</td><td class="p-1">kWh</td><td class="p-1">—</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">gaz</td><td class="p-1">Gaz naturel</td><td class="p-1">kWh</td><td class="p-1">—</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">fioul</td><td class="p-1">Fioul</td><td class="p-1">kWh</td><td class="p-1">—</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">bois</td><td class="p-1">Bois / Biomasse</td><td class="p-1">kWh</td><td class="p-1">—</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">granules</td><td class="p-1">Granulés</td><td class="p-1">kWh</td><td class="p-1">—</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">reseau_chaleur</td><td class="p-1">Réseau de chaleur urbain</td><td class="p-1">kWh</td><td class="p-1">—</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">reseau_froid</td><td class="p-1">Réseau de froid urbain</td><td class="p-1">kWh</td><td class="p-1">—</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">propane</td><td class="p-1">Propane / GPL</td><td class="p-1">kWh</td><td class="p-1">—</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">charbon</td><td class="p-1">Charbon</td><td class="p-1">kWh</td><td class="p-1">—</td></tr>
+        <tr class="border-b"><td class="p-1 font-mono">autre</td><td class="p-1">Autre énergie</td><td class="p-1">kWh</td><td class="p-1">—</td></tr>
+        <tr class="border-b bg-green-50"><td class="p-1 font-mono">temperature</td><td class="p-1">Température</td><td class="p-1">°C</td><td class="p-1 text-green-700">✓</td></tr>
+        <tr class="border-b bg-green-50"><td class="p-1 font-mono">luminosite</td><td class="p-1">Luminosité</td><td class="p-1">lux</td><td class="p-1 text-green-700">✓</td></tr>
+        <tr class="border-b bg-green-50"><td class="p-1 font-mono">humidite</td><td class="p-1">Humidité relative</td><td class="p-1">%</td><td class="p-1 text-green-700">✓</td></tr>
+        <tr class="border-b bg-green-50"><td class="p-1 font-mono">co2</td><td class="p-1">CO₂</td><td class="p-1">ppm</td><td class="p-1 text-green-700">✓</td></tr>
+        <tr class="border-b bg-green-50"><td class="p-1 font-mono">dju</td><td class="p-1">Degrés Jours Unifiés — chauffage</td><td class="p-1">°C·j</td><td class="p-1 text-green-700">✓</td></tr>
+        <tr class="bg-green-50"><td class="p-1 font-mono">djf</td><td class="p-1">Degrés Jours Unifiés — refroidissement</td><td class="p-1">°C·j</td><td class="p-1 text-green-700">✓</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Valeurs manquantes -->
+    <h4 class="font-medium text-sm mb-2">Valeurs manquantes et réimport</h4>
+    <ul class="text-sm list-disc ml-5 mb-4 space-y-1">
+      <li>Les cellules vides ou non numériques sont <strong>ignorées</strong> sans erreur. Vous pouvez donc importer un fichier avec des colonnes partiellement remplies.</li>
+      <li>Un <strong>réimport du même fichier</strong> est sans danger : pour chaque paire <em>(compteur, horodatage)</em> déjà existante, la valeur est mise à jour ; les nouvelles lignes sont insérées.</li>
+      <li>Un import de données <strong>corrigées</strong> sur une période déjà importée écrasera les anciennes valeurs.</li>
+    </ul>
+
+    <!-- Processus -->
+    <div class="bg-blue-50 border border-blue-200 rounded p-3 text-xs text-blue-700">
+      <strong>Import en 3 étapes</strong> (prepare → process × N entités → cleanup) :<br>
+      <ol class="list-decimal ml-4 mt-1 space-y-1">
+        <li><em>Prepare</em> : le fichier est analysé, les entités détectées et les données mises en table temporaire côté serveur.</li>
+        <li><em>Process</em> : chaque entité est traitée individuellement — création ou réutilisation des bâtiments, compteurs et relevés.</li>
+        <li><em>Cleanup</em> : la table temporaire est supprimée.</li>
+      </ol>
+      En cas d'interruption réseau après le prepare, les données temporaires restent disponibles 24 h. Relancer depuis l'étape <em>process</em> sans repartir du fichier.
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2. CONTRÔLE QUALITÉ — INTRODUCTION
+  ====================================================================== -->
+  <section id="quality" class="mb-8">
+    <h3 class="text-lg font-semibold border-b pb-1 mb-3">Contrôle qualité</h3>
+
+    <p class="text-sm mb-3">
+      Le contrôle qualité analyse les relevés sur une période définie et évalue la fiabilité
+      des données <strong>par année civile, par compteur et par type de vérification</strong>.
+      Les résultats sont stockés dans la table <code class="text-xs bg-gray-100 px-1 rounded">quality_results_&#123;groupe&#125;</code>
+      et peuvent être consultés ou filtrés par année.
+    </p>
+
+    <p class="text-sm mb-3">
+      Les vérifications s'appliquent différemment selon la catégorie du compteur.
+      Un résultat ✓ <span class="text-green-600 font-medium">valide</span> indique que la donnée
+      répond aux critères de qualité pour l'année considérée.
+      Un résultat ✗ <span class="text-red-500 font-medium">invalide</span> signale un problème
+      qui devra être corrigé avant d'utiliser cette année dans l'analyse.
+    </p>
+  </section>
+
+  <!-- =====================================================================
+       2a. ÉLECTRICITÉ
+  ====================================================================== -->
+  <section id="q-electricite" class="mb-8">
+    <h4 class="font-semibold mb-3 flex items-center gap-2">
+      <span class="inline-block w-3 h-3 rounded-full bg-yellow-400"></span>
+      Électricité — 3 vérifications
+    </h4>
+
+    <!-- Vérif 1 -->
+    <div class="border rounded-lg mb-3 overflow-hidden">
+      <div class="bg-yellow-50 px-3 py-2 font-medium text-sm flex items-center gap-2">
+        <span class="font-mono text-xs bg-yellow-100 px-1 rounded">electricity_monthly_coverage</span>
+        Couverture mensuelle
+      </div>
+      <div class="p-3 text-sm space-y-1">
+        <p><strong>Critère :</strong> chaque mois de l'année doit comporter au moins un relevé
+          <em>strictement positif</em>.</p>
+        <p><strong>Valeur stockée :</strong> nombre de mois couverts (de 0 à 12).</p>
+        <p class="text-green-700">✓ Valide si 12/12 mois couverts.</p>
+        <p class="text-gray-500 text-xs">
+          Garantit l'absence de lacunes mensuelles complètes, signe de pannes prolongées
+          ou d'absence de données transmises.
+        </p>
+      </div>
+    </div>
+
+    <!-- Vérif 2 -->
+    <div class="border rounded-lg mb-3 overflow-hidden">
+      <div class="bg-yellow-50 px-3 py-2 font-medium text-sm flex items-center gap-2">
+        <span class="font-mono text-xs bg-yellow-100 px-1 rounded">heating_or_dju_check</span>
+        Chauffage ou corrélation DJU
+      </div>
+      <div class="p-3 text-sm space-y-1">
+        <p><strong>Principe :</strong> l'électricité est souvent liée aux conditions climatiques
+          (chauffage électrique, ventilation thermique). La vérification s'effectue en deux temps :</p>
+        <ol class="list-decimal ml-5 space-y-1 text-sm">
+          <li>
+            <strong>Chauffage présent :</strong> si le site possède un compteur de chauffage
+            (gaz, fioul, réseau de chaleur, etc.) avec au moins une valeur strictement positive
+            sur l'année → condition satisfaite.
+          </li>
+          <li>
+            <strong>Corrélation DJU :</strong> sinon, on calcule le coefficient de Pearson entre
+            les sommes mensuelles d'électricité et de DJU. Si
+            <code class="text-xs bg-gray-100 px-1 rounded">|r| ≥ 0,3</code> → condition satisfaite.
+          </li>
+        </ol>
+        <p><strong>Valeur stockée :</strong> coefficient de Pearson (ou null si chauffage détecté).</p>
+        <p class="text-gray-500 text-xs">
+          Un minimum de 3 paires (mois, valeur) est requis pour calculer le coefficient.
+          En dessous, la vérification échoue par défaut.
+        </p>
+      </div>
+    </div>
+
+    <!-- Vérif 3 -->
+    <div class="border rounded-lg mb-3 overflow-hidden">
+      <div class="bg-yellow-50 px-3 py-2 font-medium text-sm flex items-center gap-2">
+        <span class="font-mono text-xs bg-yellow-100 px-1 rounded">consumption_per_m²</span>
+        Consommation au m²
+      </div>
+      <div class="p-3 text-sm space-y-1">
+        <p>
+          <strong>Critère :</strong> la consommation annuelle totale divisée par la surface
+          du périmètre associé au compteur doit être comprise entre
+          <strong>5 et 500 kWh/m²</strong>.
+        </p>
+        <p>
+          <strong>Surface :</strong> somme du champ <code class="text-xs bg-gray-100 px-1 rounded">surface</code>
+          de tous les enregistrements dans la table inputs correspondant au périmètre du compteur
+          (site, bâtiment ou section selon le niveau du compteur).
+        </p>
+        <p><strong>Valeur stockée :</strong> ratio calculé en kWh/m².</p>
+        <p class="text-green-700">✓ Valide si 5 ≤ ratio ≤ 500 kWh/m².</p>
+        <div class="bg-amber-50 border border-amber-200 rounded p-2 text-xs text-amber-700 mt-1">
+          Si la surface est nulle ou absente dans les données bâtiment, la vérification
+          échoue automatiquement. Compléter la surface dans le formulaire bâtiment.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2b. CHAUFFAGE
+  ====================================================================== -->
+  <section id="q-chauffage" class="mb-8">
+    <h4 class="font-semibold mb-3 flex items-center gap-2">
+      <span class="inline-block w-3 h-3 rounded-full bg-orange-500"></span>
+      Chauffage — 1 vérification
+    </h4>
+    <p class="text-xs text-gray-500 mb-2">
+      Types concernés : gaz · fioul · bois · granulés · réseau de chaleur · propane · charbon · autre
+    </p>
+
+    <div class="border rounded-lg mb-3 overflow-hidden">
+      <div class="bg-orange-50 px-3 py-2 font-medium text-sm flex items-center gap-2">
+        <span class="font-mono text-xs bg-orange-100 px-1 rounded">monthly_nonneg</span>
+        Valeurs mensuelles non négatives
+      </div>
+      <div class="p-3 text-sm space-y-1">
+        <p>
+          <strong>Critère :</strong> pour chaque mois où des données existent, la somme des
+          relevés doit être <strong>≥ 0</strong>.
+        </p>
+        <p><strong>Valeur stockée :</strong> nombre de mois avec une somme négative.</p>
+        <p class="text-green-700">✓ Valide si 0 mois négatif.</p>
+        <p class="text-gray-500 text-xs">
+          Les mois sans aucun relevé sont ignorés (pas de pénalité pour les périodes creuses).
+          Seules les sommes strictement négatives signalent une anomalie (erreur de signe,
+          retour d'énergie non attendu, etc.).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2c. RÉSEAU DE FROID
+  ====================================================================== -->
+  <section id="q-froid" class="mb-8">
+    <h4 class="font-semibold mb-3 flex items-center gap-2">
+      <span class="inline-block w-3 h-3 rounded-full bg-cyan-500"></span>
+      Réseau de froid — 1 vérification
+    </h4>
+
+    <div class="border rounded-lg mb-3 overflow-hidden">
+      <div class="bg-cyan-50 px-3 py-2 font-medium text-sm flex items-center gap-2">
+        <span class="font-mono text-xs bg-cyan-100 px-1 rounded">monthly_nonneg</span>
+        Valeurs mensuelles non négatives
+      </div>
+      <div class="p-3 text-sm">
+        <p>Même principe que pour les fluides de chauffage : somme mensuelle ≥ 0.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2d. CAPTEURS ENVIRONNEMENTAUX
+  ====================================================================== -->
+  <section id="q-env" class="mb-8">
+    <h4 class="font-semibold mb-3 flex items-center gap-2">
+      <span class="inline-block w-3 h-3 rounded-full bg-green-500"></span>
+      Capteurs environnementaux — 2 vérifications
+    </h4>
+    <p class="text-xs text-gray-500 mb-2">
+      Types concernés : température · luminosité · humidité · CO₂
+    </p>
+
+    <!-- Vérif 1 -->
+    <div class="border rounded-lg mb-3 overflow-hidden">
+      <div class="bg-green-50 px-3 py-2 font-medium text-sm flex items-center gap-2">
+        <span class="font-mono text-xs bg-green-100 px-1 rounded">data_duration_days</span>
+        Durée des données
+      </div>
+      <div class="p-3 text-sm space-y-1">
+        <p>
+          <strong>Calcul :</strong> durée entre le premier et le dernier relevé de l'année,
+          exprimée en jours.
+        </p>
+        <p><strong>Valeur stockée :</strong> nombre de jours de couverture.</p>
+        <p class="text-green-700">✓ Valide si durée > 0 (au moins deux relevés distincts).</p>
+      </div>
+    </div>
+
+    <!-- Vérif 2 -->
+    <div class="border rounded-lg mb-3 overflow-hidden">
+      <div class="bg-green-50 px-3 py-2 font-medium text-sm flex items-center gap-2">
+        <span class="font-mono text-xs bg-green-100 px-1 rounded">max_gap_hours</span>
+        Trou maximum entre relevés
+      </div>
+      <div class="p-3 text-sm space-y-1">
+        <p>
+          <strong>Calcul :</strong> durée maximale (en heures) entre deux relevés consécutifs
+          sur l'année.
+        </p>
+        <p><strong>Valeur stockée :</strong> trou max en heures.</p>
+        <p class="text-green-700">✓ Valide si trou max > 0 (au moins deux relevés distincts).</p>
+        <p class="text-gray-500 text-xs">
+          Cette vérification permet de détecter des interruptions prolongées du capteur.
+          Le seuil d'alerte dépend de votre usage ; la valeur brute est consultable dans la
+          page Contrôle qualité.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2e. DJU / DJF
+  ====================================================================== -->
+  <section id="q-dju" class="mb-8">
+    <h4 class="font-semibold mb-3 flex items-center gap-2">
+      <span class="inline-block w-3 h-3 rounded-full bg-purple-500"></span>
+      DJU et DJF — 2 vérifications
+    </h4>
+
+    <p class="text-sm mb-3">
+      Les <strong>Degrés Jours Unifiés</strong> (DJU pour le chauffage, DJF pour le
+      refroidissement) sont traités comme des capteurs environnementaux :
+      les vérifications <code class="text-xs bg-gray-100 px-1 rounded">data_duration_days</code>
+      et <code class="text-xs bg-gray-100 px-1 rounded">max_gap_hours</code> s'appliquent
+      de la même manière que pour les capteurs température/CO₂/etc.
+    </p>
+
+    <div class="bg-purple-50 border border-purple-200 rounded p-3 text-sm text-purple-800">
+      <strong>Importance pour l'analyse :</strong> sans DJU/DJF de bonne qualité, les
+      régressions climatiques ne pourront pas être calculées pour les fluides de chauffage,
+      de refroidissement ou d'électricité climatisée.
+      Deux sources : importer des DJU/DJF d'une station météo pour le site, ou les
+      <a href="#meteo" class="ui-link">calculer depuis la position de chaque bâtiment</a>.
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2f. MÉTÉO — DJU/DJF calculés
+  ====================================================================== -->
+  <section id="meteo" class="mb-8">
+    <h3 class="text-lg font-semibold border-b pb-1 mb-3">Météo — DJU / DJF calculés depuis la position</h3>
+
+    <p class="text-sm mb-3">
+      La page <strong>Météo</strong> liste les bâtiments qui portent un compteur d'énergie, avec leur
+      latitude et leur longitude (colonnes <code class="text-xs bg-gray-100 px-1 rounded">_latitude_</code> /
+      <code class="text-xs bg-gray-100 px-1 rounded">_longitude_</code> du parc, modifiables comme dans le
+      tableur des données bâtiment) et deux <em>bases</em> de température par bâtiment.
+    </p>
+
+    <h4 class="font-medium text-sm mb-2">Formule</h4>
+    <div class="bg-gray-50 rounded p-3 font-mono text-xs mb-3 space-y-1">
+      <p>T<sub>moy</sub> = (T<sub>min</sub> + T<sub>max</sub>) / 2 &nbsp;&nbsp;<span class="font-sans text-gray-500">— minimum et maximum du jour, méthode Météo-France</span></p>
+      <p class="text-orange-700">DJU = max(0, base DJU − T<sub>moy</sub>) &nbsp;&nbsp;<span class="font-sans text-gray-500">— défaut : base 18 °C</span></p>
+      <p class="text-cyan-700">DJF = max(0, T<sub>moy</sub> − base DJF) &nbsp;&nbsp;<span class="font-sans text-gray-500">— défaut : base 24 °C</span></p>
+    </div>
+    <p class="text-xs text-gray-500 mb-3">
+      18 °C est la base des DJU publiés en France. 24 °C pour les DJF : au-dessous de cette moyenne journalière,
+      la climatisation d'un bâtiment tertiaire courant reste marginale, et une base plus basse rendrait DJU et
+      DJF presque parfaitement anti-corrélés, ce que la régression à deux variables ne supporte pas. Les deux
+      bases se règlent bâtiment par bâtiment et s'enregistrent à la sortie du champ.
+    </p>
+
+    <h4 class="font-medium text-sm mb-2">Ce que fait « Appliquer »</h4>
+    <ol class="text-sm list-decimal ml-5 mb-3 space-y-1">
+      <li>Pour chaque bâtiment positionné : lecture des températures journalières d'<strong>Open-Meteo Archive</strong>
+          (réanalyse ERA5, gratuite, sans clé) sur la période couverte par ses relevés d'énergie, bornée à sept
+          jours avant aujourd'hui.</li>
+      <li>Calcul des DJU et DJF journaliers aux bases du bâtiment.</li>
+      <li>Écriture sur deux compteurs du bâtiment, de type <code>dju</code> et <code>djf</code>, de référence
+          <code>meteo</code> : leurs relevés de la période sont <strong>remplacés</strong>. Un DJU importé d'un fichier
+          n'a pas cette référence et n'est jamais touché.</li>
+    </ol>
+    <div class="bg-amber-50 border border-amber-200 rounded p-3 text-xs text-amber-700 mb-3">
+      Un bâtiment sans position, sans relevé d'énergie, ou dont les relevés sont tous trop récents pour l'archive
+      est <em>non traité</em> et nommé dans le compte rendu. Une erreur réseau sur un bâtiment n'empêche pas les
+      autres. Après un calcul, relancez l'analyse de performance : les modèles ne relisent les DJU/DJF qu'à ce moment.
+    </div>
+
+    <h4 class="font-medium text-sm mb-2">Quels DJU/DJF l'analyse utilise pour un bâtiment</h4>
+    <ol class="text-sm list-decimal ml-5 mb-3 space-y-1">
+      <li><strong>Ses propres compteurs</strong> DJU/DJF (ceux que la page Météo écrit sur sa ligne).</li>
+      <li>À défaut, la <strong>station de son site</strong> : les compteurs DJU/DJF de niveau <em>site</em>
+          (une colonne importée comme donnée extérieure).</li>
+      <li>À défaut, tous les compteurs DJU/DJF du site — le comportement historique.</li>
+    </ol>
+    <p class="text-xs text-gray-500">
+      La même règle sert à afficher et à modifier les lignes DJU/DJF du tableau d'analyse : la valeur montrée,
+      la valeur modifiée et la valeur régressée sont la même.
+    </p>
+  </section>
+
+  <!-- =====================================================================
+       3. ANALYSE DE PERFORMANCE
+  ====================================================================== -->
+  <section id="analyse" class="mb-8">
+    <h3 class="text-lg font-semibold border-b pb-1 mb-3">Analyse de performance</h3>
+
+    <p class="text-sm mb-4">
+      L'analyse compare la consommation réelle sur les <em>années de travail</em>
+      à une consommation théorique calculée à partir d'un modèle ajusté sur les
+      <em>années de référence</em>.
+    </p>
+
+    <!-- Etapes -->
+    <h4 class="font-medium mb-2 text-sm">Étapes</h4>
+    <ol class="text-sm list-decimal ml-5 mb-4 space-y-2">
+      <li>
+        <strong>Choisir les années de référence</strong> — années dont la qualité des données
+        est validée et qui servent à construire le modèle (état "avant travaux").
+        Idéalement 2 à 3 ans pour des régressions robustes.
+        <p class="text-xs text-gray-500 mt-1">
+          <strong>Au mois près.</strong> Une année de référence compte par défaut pour ses
+          douze mois. Dépliez-la pour n'en retenir qu'une partie : un déménagement en cours
+          d'année, des travaux, une fermeture exceptionnelle sortent ainsi du calcul sans
+          qu'il faille écarter l'année entière. Seuls les mois cochés ajustent les
+          coefficients, et la courbe « référence mesurée » du graphique ne montre qu'eux.
+        </p>
+      </li>
+      <li>
+        <strong>Choisir les années de travail</strong> — années à évaluer (état "après travaux").
+        Une année ne peut pas être simultanément de référence et de travail.
+      </li>
+      <li>
+        <strong>Lancer l'analyse</strong> — le serveur ajuste un modèle par
+        (bâtiment × fluide), puis calcule les gains mensuels.
+      </li>
+    </ol>
+
+    <!-- Fluides chauffage -->
+    <div class="border rounded-lg mb-3 overflow-hidden">
+      <div class="bg-orange-50 px-3 py-2 font-medium text-sm">
+        Fluides de chauffage — régression DJU
+      </div>
+      <div class="p-3 text-sm space-y-2">
+        <p>
+          Le modèle est une <strong>régression linéaire</strong> entre la consommation mensuelle
+          et les DJU mensuels sur les années de référence :
+        </p>
+        <div class="bg-gray-50 rounded p-2 font-mono text-xs text-center">
+          Consommation = <em>a</em> × DJU + <em>b</em>
+        </div>
+        <p>
+          Sur les années de travail, la consommation théorique est recalculée à partir des DJU
+          réels. Le <strong>gain</strong> est la différence théorique − réel :
+        </p>
+        <ul class="list-none ml-3 space-y-1 text-xs">
+          <li class="text-green-600">+ gain positif → économies (moins consommé qu'attendu)</li>
+          <li class="text-red-500">− gain négatif → surconsommation</li>
+        </ul>
+        <h5 class="font-medium text-sm pt-2">Le modèle est-il assez bon ? Les critères de l'IPMVP</h5>
+        <p>
+          Sous chaque compteur, le modèle est écrit en clair avec trois indicateurs mesurés
+          sur les mois de référence qui ont servi à l'ajuster. Chacun est <span
+          class="text-green-700 font-medium">vert</span> s'il tient son critère,
+          <span class="text-red-700 font-medium">rouge</span> sinon, gris s'il n'a pas pu
+          être calculé — auquel cas le verdict d'ensemble est suspendu, pas négatif.
+        </p>
+        <p class="text-xs text-gray-500">
+          L'IPMVP ne fixe pas lui-même de seuils chiffrés : il renvoie à l'<strong>ASHRAE
+          Guideline 14</strong>, dont l'annexe B donne les bornes ci-dessous
+          <strong>pour des données mensuelles</strong>. Elles ne valent pas pour de
+          l'horaire, où l'on admet CV(RMSE) ≤ 30 % et NMBE ≤ ±10 %. Toute la chaîne agrège
+          ici au mois.
+        </p>
+        <ul class="list-disc ml-5 space-y-1 text-xs">
+          <li>
+            <strong>R² ≥ 0,75</strong> — part de la variation de consommation que le modèle
+            explique. En dessous, le climat n'explique qu'une partie de ce que fait le
+            bâtiment : isolation, process, occupation irrégulière.
+          </li>
+          <li>
+            <strong>CV(RMSE) ≤ 20 %</strong> — dispersion des écarts mensuels autour du
+            modèle, rapportée à la consommation moyenne. C'est <em>lui</em> qui dit si le
+            modèle est assez précis pour mesurer une économie : une économie plus petite que
+            la dispersion du modèle ne se démontre pas.
+          </li>
+          <li>
+            <strong>|NMBE| ≤ 5 %</strong> — biais moyen normalisé : le modèle sur-estime-t-il
+            ou sous-estime-t-il en moyenne ? <em>À savoir</em> : sur la période qui a servi à
+            l'ajustement, le NMBE d'un moindre carré avec ordonnée à l'origine est nul par
+            construction, les écarts se compensant exactement. Il passera donc toujours son
+            test ici ; ce sont R² et CV(RMSE) qui jugent réellement.
+          </li>
+        </ul>
+        <p class="text-xs text-gray-500">
+          Les deux derniers suivent l'annexe B : la somme des écarts est divisée par
+          (n − p), où <em>n</em> est le nombre de mois retenus et <em>p</em> le nombre de
+          paramètres ajustés — deux pour une régression à une variable, trois pour deux
+          variables, <strong>un</strong> pour la constante, et une moyenne par mois présent
+          pour le profil mensuel. Un profil ajusté sur une seule année n'a donc aucun degré
+          de liberté résiduel : CV(RMSE) et NMBE sont affichés « non calculés » plutôt que
+          fabriqués, et son R² vaut 1 — non parce qu'il explique tout, mais parce qu'il
+          recopie sa référence mois par mois. La constante, avec son paramètre unique,
+          garde (n − 1) degrés de liberté : ses trois indicateurs sont calculables dès une
+          seule année de référence.
+        </p>
+
+        <h5 class="font-medium text-sm pt-2">Saison de chauffe</h5>
+        <p>
+          Une chaudière gaz, fioul, bois ou granulés ne chauffe pas en juillet. Ses relevés
+          d'été ne disent rien de la loi conso/DJU : mêlés aux autres, ils aplatissent la
+          pente et font sous-estimer la sensibilité au froid des mois de chauffe.
+        </p>
+        <p>
+          Le bouton <em>Modifier le modèle</em> permet donc de déclarer les
+          <strong>mois de chauffe</strong> du compteur — par compteur, ou pour tous les
+          compteurs d'un même fluide. Deux conséquences, et c'est tout :
+        </p>
+        <ul class="list-disc ml-5 space-y-1 text-xs">
+          <li>
+            sur les années de référence, <strong>seuls ces mois ajustent</strong>
+            <em>a</em> et <em>b</em> ;
+          </li>
+          <li>
+            sur les années de travail, la consommation théorique des autres mois est
+            <strong>nulle</strong> — ce qui y est consommé apparaît donc entièrement en
+            surconsommation, ce qui est bien l'information cherchée pour un chauffage
+            resté allumé hors saison.
+          </li>
+        </ul>
+        <p class="text-xs text-gray-500">
+          Sans saison déclarée, le modèle vaut toute l'année : c'est le comportement par
+          défaut, et celui de toutes les analyses antérieures. Comme tout modèle manuel,
+          une saison n'est prise en compte qu'au prochain lancement de l'analyse.
+        </p>
+      </div>
+    </div>
+
+    <!-- Réseau de froid -->
+    <div class="border rounded-lg mb-3 overflow-hidden">
+      <div class="bg-cyan-50 px-3 py-2 font-medium text-sm">
+        Réseau de froid — régression DJF
+      </div>
+      <div class="p-3 text-sm">
+        <p>
+          Même principe que pour le chauffage, mais avec les <strong>DJF</strong>
+          (Degrés Jours Unifiés de refroidissement) :
+        </p>
+        <div class="bg-gray-50 rounded p-2 font-mono text-xs text-center mt-2">
+          Consommation = <em>a</em> × DJF + <em>b</em>
+        </div>
+      </div>
+    </div>
+
+    <!-- Électricité -->
+    <div class="border rounded-lg mb-3 overflow-hidden">
+      <div class="bg-yellow-50 px-3 py-2 font-medium text-sm">
+        Électricité — DJU, DJF, les deux, ou aucun des deux
+      </div>
+      <div class="p-3 text-sm space-y-2">
+        <p>
+          Un compteur d'électricité porte souvent plusieurs usages à la fois : chauffage
+          d'appoint, climatisation, et des postes insensibles au climat. Tout l'éventail
+          des modèles lui est donc ouvert, et ce sont les corrélations mesurées sur les
+          années de référence qui tranchent :
+        </p>
+        <ol class="list-decimal ml-5 text-sm space-y-1">
+          <li>
+            Calculer le coefficient de Pearson entre la consommation mensuelle et les DJU
+            mensuels sur les années de référence, puis le même avec les DJF.
+          </li>
+          <li>
+            Les <strong>deux</strong> |r| ≥ 0,3 : régression à deux variables —
+            Consommation = <em>a</em> × DJU + <em>c</em> × DJF + <em>b</em>.
+          </li>
+          <li>
+            Un seul |r| ≥ 0,3 : régression sur cette variable-là.
+          </li>
+          <li>
+            Aucun |r| ≥ 0,3 : <strong>constante</strong> — la consommation théorique de
+            chaque mois est la moyenne de tous les mois de référence. Rien n'a été mesuré
+            qui explique cette consommation, et un modèle à un seul paramètre est
+            exactement ce qui l'énonce.
+          </li>
+        </ol>
+        <p class="text-xs text-gray-500 mt-1">
+          C'est la valeur absolue de r qui décide : une consommation qui décroît quand
+          les DJU montent est tout aussi expliquée par les DJU.
+        </p>
+        <p class="text-xs text-gray-500">
+          DJU et DJF étant fortement anti-corrélés sur une année, le modèle à deux
+          variables n'est pas toujours calculable — les deux séries peuvent être
+          colinéaires. Dans ce cas l'analyse retombe sur la variable la mieux corrélée
+          et le signale dans ses avertissements, plutôt que d'afficher deux coefficients
+          qui ne voudraient rien dire.
+        </p>
+        <p class="text-xs text-gray-500">
+          La constante ne tient compte d'aucune variation : elle convient aux postes
+          réellement plats (serveurs, process continu), et son R² nul dit honnêtement
+          qu'elle n'explique rien là où la consommation varie.
+        </p>
+        <p class="text-xs text-gray-500">
+          <strong>Le profil mensuel</strong> — une moyenne par mois civil — reste
+          disponible, mais par un modèle manuel, c'est-à-dire par une décision dont il
+          reste une trace. Il se justifie quand la saisonnalité est réelle sans être
+          thermique : durée d'éclairement, occupation (vacances scolaires, creux d'août),
+          longueur du mois (février contre janvier, c'est 10 % d'écart à comportement
+          identique). Mais il pose <strong>douze</strong> paramètres, et sur une seule
+          année de référence il reproduit cette année à l'identique : le « théorique »
+          devient alors la consommation de l'année de référence, mois par mois, incidents
+          compris. Deux années de référence au moins, donc, pour qu'il ait un sens.
+        </p>
+      </div>
+    </div>
+
+    <!-- Modèle manuel -->
+    <div class="bg-amber-50 border border-amber-200 rounded p-3 text-sm text-amber-900 mb-3">
+      <strong>Modifier un modèle :</strong> le bouton « Modifier le modèle » choisit les
+      <em>variables</em> — DJU, DJF, les deux, ou aucune — pour un compteur ou pour tous
+      les compteurs d'un fluide. Il ne permet pas de saisir les coefficients : ceux-ci
+      sont mesurés sur les années de référence, et une pente saisie à la main aurait
+      l'apparence d'une mesure sans en être une. Le choix ne change rien aux chiffres
+      tant que l'analyse n'est pas relancée.
+      <br><strong>Revenir en automatique :</strong> dans le même formulaire, « Supprimer le
+      modèle manuel → auto » efface la consigne (du compteur, ou globale du fluide) ; au
+      prochain lancement, les variables sont de nouveau choisies par corrélation.
+      <br><strong>Savoir où en est votre consigne :</strong> l'étiquette à côté du compteur
+      le dit, en comparant la consigne au modèle qui a produit les chiffres affichés.
+      <em>Vert</em> — « appliqué » : les coefficients ont été mesurés sous cette consigne.
+      <em>Orange</em> — « relancez l'analyse » : la consigne a été enregistrée depuis le
+      dernier calcul. <em>Rouge</em> — « NON appliqué » : une analyse a tourné depuis son
+      enregistrement et les chiffres ne la suivent pas ; le motif est alors écrit dans les
+      avertissements du calcul, en haut de la page. Le cas le plus fréquent est une période
+      de référence et une saison de chauffe qui, une fois recoupées, laissent moins de deux
+      mois à ajuster : le compteur n'est pas recalculé, et ses chiffres sont ceux du calcul
+      précédent.
+    </div>
+
+    <!-- Lignes DJU/DJF -->
+    <div class="bg-purple-50 border border-purple-200 rounded p-3 text-sm text-purple-900 mb-3">
+      <strong>Lignes DJU et DJF du tableau :</strong> sous Réel / Théorique / Gain, chaque tableau
+      montre les DJU et DJF mensuels du bâtiment — les mêmes pour tous ses compteurs — lus sur les
+      relevés tels qu'ils sont <em>maintenant</em>. « Modifier les DJU/DJF » ouvre la saisie pour une
+      année ; à l'enregistrement, les relevés existants de chaque mois modifié sont mis à l'échelle
+      pour atteindre la valeur saisie (répartition uniforme s'ils valaient tous zéro). Aucun relevé
+      n'est créé : un mois sans relevé ne se modifie pas, il se calcule (page Météo) ou s'importe.
+      Le théorique et les gains datent du dernier calcul : relancez l'analyse après une modification.
+    </div>
+
+    <!-- Vue d'ensemble -->
+    <h4 class="font-medium mb-2 text-sm">Vue d'ensemble (graphique)</h4>
+    <p class="text-sm mb-3">
+      Au-dessus des tableaux, un graphique à deux volets sur une <strong>même échelle verticale</strong> :
+      à gauche la consommation mesurée mois par mois sur la période de référence, à droite la période
+      de travail avec le réel (barres) et le théorique (courbe). La jauge donne le gain global,
+      (théorique − réel) / théorique, en pourcentage ; les totaux en kWh sont rappelés dessous.
+      Les sommes portent sur les bâtiments affichés — les filtres s'appliquent — et, s'il y a plusieurs
+      fluides, sur celui choisi dans le sélecteur (tous par défaut).
+    </p>
+
+    <!-- Réutilisation des modèles -->
+    <div class="bg-blue-50 border border-blue-200 rounded p-3 text-sm text-blue-800 mb-3">
+      <strong>Réutilisation des modèles :</strong> si l'analyse est relancée avec les mêmes
+      années de référence, les mêmes compteurs et les mêmes variables, la ligne de modèle
+      existante est réutilisée plutôt que dupliquée. Les coefficients y sont toujours
+      remesurés : à relevés inchangés ils sont identiques, et un import de relevés sur une
+      année de référence les fait bouger — c'est voulu.
+    </div>
+
+    <!-- Lecture des résultats -->
+    <h4 class="font-medium mb-2 text-sm">Lecture des résultats</h4>
+    <table class="text-xs w-full border-collapse mb-3">
+      <thead><tr class="bg-gray-100">
+        <th class="p-1 text-left border-b">Nombre de bâtiments</th>
+        <th class="p-1 text-left border-b">Affichage</th>
+      </tr></thead>
+      <tbody>
+        <tr class="border-b">
+          <td class="p-1">≤ 5 bâtiments</td>
+          <td class="p-1">
+            Tableau mensuel (réel / théorique / gain, puis DJU / DJF du bâtiment) par bâtiment, par fluide et par année.
+            Gain annuel en kWh et en % du théorique. DJU/DJF modifiables.
+          </td>
+        </tr>
+        <tr>
+          <td class="p-1">> 5 bâtiments</td>
+          <td class="p-1">
+            Vue agrégée : toutes énergies et tous bâtiments sommés, un tableau par année
+            de travail. Récapitulatif global multi-années affiché en bas. Les DJU/DJF, propres à
+            chaque bâtiment, ne se somment pas : filtrez sur cinq bâtiments au plus pour les voir.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- =====================================================================
+       4. DEGRÉS HEURES
+  ====================================================================== -->
+  <section id="degre-heures" class="mb-8">
+    <h3 class="text-lg font-semibold border-b pb-1 mb-3">Degrés-heures (DH)</h3>
+
+    <p class="text-sm mb-4">
+      Les <strong>degrés-heures</strong> (°C·h) quantifient l'écart cumulé entre la température
+      mesurée et une température de référence sur une période donnée.
+      Ils reflètent l'intensité et la durée d'un besoin de chauffage ou de refroidissement,
+      et sont utilisés en réglementation thermique pour qualifier le confort intérieur.
+    </p>
+
+    <!-- Algorithme -->
+    <h4 class="font-medium text-sm mb-2">Algorithme — intégration trapézoïdale</h4>
+    <p class="text-sm mb-3">
+      Le calcul parcourt les relevés triés chronologiquement.
+      Pour chaque paire de relevés consécutifs <strong>(t₁, T₁)</strong> et <strong>(t₂, T₂)</strong> :
+    </p>
+
+    <div class="bg-gray-50 border border-gray-200 rounded p-4 font-mono text-xs mb-4 space-y-2">
+      <p class="text-gray-500">// 1. Durée de l'intervalle en heures</p>
+      <p>Δt = (t₂ − t₁).total_seconds() / 3600</p>
+      <p class="text-gray-500 mt-2">// 2. Excès brut à chaque extrémité</p>
+      <p class="text-orange-700">Mode chauffage : e₁ = T_ref − T₁ &nbsp; e₂ = T_ref − T₂</p>
+      <p class="text-cyan-700">&nbsp;&nbsp;Mode froid&nbsp;&nbsp; : e₁ = T₁ − T_ref &nbsp; e₂ = T₂ − T_ref</p>
+      <p class="text-gray-500 mt-2">// 3. Contribution selon la position par rapport au seuil</p>
+      <p>Si e₁ ≥ 0 et e₂ ≥ 0 &nbsp;→ DH = (e₁ + e₂) / 2 × Δt &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; // trapèze entier</p>
+      <p>Si e₁ ≤ 0 et e₂ ≤ 0 &nbsp;→ DH = 0 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; // hors seuil</p>
+      <p>Sinon (franchissement) → DH = peak² / (|e₁| + |e₂|) × Δt / 2 &nbsp;&nbsp; // triangle</p>
+      <p class="text-gray-500">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;où peak = max(e₁, e₂) > 0</p>
+      <p class="text-gray-500 mt-2">// 4. Attribution mensuelle → mois du relevé de départ (t₁)</p>
+      <p>DH_mensuel[mois(t₁)] += contribution</p>
+    </div>
+
+    <p class="text-sm mb-2">
+      Le <code>max(0, …)</code> garantit que seuls les intervalles où la température dépasse
+      (ou est en dessous de) la référence contribuent. Les intervalles où <em>T_moy</em> est
+      du bon côté de la référence ne contribuent pas (DH = 0 pour cet intervalle).
+    </p>
+
+    <!-- Exemple chiffré -->
+    <h4 class="font-medium text-sm mb-2 mt-4">Exemple numérique</h4>
+    <p class="text-sm mb-2">T_ref = 19 °C, mode chauffage. Trois relevés horaires :</p>
+    <table class="text-xs w-full border-collapse mb-3">
+      <thead><tr class="bg-gray-100">
+        <th class="p-1 text-left border-b">Horodatage</th>
+        <th class="p-1 text-right border-b">T (°C)</th>
+        <th class="p-1 text-right border-b">Δt (h)</th>
+        <th class="p-1 text-right border-b">e₁ / e₂</th>
+        <th class="p-1 text-left border-b">Cas</th>
+        <th class="p-1 text-right border-b">DH</th>
+      </tr></thead>
+      <tbody>
+        <tr class="border-b"><td class="p-1">08:00</td><td class="p-1 text-right">15,0</td><td class="p-1 text-right">—</td><td class="p-1 text-right">—</td><td class="p-1">—</td><td class="p-1 text-right">—</td></tr>
+        <tr class="border-b bg-yellow-50">
+          <td class="p-1">09:00</td><td class="p-1 text-right">23,0</td><td class="p-1 text-right">1,0</td>
+          <td class="p-1 text-right"><span class="text-orange-600">+4</span> / <span class="text-red-500">−4</span></td>
+          <td class="p-1 font-medium text-yellow-700">franchissement</td>
+          <td class="p-1 text-right font-medium text-yellow-700">1,0 °C·h</td>
+        </tr>
+        <tr class="border-b">
+          <td class="p-1">10:00</td><td class="p-1 text-right">22,0</td><td class="p-1 text-right">1,0</td>
+          <td class="p-1 text-right text-gray-400">−4 / −3</td>
+          <td class="p-1 text-gray-400">hors seuil</td>
+          <td class="p-1 text-right">0 °C·h</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr class="bg-orange-50 font-medium">
+          <td class="p-1" colspan="5">Total</td>
+          <td class="p-1 text-right text-orange-700">1,0 °C·h</td>
+        </tr>
+      </tfoot>
+    </table>
+    <p class="text-xs text-gray-500 mb-3">
+      Intervalle 08:00→09:00 : T passe de 15 à 23 °C, franchit T_ref=19 à τ=0,5 h.
+      e₁=+4, e₂=−4 → peak=4, span=8 → DH = 4²/8 × 1/2 = <strong>1,0 °C·h</strong>
+      (triangle de base 0,5 h et hauteur 4).
+      L'ancienne formule T_moy=(15+23)/2=19 aurait donné max(0, 19−19)×1 = <strong>0 °C·h</strong> — résultat incorrect.
+    </p>
+
+    <!-- Règles d'attribution mensuelle -->
+    <h4 class="font-medium text-sm mb-2 mt-4">Attribution mensuelle</h4>
+    <p class="text-sm mb-2">
+      Chaque contribution est attribuée au mois du relevé de <strong>début</strong> (t₁).
+      Un intervalle qui chevauche une frontière de mois (ex. 31 jan. 23:00 → 1 fév. 01:00)
+      est entièrement comptabilisé dans le mois de janvier.
+    </p>
+    <div class="bg-amber-50 border border-amber-200 rounded p-3 text-xs text-amber-700 mb-4">
+      <strong>Conséquence pratique :</strong> avec des relevés peu fréquents (journaliers ou plus),
+      les totaux mensuels de fin de mois peuvent être légèrement décalés d'un mois.
+      Pour une répartition mensuelle précise, utilisez des relevés sub-journaliers (horaires ou infra-horaires).
+    </div>
+
+    <!-- Paramètres -->
+    <h4 class="font-medium text-sm mb-2">Paramètres</h4>
+    <table class="text-xs w-full border-collapse mb-4">
+      <thead><tr class="bg-gray-100">
+        <th class="p-1 text-left border-b">Paramètre</th>
+        <th class="p-1 text-left border-b">Défaut</th>
+        <th class="p-1 text-left border-b">Description</th>
+      </tr></thead>
+      <tbody>
+        <tr class="border-b">
+          <td class="p-1 font-mono">T_ref</td>
+          <td class="p-1">19 °C</td>
+          <td class="p-1">
+            Seuil de confort réglementaire. 19 °C est la valeur définie par la réglementation
+            française pour le chauffage résidentiel (art. R.241-25 CCH).
+            Peut être ajustée pour d'autres usages (ex. 26 °C en mode refroidissement).
+          </td>
+        </tr>
+        <tr class="border-b">
+          <td class="p-1 font-mono">mode</td>
+          <td class="p-1">heating</td>
+          <td class="p-1">
+            <strong>heating</strong> : cumule les déficits de chaleur (T &lt; T_ref) — besoin de chauffage.<br>
+            <strong>cooling</strong> : cumule les excès de chaleur (T &gt; T_ref) — besoin de refroidissement.
+          </td>
+        </tr>
+        <tr>
+          <td class="p-1 font-mono">capteurs</td>
+          <td class="p-1">—</td>
+          <td class="p-1">
+            Seuls les compteurs de type <code>temperature</code> sont acceptés.
+            DJU et DJF sont des agrégats déjà calculés et ne sont pas utilisés ici.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Résultats -->
+    <h4 class="font-medium text-sm mb-2">Structure des résultats</h4>
+    <ul class="text-sm list-disc ml-5 mb-4 space-y-1">
+      <li><strong>Total DH</strong> : somme sur toute la période, tous capteurs confondus.</li>
+      <li>
+        <strong>DH mensuels globaux</strong> : agrégation de tous les capteurs sélectionnés,
+        clé <code class="text-xs bg-gray-100 px-1 rounded">YYYY-MM</code>.
+      </li>
+      <li>
+        <strong>Détail par capteur</strong> : total et mensuel individuels si plusieurs
+        capteurs sont sélectionnés.
+      </li>
+    </ul>
+
+    <div class="bg-blue-50 border border-blue-200 rounded p-3 text-xs text-blue-800">
+      <strong>Précision numérique :</strong> le calcul est effectué en virgule flottante
+      double précision (Python <code>float</code> = IEEE 754 64 bits).
+      Les résultats sont arrondis à 2 décimales dans la réponse.
+      Au minimum 2 relevés sont nécessaires ; un capteur avec un seul relevé contribue 0 DH.
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       Réutiliser dans une méthode de calcul (transversalité, lot 9)
+       ===================================================================== -->
+  <section id="reutiliser" class="mb-8">
+    <h3 class="text-lg font-semibold border-b pb-1 mb-3">Réutiliser ces résultats dans une méthode de calcul</h3>
+    <p class="text-sm text-gray-700 mb-2">
+      Les degrés-heures mesurés et les consommations sont recopiés dans le parc sous des noms réservés
+      commençant par « PR ». Une
+      méthode de calcul Excel les lit comme n'importe quelle donnée d'entrée : déclarez le nom exact (unité
+      comprise) dans la feuille des données d'entrée. Elle ne peut jamais les produire : l'import le refuse.
+    </p>
+    <ul class="list-disc ml-5 space-y-1 text-sm text-gray-700 mb-3">
+      <li><strong>Minimum, moyenne et maximum se lisent sur les sondes du périmètre</strong> : celles du
+        bâtiment, ou celles de tout le site. La moyenne d'un site est recalculée sonde par sonde, jamais
+        comme la moyenne de ses bâtiments.</li>
+      <li><strong>Le niveau de la sonde, et lui seul, fixe son périmètre</strong> : une sonde posée au niveau du
+        site compte pour le site, jamais pour le bâtiment que forment ses identifiants.</li>
+      <li><strong>Chaque mode a ses paramètres</strong> — température de référence, période, sondes retenues et
+        écartées — ceux de son dernier calcul. Les sondes extérieures et celles recalées par le contrôle qualité
+        pour ce mode sont écartées, et comptées.</li>
+      <li><strong>Les consommations</strong> (mesurée, théorique, gain, tous fluides confondus) sont celles de
+        l'analyse de performance. Pour chaque compteur, le modèle appliqué en dernier fait foi ; l'année est la
+        plus récente du périmètre — celle du bâtiment pour ses colonnes, celle du site pour les siennes. Le site
+        prend ses compteurs de site s'il en a, sinon la somme de ses bâtiments : jamais les deux.</li>
+    </ul>
+    <app-reserved-names source="performance_reelle" title="Les noms réservés des Performances réelles"
+                        [open]="true"></app-reserved-names>
+  </section>
+
+</div>

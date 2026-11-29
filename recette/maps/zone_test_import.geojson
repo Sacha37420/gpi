@@ -1,0 +1,41 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": { "name": "urn:ogc:def:crs:EPSG::4326" }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "nom": "Zone test" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [2.30, 48.85],
+            [2.32, 48.85],
+            [2.32, 48.87],
+            [2.30, 48.87],
+            [2.30, 48.85]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "nom": "Site test A (dans Zone test)" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [2.31, 48.86]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "nom": "Site test B (hors Zone test)" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [2.40, 48.90]
+      }
+    }
+  ]
+}

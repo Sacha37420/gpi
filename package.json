@@ -1,0 +1,27 @@
+{
+  "name": "demo",
+  "description": "Cadriciel Python/Django",
+  "version": "0.0.0",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
+    "docker:stop-frontend": "node .cadriciel/bin/run/stop-frontend",
+    "docker:stop-backend": "node .cadriciel/bin/run/stop-backend",
+    "build:ci": "node .cadriciel/bin/build",
+    "lint": "prettier --write \"{,src/**/,webpack/}*.{md,json,yml,html,cjs,mjs,js,ts,tsx,css,scss}\""
+  },
+  "private": true,
+  "dependencies": {
+    "chalk-v2": "^1.0.2",
+    "chokidar": "^3.5.3",
+    "dotenv": "^16.3.1",
+    "get-port-please": "^3.1.1",
+    "handlebars": "^4.7.8",
+    "nanoid": "3",
+    "ora": "5.4.1",
+    "pg": "^8.13.1",
+    "prompts": "^2.4.2"
+  },
+  "devDependencies": {
+    "prettier": "2.6.2"
+  }
+}

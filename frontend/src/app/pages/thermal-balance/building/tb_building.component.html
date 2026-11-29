@@ -1,0 +1,878 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-4">Bilan thermique — Bâtiment</h2>
+
+  <app-tb-study-selector></app-tb-study-selector>
+
+  <ng-container *ngIf="selection.opened()">
+    <div *ngIf="error" class="text-red-500 text-sm mb-2 whitespace-pre-line">{{ error }}</div>
+    <div *ngIf="message" class="text-green-700 text-sm mb-2">{{ message }}</div>
+    <div *ngIf="loading && !config" class="text-gray-400 text-xs mb-2">Chargement du bâtiment…</div>
+
+    <!-- ── Aucun bâtiment validé ───────────────────────────────────────── -->
+    <section *ngIf="config && !config.validated" class="border border-gray-200 rounded p-3 mb-4 text-sm">
+      <div class="font-semibold mb-1">Aucun bâtiment validé</div>
+      <p class="text-xs text-gray-600">
+        Générez l'environnement puis validez le bâtiment étudié à l'étape
+        <a routerLink="/app/thermal-balance/environment" class="ui-link">Environnement</a> :
+        vitrages, parois et ventilation s'appliquent à son enveloppe.
+      </p>
+      <p *ngIf="config.params" class="text-xs text-gray-600 mt-1">
+        Une saisie précédente est conservée ({{ config.params.glazing_pct }} % de vitrage,
+        {{ modelName(config.params.wall_model_id) }}…) : elle sera appliquée au bâtiment dès qu'il sera validé.
+      </p>
+    </section>
+
+    <ng-container *ngIf="config?.validated && form as f">
+      <ng-container *ngIf="config as c">
+
+        <div *ngIf="c.pending" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-3">
+          L'enveloppe a changé depuis la dernière configuration, et la saisie enregistrée n'a pas pu y être
+          réappliquée<span *ngIf="!c.pending_reason"> (un modèle a pu disparaître du catalogue)</span>. Vérifiez la
+          saisie, puis appliquez-la.
+          <div *ngIf="c.pending_reason" class="mt-1 whitespace-pre-line">{{ c.pending_reason }}</div>
+        </div>
+
+        <!-- ── Lot 12 (D31) : parties classées d'office en appendice ────── -->
+        <section *ngIf="thinReport as t" class="tb-theme border rounded p-3 mb-4 text-sm"
+                 [class.border-purple-300]="t.parts.length > 0" [class.border-gray-200]="t.parts.length === 0">
+          <div class="flex flex-wrap items-baseline gap-x-3 mb-1">
+            <div class="font-semibold flex items-center gap-1">
+              <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--fam-appendice)"></span>
+              Parties hors du volume chauffé
+            </div>
+            <span class="text-xs text-gray-500">seuils : e_min {{ t.e_min_m }} m, h_min {{ t.h_min_m }} m</span>
+          </div>
+          <div *ngIf="!t.parts.length && !returnedParts.length" class="text-xs text-gray-500">
+            Aucune partie mince ni basse : tout le bâtiment est volume chauffé.
+          </div>
+          <div *ngIf="t.parts.length" class="text-xs text-gray-700 mb-1">
+            Classées <strong>d'office</strong> en appendice : elles ombrent et chauffent, mais n'échangent pas avec
+            l'air intérieur — leurs déperditions ne sont pas comptées. Si l'une est une pièce réelle, rendez-la
+            au volume chauffé.
+          </div>
+          <ul class="text-xs space-y-1">
+            <li *ngFor="let p of t.parts" class="flex flex-wrap items-center gap-2">
+              <span class="font-medium">appendice {{ p.index }}</span>
+              <span>{{ thinLabel(p) }}, {{ p.area_m2 | number:'1.0-1' }} m²{{ p.level === 2 ? '' : " d'emprise" }}</span>
+              <button type="button" class="ui-btn ui-btn--tertiary" (click)="setPartHeated(p, true)"
+                      [disabled]="busy">Rendre au volume chauffé</button>
+            </li>
+            <li *ngFor="let p of returnedParts; trackBy: trackByPoint" class="flex flex-wrap items-center gap-2 text-gray-600">
+              <span>Rendue par vous au volume chauffé : {{ thinLabel(p) }}</span>
+              <button type="button" class="ui-btn ui-btn--tertiary" (click)="setPartHeated(p, false)"
+                      [disabled]="busy">Reclasser en appendice</button>
+            </li>
+          </ul>
+          <div *ngFor="let w of t.warnings" class="text-xs text-gray-500 mt-1">{{ w }}</div>
+          <div *ngIf="t.control as ctl" class="text-xs mt-1">
+            <div *ngIf="ctl.triangles > 0" class="p-2 rounded bg-orange-50 text-orange-800">
+              Contrôle par rayons : {{ ctl.triangles }} triangle(s), {{ ctl.area_m2 | number:'1.0-1' }} m², sont
+              encore plus minces que e_min ({{ ctl.groups.length }} groupe(s) :
+              <span *ngFor="let g of ctl.groups; let last = last">{{ g.group }} — {{ g.min_m }} m{{ last ? '' : ', ' }}</span>).
+              Ils restent dans le volume chauffé<span *ngIf="t.refused?.length"> — la coupe au plan du nu a été
+              refusée :</span><span *ngIf="!t.refused?.length"> (parties rendues par vous).</span>
+              <ul *ngIf="t.refused?.length" class="list-disc ml-5 mt-1">
+                <li *ngFor="let r of t.refused">≈ {{ r.width_m }} m d'épaisseur à {{ r.z_m }} m de haut,
+                  {{ r.area_m2 | number:'1.0-1' }} m² : {{ r.reason }}.</li>
+              </ul>
+            </div>
+            <div *ngIf="ctl.error" class="text-gray-500">Contrôle par rayons impossible : {{ ctl.error }}</div>
+          </div>
+        </section>
+
+        <!-- ── Saisie ───────────────────────────────────────────────────── -->
+        <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+          <div class="flex flex-wrap items-baseline gap-x-4 mb-2">
+            <div class="font-semibold">Configuration</div>
+            <span class="text-xs text-gray-500" *ngIf="volume !== null">
+              Bâtiment #{{ c.object_ids?.join(', #') }} — volume {{ volume | number:'1.0-0' }} m³,
+              enveloppe fermée
+            </span>
+            <span class="text-xs text-gray-500" *ngIf="formOrigin === 'defaults'">valeurs par défaut, non appliquées</span>
+            <span class="text-xs text-gray-500" *ngIf="formOrigin === 'suggestion'">parois proposées, non appliquées</span>
+          </div>
+
+          <!-- Vitrages -->
+          <fieldset class="mb-4">
+            <legend class="text-xs font-semibold text-gray-500 uppercase mb-1">Vitrages</legend>
+            <div class="flex flex-wrap items-end gap-4">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Vitrage (% de chaque façade)</span>
+                <input type="number" step="1" min="0" [max]="bounds?.glazing_pct_max ?? 100"
+                       [(ngModel)]="f.glazing_pct" class="p-inputtext text-sm w-28" [disabled]="busy" />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">dont vitrage protégé (%)</span>
+                <input type="number" step="5" min="0" max="100"
+                       [(ngModel)]="f.protected_pct" class="p-inputtext text-sm w-28" [disabled]="busy" />
+              </label>
+              <label class="flex flex-col gap-1 grow">
+                <span class="text-xs font-medium text-gray-700">Type de vitrage</span>
+                <select [(ngModel)]="f.glazing_model_id" class="p-inputtext text-sm" [disabled]="busy">
+                  <option [ngValue]="null">— choisir —</option>
+                  <option *ngFor="let m of glazingModels" [ngValue]="m.id">{{ m.name }}</option>
+                </select>
+              </label>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              De 0 à {{ bounds?.glazing_pct_max ?? 100 }} %, sur chaque façade exposée — jamais sur un mur mitoyen.
+              <strong>Deux modes de pose</strong>, selon le taux. Jusqu'à {{ bounds?.glazing_pct_trame ?? 60 }} %, les
+              baies sont des fenêtres de {{ bounds?.window_w_m ?? 1.2 }} × {{ bounds?.window_h_m ?? 1.35 }} m, une
+              rangée par étage de {{ bounds?.storey_m ?? 2.8 }} m, élargies puis rehaussées quand la place manque :
+              le pourcentage obtenu diffère du demandé, il est donné façade par façade après application.
+              Au-delà de {{ bounds?.glazing_pct_trame ?? 60 }} % — façade rideau —, une <strong>trame</strong> est
+              calculée pour que la surface vitrée soit exactement celle demandée : des baies identiques, réparties en
+              rangées, séparées par des trumeaux et des bandeaux dont l'épaisseur se déduit du taux. Le motif retenu
+              est donné façade par façade. Un taux que la géométrie du mur ne peut pas porter n'est pas refusé : la
+              trame est posée à son maximum, et le compte rendu le dit — 100 % n'est jamais atteint, il faut un cadre
+              opaque autour des baies.
+              Le vitrage protégé ne reçoit pas de rayonnement direct (protection solaire fixe) : chaque vitrage
+              reçoit {{ (100 - (f.protected_pct || 0)) | number:'1.0-0' }} % du direct, et tout le diffus<span
+                *ngIf="protectedOverrideCount > 0"> — sauf sur {{ protectedOverrideCount }} façade(s) surchargée(s),
+                qui portent leur propre part (colonne « Direct reçu » du compte rendu)</span>.
+            </div>
+            <div *ngIf="f.glazing_model_id !== null" class="text-xs text-gray-500 mt-1">{{ modelDescription(f.glazing_model_id) }}</div>
+          </fieldset>
+
+          <!-- Parois -->
+          <fieldset class="mb-4">
+            <legend class="text-xs font-semibold text-gray-500 uppercase mb-1">Parois opaques</legend>
+            <div *ngIf="c.suggestion as s" class="p-2 rounded bg-blue-50 text-blue-900 text-xs mb-2">
+              Proposées d'après la BD TOPO : {{ s.basis }}
+              <button type="button" class="ui-btn ui-btn--tertiary ml-2" (click)="applySuggestion()"
+                      [disabled]="busy">Reprendre la proposition</button>
+            </div>
+            <div *ngIf="!c.suggestion" class="text-xs text-gray-500 mb-2">
+              Aucune proposition : les attributs de matériaux et d'année de la BD TOPO ne sont lus que par le
+              chemin LiDAR HD. Choisissez les parois au catalogue.
+            </div>
+            <div class="grid gap-2 md:grid-cols-3">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Murs (mitoyens compris)</span>
+                <select [(ngModel)]="f.wall_model_id" class="p-inputtext text-sm" [disabled]="busy">
+                  <option [ngValue]="null">— choisir —</option>
+                  <option *ngFor="let m of opaqueModels" [ngValue]="m.id">{{ m.name }}</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Toiture</span>
+                <select [(ngModel)]="f.roof_model_id" class="p-inputtext text-sm" [disabled]="busy">
+                  <option [ngValue]="null">— choisir —</option>
+                  <option *ngFor="let m of opaqueModels" [ngValue]="m.id">{{ m.name }}</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Plancher bas (sur terre-plein)</span>
+                <select [(ngModel)]="f.floor_model_id" class="p-inputtext text-sm" [disabled]="busy">
+                  <option [ngValue]="null">— choisir —</option>
+                  <option *ngFor="let m of opaqueModels" [ngValue]="m.id">{{ m.name }}</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Ventilation -->
+          <fieldset class="mb-4">
+            <legend class="text-xs font-semibold text-gray-500 uppercase mb-1">Ventilation</legend>
+            <div class="flex flex-wrap items-end gap-4">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Profil type (aide à la saisie)</span>
+                <select [ngModel]="profileId" (ngModelChange)="profileId = $event; applyProfile()"
+                        class="p-inputtext text-sm" [disabled]="busy">
+                  <option value="">—</option>
+                  <option *ngFor="let p of ventilationProfiles" [value]="p.id">{{ p.label }}</option>
+                </select>
+              </label>
+              <label class="flex items-center gap-1">
+                <input type="radio" name="tbVentMode" [checked]="f.ventilation.mode === 'rate'"
+                       (change)="f.ventilation.mode = 'rate'" [disabled]="busy" />
+                taux (vol/h)
+              </label>
+              <label class="flex items-center gap-1">
+                <input type="radio" name="tbVentMode" [checked]="f.ventilation.mode === 'flow'"
+                       (change)="f.ventilation.mode = 'flow'" [disabled]="busy" />
+                débit (m³/h)
+              </label>
+              <label *ngIf="f.ventilation.mode === 'rate'" class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Taux (vol/h)</span>
+                <input type="number" step="0.1" min="0" [max]="bounds?.vent_rate_max_vol_h ?? 10"
+                       [(ngModel)]="f.ventilation.rate_vol_h" class="p-inputtext text-sm w-28" [disabled]="busy" />
+              </label>
+              <label *ngIf="f.ventilation.mode === 'flow'" class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Débit (m³/h)</span>
+                <input type="number" step="10" min="0"
+                       [(ngModel)]="f.ventilation.flow_m3h" class="p-inputtext text-sm w-28" [disabled]="busy" />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Récupération de chaleur (0 à {{ bounds?.heat_recovery_max ?? 0.95 }})</span>
+                <input type="number" step="0.05" min="0" [max]="bounds?.heat_recovery_max ?? 0.95"
+                       [(ngModel)]="f.ventilation.heat_recovery" class="p-inputtext text-sm w-28" [disabled]="busy" />
+              </label>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              <span *ngIf="flowPreview !== null">Débit appliqué : {{ flowPreview | number:'1.0-0' }} m³/h<span
+                *ngIf="f.ventilation.mode === 'rate'"> (taux × volume de {{ volume | number:'1.0-0' }} m³)</span>.</span>
+              Un rendement de récupération réduit la perte de l'air renouvelé (VMC double flux).
+            </div>
+          </fieldset>
+
+          <!-- Capacité et apports -->
+          <fieldset class="mb-4">
+            <legend class="text-xs font-semibold text-gray-500 uppercase mb-1">Capacité thermique et apports internes</legend>
+            <div class="flex flex-wrap items-end gap-4">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Capacité volumique (J/(m³·K))</span>
+                <input type="number" step="100" [min]="bounds?.c_vol_min ?? 1000" [max]="bounds?.c_vol_max ?? 100000"
+                       [(ngModel)]="f.c_vol_j_m3k" class="p-inputtext text-sm w-32" [disabled]="busy" />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Apports internes (W/m², facultatif)</span>
+                <input type="number" step="0.5" min="0" [max]="bounds?.gains_max_w_m2 ?? 50"
+                       [(ngModel)]="f.internal_gains_w_m2" class="p-inputtext text-sm w-28" [disabled]="busy" />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Surface de référence (m², vide = estimée)</span>
+                <input type="number" step="10" min="1"
+                       [(ngModel)]="f.reference_area_m2" class="p-inputtext text-sm w-32" [disabled]="busy" />
+              </label>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              <span *ngIf="capacityPreviewMj !== null">
+                Capacité de l'air intérieur : {{ capacityPreviewMj | number:'1.1-1' }} MJ/K (capacité volumique × volume).
+                1 200 J/(m³·K) est l'air seul ; l'inertie des parois est portée par leurs couches.
+              </span>
+              <span *ngIf="referenceEstimate as r">
+                Surface de référence estimée : {{ r.area | number:'1.0-0' }} m² (emprise au sol × {{ r.storeys }}
+                niveau(x) de {{ bounds?.storey_m ?? 2.8 }} m déduits du volume).
+              </span>
+              Sans apports internes, les besoins de chaud sont surestimés et ceux de froid sous-estimés.
+            </div>
+          </fieldset>
+
+          <!-- Le sol (lot 11) -->
+          <fieldset class="mb-4">
+            <legend class="text-xs font-semibold text-gray-500 uppercase mb-1">Sol et fondations</legend>
+            <div class="flex flex-wrap items-end gap-4 mb-2">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Type de sol</span>
+                <select [(ngModel)]="f.soil_type" class="p-inputtext text-sm" [disabled]="busy">
+                  <option *ngFor="let s of bounds?.soil_types ?? []" [value]="s.id">
+                    {{ s.label }} (λ = {{ s.lam }})
+                  </option>
+                </select>
+              </label>
+              <label class="flex items-center gap-1 text-xs">
+                <input type="radio" name="tbGroundCoupling" [checked]="f.ground_coupling === 'terre_plein'"
+                       (change)="f.ground_coupling = 'terre_plein'" [disabled]="busy" />
+                dalle sur terre-plein
+              </label>
+              <label class="flex items-center gap-1 text-xs">
+                <input type="radio" name="tbGroundCoupling" [checked]="f.ground_coupling === 'vide_sanitaire'"
+                       (change)="f.ground_coupling = 'vide_sanitaire'" [disabled]="busy" />
+                vide sanitaire
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Profondeur enterrée (m)</span>
+                <input type="number" step="0.5" min="0" [max]="bounds?.buried_max_m ?? 10"
+                       [(ngModel)]="f.buried_depth_m" class="p-inputtext text-sm w-28" [disabled]="busy" />
+              </label>
+            </div>
+            <div *ngIf="f.ground_coupling === 'vide_sanitaire'" class="flex flex-wrap items-end gap-4 mb-2">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Hauteur du vide (m)</span>
+                <input type="number" step="0.1" [min]="bounds?.crawl_height_min_m ?? 0.2"
+                       [max]="bounds?.crawl_height_max_m ?? 2"
+                       [(ngModel)]="f.crawl_height_m" class="p-inputtext text-sm w-28" [disabled]="busy" />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Ventilation du vide (vol/h)</span>
+                <input type="number" step="0.5" min="0" [max]="bounds?.crawl_vent_max_vol_h ?? 20"
+                       [(ngModel)]="f.crawl_vent_vol_h" class="p-inputtext text-sm w-28" [disabled]="busy" />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Muret périphérique</span>
+                <select [(ngModel)]="f.crawl_wall_model_id" class="p-inputtext text-sm" [disabled]="busy">
+                  <option [ngValue]="null">— choisir —</option>
+                  <option *ngFor="let m of opaqueModels" [ngValue]="m.id">{{ m.name }}</option>
+                </select>
+              </label>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              Le sol est simulé en colonne 1D au droit du bâtiment (température par profondeur sur
+              l'année, graphique à la page Calcul) ; le plancher s'y couple par la résistance de terre
+              ISO 13370, le vide sanitaire par ses trois conductances (ventilation, murets, sol), et la
+              profondeur enterrée bascule la bande basse des murs exposés en couplage sol — sans baie,
+              sans soleil, la finesse de la bande suivant la maille ci-dessous. Uniforme sur le
+              périmètre : un terrain en pente ne se décrit pas.
+            </div>
+          </fieldset>
+
+          <!-- Maillage (lot 8, D12) -->
+          <fieldset class="mb-4">
+            <legend class="text-xs font-semibold text-gray-500 uppercase mb-1">Maillage du calcul</legend>
+            <div class="flex flex-wrap items-end gap-4">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Maille maximale (m, vide = pas de raffinement)</span>
+                <input type="number" step="0.5" [min]="bounds?.max_edge_min_m ?? 0.5" [max]="bounds?.max_edge_max_m ?? 50"
+                       [(ngModel)]="f.max_edge_m" class="p-inputtext text-sm w-32" [disabled]="busy" />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Maille des vitrages et appendices (m, vide = la même)</span>
+                <input type="number" step="0.05" [min]="bounds?.max_edge_glazing_min_m ?? 0.1"
+                       [max]="f.max_edge_m ?? bounds?.max_edge_max_m ?? 50"
+                       [(ngModel)]="f.max_edge_glazing_m" class="p-inputtext text-sm w-32" [disabled]="busy" />
+              </label>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              Les triangles dont un côté dépasse cette longueur sont subdivisés après l'insertion des baies :
+              l'ombrage et la carte des flux par triangle gagnent en finesse, l'ombrage et le calcul durent
+              d'autant plus. La maille des vitrages et appendices, plus fine, ne raffine qu'eux (et un peu le
+              mur autour, pour garder le maillage d'un seul tenant) : c'est elle qui fait la précision de
+              l'ombre d'une protection sur une fenêtre — à 0,2 m, une fenêtre de 1,2 × 1,35 m compte environ
+              80 triangles. Plafond : {{ bounds?.max_triangles ?? 20000 }} triangles (réglage
+              d'administration, commun à tous) — un raffinement qui le dépasserait est refusé à
+              l'application, avec le compte.
+            </div>
+          </fieldset>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="ui-btn ui-btn--primary" (click)="apply()"
+                    [attr.aria-busy]="busy" [disabled]="busy || loading || !dirty">
+              {{ c.configured ? 'Appliquer les modifications' : 'Appliquer la configuration' }}
+            </button>
+            <button *ngIf="c.params" type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                    (click)="resetForm()" [disabled]="busy || !dirty">
+              Revenir à la saisie appliquée
+            </button>
+            <span *ngIf="busy" class="text-xs text-gray-500 self-center">Insertion des baies…</span>
+          </div>
+          <div class="text-xs text-gray-500 mt-1">
+            Toute modification appliquée reconstruit les baies à partir de l'enveloppe de base, et rend l'ombrage
+            et les résultats à recalculer.
+          </div>
+        </section>
+
+        <!-- ── Surcharges de la façade désignée (lot 8) ─────────────────── -->
+        <section *ngIf="selectedGroup && overrideFamily" class="border border-gray-200 rounded p-3 mb-4 text-sm">
+          <div class="flex flex-wrap items-baseline gap-x-3 mb-2">
+            <div class="font-semibold">Surcharges — {{ wallLabel(selectedGroup) }}</div>
+            <span class="text-xs text-gray-500">
+              laissé vide, un champ garde la valeur globale ; les surcharges s'appliquent avec le bouton
+              « Appliquer » ci-dessus
+            </span>
+            <button *ngIf="isOverridden(selectedGroup)" type="button"
+                    class="ui-btn ui-btn--danger ui-btn--sm" (click)="removeOverride(selectedGroup)"
+                    [disabled]="busy">Retirer la surcharge</button>
+          </div>
+
+          <div class="flex flex-wrap items-end gap-4" [ngSwitch]="overrideFamily">
+            <ng-container *ngSwitchCase="'mur'">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Modèle de mur</span>
+                <select [ngModel]="ovGet('wall_model_id')" (ngModelChange)="ovSet('wall_model_id', $event)"
+                        class="p-inputtext text-sm" [disabled]="busy">
+                  <option [ngValue]="null">— global ({{ modelName(f.wall_model_id) }}) —</option>
+                  <option *ngFor="let m of opaqueModels" [ngValue]="m.id">{{ m.name }}</option>
+                </select>
+              </label>
+              <ng-container *ngIf="!selectedIsMitoyen">
+                <label class="flex flex-col gap-1">
+                  <span class="text-xs font-medium text-gray-700">Vitrage (%)</span>
+                  <input type="number" step="1" min="0" [max]="bounds?.glazing_pct_max ?? 100"
+                         [ngModel]="ovGet('glazing_pct')" (ngModelChange)="ovSet('glazing_pct', $event)"
+                         [placeholder]="selectedLayout ? 'résultat' : f.glazing_pct" class="p-inputtext text-sm w-24"
+                         [disabled]="busy || !!selectedLayout" />
+                </label>
+                <label class="flex items-center gap-1 text-xs self-center"
+                       title="Lot 14 : rangées et dimensions saisies ; le pourcentage devient un résultat">
+                  <input type="checkbox" [checked]="!!selectedLayout" (change)="toggleLayout($any($event.target).checked)"
+                         [disabled]="busy" />
+                  fenêtres posées à la main
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="text-xs font-medium text-gray-700">dont protégé (%)</span>
+                  <input type="number" step="5" min="0" max="100"
+                         [ngModel]="ovGet('protected_pct')" (ngModelChange)="ovSet('protected_pct', $event)"
+                         [placeholder]="hasProtections ? 'protections' : f.protected_pct"
+                         class="p-inputtext text-sm w-24" [disabled]="busy || hasProtections" />
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="text-xs font-medium text-gray-700">Type de vitrage</span>
+                  <select [ngModel]="ovGet('glazing_model_id')" (ngModelChange)="ovSet('glazing_model_id', $event)"
+                          class="p-inputtext text-sm" [disabled]="busy">
+                    <option [ngValue]="null">— global ({{ modelName(f.glazing_model_id) }}) —</option>
+                    <option *ngFor="let m of glazingModels" [ngValue]="m.id">{{ m.name }}</option>
+                  </select>
+                </label>
+              </ng-container>
+              <span *ngIf="selectedIsMitoyen" class="text-xs text-gray-500">
+                Mur mitoyen : pas de baie (D6), seul le modèle se surcharge — son inertie compte au calcul.
+              </span>
+            </ng-container>
+
+            <ng-container *ngSwitchCase="'toiture'">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Modèle de toiture</span>
+                <select [ngModel]="ovGet('roof_model_id')" (ngModelChange)="ovSet('roof_model_id', $event)"
+                        class="p-inputtext text-sm" [disabled]="busy">
+                  <option [ngValue]="null">— global ({{ modelName(f.roof_model_id) }}) —</option>
+                  <option *ngFor="let m of opaqueModels" [ngValue]="m.id">{{ m.name }}</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Absorptance solaire α (0 à 1, vide = modèle)</span>
+                <input type="number" step="0.05" [min]="bounds?.alpha_ext_min ?? 0" [max]="bounds?.alpha_ext_max ?? 1"
+                       [ngModel]="ovGet('alpha_ext')" (ngModelChange)="ovSet('alpha_ext', $event)"
+                       class="p-inputtext text-sm w-28" [disabled]="busy" />
+              </label>
+              <span *ngIf="measuredRoofAlpha !== null" class="text-xs text-blue-900">
+                α mesurée sur l'orthophoto : {{ measuredRoofAlpha | number:'1.2-2' }}
+                <button type="button" class="ui-btn ui-btn--tertiary ml-1"
+                        (click)="applyMeasuredRoofAlpha()" [disabled]="busy">Reprendre la mesure</button>
+              </span>
+            </ng-container>
+
+            <ng-container *ngSwitchCase="'sol'">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-medium text-gray-700">Modèle de plancher bas</span>
+                <select [ngModel]="ovGet('floor_model_id')" (ngModelChange)="ovSet('floor_model_id', $event)"
+                        class="p-inputtext text-sm" [disabled]="busy">
+                  <option [ngValue]="null">— global ({{ modelName(f.floor_model_id) }}) —</option>
+                  <option *ngFor="let m of opaqueModels" [ngValue]="m.id">{{ m.name }}</option>
+                </select>
+              </label>
+            </ng-container>
+          </div>
+
+          <!-- Lot 16 (D28), saisie du lot 17 (D32) : protections solaires de la façade -->
+          <div *ngIf="overrideFamily === 'mur' && !selectedIsMitoyen && protectionTemplates.length" class="mt-3">
+            <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Protections solaires (sur chaque fenêtre)</div>
+            <div class="flex flex-col gap-3">
+              <div *ngFor="let t of protectionTemplates; trackBy: trackByFamily"
+                   class="border border-gray-200 rounded p-2">
+                <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <input type="checkbox" [checked]="isProtectionPosed(t.family)"
+                         (change)="toggleProtection(t, $any($event.target).checked)" [disabled]="busy" />
+                  {{ t.label }}
+                </label>
+                <div *ngIf="isProtectionPosed(t.family)" class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                  <label *ngFor="let f of t.fields; trackBy: trackByName" class="flex flex-col gap-1">
+                    <span class="text-xs font-medium text-gray-700">
+                      {{ f.label }}<span *ngIf="f.unit" class="text-gray-500"> ({{ f.unit }})</span>
+                    </span>
+                    <select *ngIf="f.kind === 'choice'" class="p-inputtext text-sm w-32" [disabled]="busy"
+                            [ngModel]="protGet(t.family, f.name)"
+                            (ngModelChange)="protSet(t.family, f.name, $event)"
+                            [ngModelOptions]="{ standalone: true }">
+                      <option *ngFor="let c of f.choices; trackBy: trackByIndex" [value]="c.value">{{ c.label }}</option>
+                    </select>
+                    <input *ngIf="f.kind !== 'choice'" type="number" step="0.05" class="p-inputtext text-sm w-24"
+                           [attr.min]="f.min" [attr.max]="f.max" [disabled]="busy"
+                           [ngModel]="protGet(t.family, f.name)"
+                           (ngModelChange)="protSet(t.family, f.name, $event)"
+                           [ngModelOptions]="{ standalone: true }"
+                           [title]="fieldBoundsTitle(f)" />
+                  </label>
+                  <label class="flex flex-col gap-1">
+                    <span class="text-xs font-medium text-gray-700">Paroi</span>
+                    <select class="p-inputtext text-sm w-56" [disabled]="busy"
+                            [ngModel]="protGet(t.family, 'paroi_model_id')"
+                            (ngModelChange)="protSet(t.family, 'paroi_model_id', $event)"
+                            [ngModelOptions]="{ standalone: true }">
+                      <option *ngFor="let m of protectionWalls; trackBy: trackByIndex" [ngValue]="m.id">
+                        {{ m.name }}
+                      </option>
+                    </select>
+                  </label>
+                  <label class="flex flex-col gap-1">
+                    <span class="text-xs font-medium text-gray-700">Ajourée</span>
+                    <span class="flex items-center gap-2">
+                      <input type="checkbox" [checked]="isPerforated(t.family)" [disabled]="busy"
+                             (change)="togglePerforated(t.family, $any($event.target).checked)" />
+                      <input *ngIf="isPerforated(t.family)" type="number" step="0.05" min="0.01" max="0.99"
+                             class="p-inputtext text-sm w-20" [disabled]="busy"
+                             [ngModel]="protGet(t.family, 'k')"
+                             (ngModelChange)="protSet(t.family, 'k', $event)"
+                             [ngModelOptions]="{ standalone: true }"
+                             title="Transmittance k : la part du rayonnement que l'écran laisse passer (0 < k < 1)" />
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              Posées sur chaque fenêtre de la façade (baies régulières ou posées à la main), comme une géométrie : elles
+              ombrent selon la hauteur du soleil — l'été, pas l'hiver —, ce que ne fait pas un pourcentage protégé.
+              Elles le <strong>remplacent</strong> sur cette façade (D28). Les valeurs proposées sont des ordres de
+              grandeur courants : <strong>modifiez-les</strong>. Pour les joues, « côté » dit si elles sont à gauche, à
+              droite ou des deux côtés.
+            </div>
+            <div *ngIf="selectedProtectionMeshAdvice as mesh" class="text-xs text-orange-700 mt-1">
+              <strong>Maille des vitrages trop grossière pour ces protections</strong> :
+              <ng-container *ngIf="mesh.edge_m === null; else coarseEdge">aucun raffinement n'est demandé — la
+                fenêtre serait tout au soleil ou tout à l'ombre</ng-container>
+              <ng-template #coarseEdge>{{ mesh.edge_m }} m en vigueur</ng-template>,
+              {{ mesh.advised_m }} m conseillés. L'ombre d'une protection est un parallélogramme oblique dont le bord
+              est placé à une maille près : réglez « Maille des vitrages et appendices » ci-dessus. La remarque est
+              calculée à la dernière application.
+            </div>
+            <div *ngIf="sectionView as sv" class="tb-theme mt-2 w-full max-w-sm border border-gray-200 rounded bg-white"
+                 style="height: 12rem">
+              <svg [attr.viewBox]="sv.viewBox" preserveAspectRatio="xMidYMid meet" class="w-full h-full">
+                <rect *ngFor="let r of sv.wall; trackBy: trackByIndex" [attr.x]="r.x" [attr.y]="r.y"
+                      [attr.width]="r.w" [attr.height]="r.h" style="fill: var(--fam-mur)"><title>{{ r.title }}</title></rect>
+                <rect [attr.x]="sv.glass.x" [attr.y]="sv.glass.y" [attr.width]="sv.glass.w" [attr.height]="sv.glass.h"
+                      style="fill: var(--fam-vitrage)"><title>vitrage</title></rect>
+                <rect *ngFor="let r of sv.solids; trackBy: trackByIndex" [attr.x]="r.x" [attr.y]="r.y"
+                      [attr.width]="r.w" [attr.height]="r.h" style="fill: var(--fam-protection)"><title>{{ r.title }}</title></rect>
+                <line *ngFor="let l of sv.lines; trackBy: trackByIndex" [attr.x1]="l.x1" [attr.y1]="l.y1"
+                      [attr.x2]="l.x2" [attr.y2]="l.y2" style="stroke: var(--fam-protection)" stroke-width="2"
+                      vector-effect="non-scaling-stroke"></line>
+              </svg>
+            </div>
+            <div *ngIf="sectionView as sv" class="text-xs text-gray-500">
+              Coupe à travers la première fenêtre (dehors à droite).<span *ngIf="sv.note"> {{ sv.note }}</span>
+            </div>
+          </div>
+
+          <!-- Lot 14 (D29) : élévation et disposition explicite des fenêtres -->
+          <div *ngIf="overrideFamily === 'mur' && !selectedIsMitoyen" class="mt-3 grid gap-3 lg:grid-cols-2">
+            <div>
+              <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Élévation (vue de l'extérieur)</div>
+              <div *ngIf="elevationView as ev; else noElevation"
+                   class="tb-theme w-full border border-gray-200 rounded bg-white" style="height: 16rem">
+                <svg [attr.viewBox]="ev.viewBox" preserveAspectRatio="xMidYMid meet" class="w-full h-full">
+                  <path [attr.d]="ev.outline" fill-rule="evenodd" style="fill: var(--fam-mur); stroke: #374151"
+                        vector-effect="non-scaling-stroke" stroke-width="1"></path>
+                  <path [attr.d]="ev.core" fill="none" stroke="#6b7280" stroke-dasharray="4 3"
+                        vector-effect="non-scaling-stroke" stroke-width="1"></path>
+                  <rect *ngIf="ev.buried as b" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h"
+                        fill="#92400e" fill-opacity="0.25"><title>{{ b.title }}</title></rect>
+                  <rect *ngFor="let r of ev.placed; trackBy: trackByIndex" [attr.x]="r.x" [attr.y]="r.y"
+                        [attr.width]="r.w" [attr.height]="r.h" style="fill: var(--fam-vitrage)" stroke="#1e3a8a"
+                        vector-effect="non-scaling-stroke" stroke-width="1"><title>{{ r.title }}</title></rect>
+                  <rect *ngFor="let r of ev.bands; trackBy: trackByIndex" [attr.x]="r.x" [attr.y]="r.y"
+                        [attr.width]="r.w" [attr.height]="r.h" fill="none" stroke="#dc2626" stroke-dasharray="6 3"
+                        vector-effect="non-scaling-stroke" stroke-width="1"><title>{{ r.title }}</title></rect>
+                  <rect *ngFor="let r of ev.preview; trackBy: trackByIndex" [attr.x]="r.x" [attr.y]="r.y"
+                        [attr.width]="r.w" [attr.height]="r.h" fill="#dc2626" fill-opacity="0.15" stroke="#dc2626"
+                        vector-effect="non-scaling-stroke" stroke-width="1.5"><title>{{ r.title }}</title></rect>
+                  <rect *ngFor="let r of ev.protections; trackBy: trackByIndex" [attr.x]="r.x" [attr.y]="r.y"
+                        [attr.width]="r.w" [attr.height]="r.h" style="fill: var(--fam-protection)" fill-opacity="0.75"
+                        ><title>{{ r.title }}</title></rect>
+                </svg>
+              </div>
+              <ng-template #noElevation>
+                <div class="text-xs text-gray-500">
+                  Élévation disponible après une configuration appliquée (elle porte le contour réel du mur).
+                </div>
+              </ng-template>
+              <div class="text-xs text-gray-500 mt-1">
+                Contour réel (pignon compris) ; en tirets, le cœur du mur ({{ bounds?.edge_margin_m ?? 0.3 }} m du
+                bord) où doivent tenir les fenêtres ; en brun, la partie enterrée ; en bleu, les baies appliquées ;
+                en rouge, la saisie en cours (rangées réparties : la bande allège → linteau, positions calculées à
+                l'application).
+              </div>
+            </div>
+
+            <div *ngIf="selectedLayout as layout; else noLayout">
+              <div class="flex flex-wrap items-baseline gap-2 mb-1">
+                <div class="text-xs font-semibold text-gray-500 uppercase">Rangées de fenêtres</div>
+                <button type="button" class="ui-btn ui-btn--tertiary" (click)="addRow()"
+                        [disabled]="busy || layout.rows.length >= (bounds?.layout_max_rows ?? 20)">Ajouter une rangée</button>
+                <button *ngIf="hasCurrentWindows" type="button" class="ui-btn ui-btn--tertiary"
+                        (click)="startFromCurrentWindows()" [disabled]="busy">Partir des baies actuelles</button>
+              </div>
+              <table class="text-xs w-full">
+                <thead>
+                  <tr class="text-gray-500 text-left">
+                    <th class="pr-2">#</th>
+                    <th class="pr-2">Allège (m)</th>
+                    <th class="pr-2">Hauteur (m)</th>
+                    <th class="pr-2">Placement</th>
+                    <th class="pr-2">Largeur(s) (m)</th>
+                    <th class="pr-2">Nombre / bords gauches (m)</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of layout.rows; let i = index">
+                    <td class="pr-2">{{ i + 1 }}</td>
+                    <td class="pr-2">
+                      <input type="number" step="0.05" min="0" [(ngModel)]="row.sill_m"
+                             class="p-inputtext text-xs w-16" [disabled]="busy" />
+                    </td>
+                    <td class="pr-2">
+                      <input type="number" step="0.05" [min]="bounds?.window_dim_min_m ?? 0.3"
+                             [max]="bounds?.window_h_max_m ?? 5" [(ngModel)]="row.height_m"
+                             class="p-inputtext text-xs w-16" [disabled]="busy" />
+                    </td>
+                    <td class="pr-2">
+                      <select [ngModel]="row.placement" (ngModelChange)="setPlacement(row, $event)"
+                              class="p-inputtext text-xs" [disabled]="busy">
+                        <option value="reparti">réparti</option>
+                        <option value="explicite">explicite</option>
+                      </select>
+                    </td>
+                    <td class="pr-2">
+                      <input *ngIf="row.placement === 'reparti'" type="number" step="0.05"
+                             [min]="bounds?.window_dim_min_m ?? 0.3" [max]="bounds?.window_w_max_m ?? 10"
+                             [(ngModel)]="row.width_m" class="p-inputtext text-xs w-16" [disabled]="busy" />
+                      <input *ngIf="row.placement === 'explicite'" type="text" [ngModel]="listText(row.width_m)"
+                             (ngModelChange)="setWidths(row, $event)" class="p-inputtext text-xs w-28"
+                             title="Une valeur : largeur commune ; sinon une par fenêtre" [disabled]="busy" />
+                    </td>
+                    <td class="pr-2">
+                      <input *ngIf="row.placement === 'reparti'" type="number" step="1" min="1"
+                             [max]="bounds?.layout_max_windows ?? 200" [(ngModel)]="row.count"
+                             class="p-inputtext text-xs w-16" [disabled]="busy" />
+                      <input *ngIf="row.placement === 'explicite'" type="text" [ngModel]="listText(row.s0_m)"
+                             (ngModelChange)="setS0(row, $event)" class="p-inputtext text-xs w-40"
+                             title="Bord gauche de chaque fenêtre, depuis le bord gauche du mur vu de l'extérieur"
+                             [disabled]="busy" />
+                    </td>
+                    <td>
+                      <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="removeRow(i)"
+                              [disabled]="busy">retirer</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="text-xs text-gray-500 mt-1">
+                Repère de la façade : s depuis le bord gauche vu de l'extérieur, allège depuis le pied du mur.
+                Réparti : fenêtres à intervalles égaux, centrées sur la largeur libre à cette hauteur. Explicite :
+                bords gauches séparés par des espaces, une largeur commune ou une par fenêtre. Une fenêtre hors du
+                cœur du mur, sous la cote d'enterrement ou à moins de {{ bounds?.window_gap_m ?? 0.2 }} m d'une
+                autre est <strong>refusée</strong> à l'application, nommée (« rangée 2, fenêtre 3 ») : rien n'est
+                rogné. Une régénération qui change le mur fait de même.
+              </div>
+            </div>
+            <ng-template #noLayout>
+              <div class="text-xs text-gray-500">
+                Fenêtres régulières, au pourcentage de vitrage — fenêtres types jusqu'à
+                {{ bounds?.glazing_pct_trame ?? 60 }} %, trame de façade rideau au-delà. Cochez « fenêtres posées à
+                la main » pour définir les rangées et leurs dimensions ; la saisie part des baies actuellement
+                posées, s'il y en a.
+              </div>
+            </ng-template>
+          </div>
+        </section>
+
+        <div *ngIf="orphanOverrides.length && form" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-3">
+          Surcharges sans façade dans l'enveloppe actuelle (groupes renumérotés par une régénération ?) :
+          <span *ngFor="let g of orphanOverrides" class="mr-2">
+            {{ wallLabel(g) }}
+            <button type="button" class="ui-btn ui-btn--danger ui-btn--sm ml-1" (click)="removeOverride(g)"
+                    [disabled]="busy">retirer</button>
+          </span>
+          Elles ne sont pas appliquées, et restent enregistrées tant qu'elles ne sont pas retirées.
+        </div>
+
+        <!-- ── Compte rendu ─────────────────────────────────────────────── -->
+        <section *ngIf="c.configured && c.openings as o" class="border border-gray-200 rounded p-3 mb-4 text-sm">
+          <div class="font-semibold mb-2">Configuration appliquée</div>
+          <div class="flex flex-wrap gap-x-8 gap-y-2 mb-3">
+            <div>
+              <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Vitrage</div>
+              <div>
+                <strong>{{ o.obtained_pct | number:'1.0-1' }} %</strong> obtenu pour {{ o.requested_pct | number:'1.0-1' }} % demandé
+              </div>
+              <div class="text-xs text-gray-500">
+                {{ o.windows }} baie(s), {{ o.glazed_m2 | number:'1.0-1' }} m² (cadre compris) sur
+                {{ o.exposed_wall_m2 | number:'1.0-0' }} m² de façades exposées
+              </div>
+            </div>
+            <div *ngIf="c.interior as i">
+              <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Entrées du calcul</div>
+              <div class="text-xs">
+                ventilation {{ i.debit_vent_m3h | number:'1.0-0' }} m³/h
+                <span *ngIf="i.eta_recup_vent > 0">(récupération {{ i.eta_recup_vent * 100 | number:'1.0-0' }} %)</span>
+                · capacité de l'air {{ i.c_air_int / 1e6 | number:'1.1-1' }} MJ/K
+              </div>
+              <div class="text-xs">
+                apports internes {{ i.apports_internes_w | number:'1.0-0' }} W
+                <span *ngIf="i.reference_area_m2 !== null">
+                  sur {{ i.reference_area_m2 | number:'1.0-0' }} m²<span *ngIf="i.reference_area_estimated"> (estimés)</span>
+                </span>
+              </div>
+            </div>
+            <div *ngIf="c.summary as s">
+              <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Surfaces</div>
+              <div class="text-xs">
+                murs opaques {{ s.areas_m2.mur | number:'1.0-0' }} m² · vitrages {{ (s.areas_m2.vitrage ?? 0) | number:'1.0-0' }} m²
+                <span *ngIf="s.areas_m2.mur_mitoyen > 0">· mitoyens {{ s.areas_m2.mur_mitoyen | number:'1.0-0' }} m²</span>
+                · toiture {{ s.areas_m2.toiture | number:'1.0-0' }} m² · plancher {{ s.areas_m2.sol | number:'1.0-0' }} m²
+                <span *ngIf="(s.areas_m2.appendice ?? 0) > 0"
+                      title="Hors volume chauffé : ombre et chauffe, sans échange avec l'air intérieur (D24)">
+                  · appendices {{ s.areas_m2.appendice | number:'1.0-0' }} m² (hors enveloppe)</span>
+              </div>
+              <div class="text-xs text-gray-500">
+                {{ s.n_triangles }} triangles, enveloppe fermée<span *ngIf="o.refine as r">
+                — raffinée<span *ngIf="r.max_edge_m"> à {{ r.max_edge_m | number:'1.0-1' }} m</span><span
+                  *ngIf="r.max_edge_glazing_m">, vitrages et appendices à {{ r.max_edge_glazing_m | number:'1.0-2' }} m
+                  ({{ r.fine_triangles }} triangles)</span> : {{ r.triangles_before }} →
+                {{ r.triangles_after }} triangles</span>
+              </div>
+            </div>
+          </div>
+
+          <table class="text-xs w-full">
+            <thead>
+              <tr class="text-gray-500 text-left">
+                <th class="pr-3">Façade</th>
+                <th class="pr-3">Orientation</th>
+                <th class="pr-3 text-right">Surface</th>
+                <th class="pr-3 text-right">Baies insérées</th>
+                <th class="pr-3 text-right">Vitrage obtenu</th>
+                <th class="pr-3 text-right" title="Part du rayonnement direct reçue par les vitrages (1 − part protégée)">Direct reçu</th>
+                <th>Remarque</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- La désignation passe par un VRAI bouton dans la première cellule, et
+                   non par `role="button"` posé sur le `<tr>` : ce rôle remplace celui
+                   de la ligne, si bien qu'un lecteur d'écran cesse d'annoncer la
+                   structure du tableau. Un bouton donne la tabulation, Entrée et
+                   Espace nativement, et `aria-pressed` porte l'état. -->
+              <tr *ngFor="let fac of o.facades"
+                  [class.font-semibold]="fac.group === selectedGroup">
+                <td class="pr-3">
+                  <button type="button" class="ui-btn ui-btn--tertiary"
+                          [attr.aria-pressed]="fac.group === selectedGroup"
+                          (click)="selectGroup(fac.group === selectedGroup ? null : fac.group)">
+                    {{ wallLabel(fac.group) }}
+                  </button>
+                  <span *ngIf="fac.overridden?.length" class="text-blue-900" title="Façade surchargée : {{ fac.overridden?.join(', ') }}">⚙</span>
+                </td>
+                <td class="pr-3">{{ orientationLabel(fac.orientation) }} ({{ fac.azimuth_deg | number:'1.0-0' }}°)</td>
+                <td class="pr-3 text-right">{{ fac.area_m2 | number:'1.0-1' }} m²</td>
+                <td class="pr-3 text-right">{{ fac.inserted }}<span *ngIf="fac.inserted !== fac.requested" class="text-gray-500"> / {{ fac.requested }} demandées</span></td>
+                <td class="pr-3 text-right">
+                  {{ fac.glazed_ratio * 100 | number:'1.0-1' }} %<span
+                    *ngIf="fac.requested_pct != null && fac.requested_pct !== o.requested_pct"
+                    class="text-gray-500"> / {{ fac.requested_pct | number:'1.0-1' }} % demandé</span>
+                </td>
+                <td class="pr-3 text-right" [class.text-blue-900]="fac.direct_factor !== undefined && fac.direct_factor !== o.direct_factor">
+                  <ng-container *ngIf="fac.protections?.length; else plainDirect">
+                    <span *ngIf="fac.direct_noon as dn; else noNoon"
+                          title="Part du direct reçue par les vitrages à midi solaire, 21 juin et 21 décembre">
+                      été {{ dn.june === null ? '—' : (dn.june * 100 | number:'1.0-0') + ' %' }} ·
+                      hiver {{ dn.december === null ? '—' : (dn.december * 100 | number:'1.0-0') + ' %' }}
+                    </span>
+                    <ng-template #noNoon><span class="text-gray-400">protections</span></ng-template>
+                  </ng-container>
+                  <ng-template #plainDirect>
+                    <ng-container *ngIf="fac.direct_factor !== undefined && fac.glazed_m2 > 0; else noDirect">
+                      {{ fac.direct_factor * 100 | number:'1.0-0' }} %
+                    </ng-container>
+                  </ng-template>
+                  <ng-template #noDirect><span class="text-gray-400">—</span></ng-template>
+                </td>
+                <td [class.text-orange-700]="fac.status === 'non_traitable' || fac.status === 'trop_petite'">
+                  {{ statusLabel(fac.status) }}
+                  <span *ngIf="fac.trame as tr" class="text-gray-600"
+                        [title]="'Trame : baies de ' + tr.window_w_m + ' × ' + tr.window_h_m + ' m, trumeaux de '
+                                 + tr.band_w_m + ' m, bandeaux de ' + tr.band_h_m + ' m, cadre de ' + tr.edge_m + ' m'">
+                    {{ statusLabel(fac.status) ? '·' : '' }} trame {{ tr.cols }} × {{ tr.rows }},
+                    baies {{ tr.window_w_m | number:'1.0-2' }} × {{ tr.window_h_m | number:'1.0-2' }} m
+                  </span>
+                  <span *ngIf="fac.trame?.saturated" class="text-orange-700"
+                        title="Le taux demandé dépasse ce que la géométrie de ce mur peut porter : la trame est posée à son maximum">
+                    · plafonné à {{ fac.trame?.ratio_max_pct | number:'1.0-1' }} %
+                  </span>
+                  <span *ngIf="fac.protections?.length" class="text-gray-600"
+                        [title]="protectionsTitle(fac)">
+                    {{ statusLabel(fac.status) ? '·' : '' }} {{ fac.protections?.length }} protection(s),
+                    {{ fac.protection_triangles }} triangles<span *ngIf="fac.protection_overlaps">,
+                    {{ fac.protection_overlaps }} recouvrement(s) entre fenêtres voisines</span>
+                  </span>
+                  <span *ngIf="fac.protection_mesh?.coarse" class="text-orange-700"
+                        title="L'ombre d'une protection est placée à une maille près : affinez la maille des vitrages">
+                    · maille à affiner ({{ fac.protection_mesh?.advised_m }} m conseillés)
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="text-xs text-gray-500 mt-2">
+            <span *ngIf="o.mitoyen_walls.length">
+              {{ o.mitoyen_walls.length }} mur(s) mitoyen(s), sans baie et adiabatique(s) au calcul : {{ o.mitoyen_walls.map(wallLabel).join(', ') }}.
+            </span>
+            <span *ngIf="o.small_walls.length">
+              {{ o.small_walls.length }} mur(s) exposé(s) de moins de 2 m², sans baie.
+            </span>
+          </div>
+          <div *ngIf="o.unassigned_groups.length" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mt-2">
+            Groupes sans modèle de paroi : {{ o.unassigned_groups.join(', ') }}. Le calcul les refusera.
+          </div>
+        </section>
+
+        <!-- ── Vue 3D ───────────────────────────────────────────────────── -->
+        <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+          <div class="font-semibold mb-1">Enveloppe {{ c.envelope_is_base ? 'de base (aucune configuration appliquée)' : 'configurée' }}</div>
+          <ul class="tb-theme flex flex-wrap gap-x-5 gap-y-1 text-xs mb-2">
+            <li class="flex items-center gap-1">
+              <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--fam-mur)"></span> Murs
+            </li>
+            <li class="flex items-center gap-1">
+              <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--fam-mitoyen)"></span> Murs mitoyens
+            </li>
+            <li class="flex items-center gap-1">
+              <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--fam-vitrage)"></span> Vitrages
+            </li>
+            <li class="flex items-center gap-1">
+              <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--fam-toiture)"></span> Toiture
+            </li>
+            <li class="flex items-center gap-1">
+              <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--fam-sol)"></span> Plancher bas
+            </li>
+            <li class="flex items-center gap-1">
+              <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--fam-appendice)"></span>
+              Appendice — hors enveloppe
+            </li>
+            <li class="flex items-center gap-1">
+              <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--fam-protection)"></span>
+              Protection solaire — hors enveloppe
+            </li>
+            <li class="flex items-center gap-1">
+              <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--danger)"></span> Façade désignée
+            </li>
+          </ul>
+          <div class="text-xs text-gray-500 mb-2">
+            Un glisser fait tourner la vue, la molette zoome ; un clic désigne une façade (ou une ligne du tableau).
+          </div>
+          <div *ngIf="c.envelope_lightened as l" class="p-2 rounded bg-gray-50 text-gray-700 text-xs mb-2">
+            Vue allégée : {{ l.shown | number:'1.0-0' }} triangles montrés sur {{ l.total | number:'1.0-0' }}
+            calculés — le maillage d'avant raffinement, mêmes façades et mêmes baies ; le calcul, lui, emploie
+            le maillage complet.
+          </div>
+          <div class="w-full border border-gray-200 rounded overflow-hidden" style="height: 28rem">
+            <app-mesh-viewer
+              [vertices]="viewVertices"
+              [triangles]="viewTriangles"
+              [colorForTriangle]="colorFor"
+              [pickable]="true"
+              (triangleClick)="onTriangleClick($event)"
+            />
+          </div>
+          <div *ngIf="selectedGroup" class="text-xs mt-2">
+            <ng-container *ngIf="selectedFacade as fac; else otherGroup">
+              <strong>{{ wallLabel(fac.group) }}</strong> — {{ orientationLabel(fac.orientation) }},
+              {{ fac.width_m | number:'1.0-1' }} × {{ fac.height_m | number:'1.0-1' }} m, {{ fac.area_m2 | number:'1.0-1' }} m² ;
+              {{ fac.inserted }} baie(s), {{ fac.glazed_ratio * 100 | number:'1.0-1' }} % de vitrage
+              <span *ngIf="statusLabel(fac.status)"> — {{ statusLabel(fac.status) }}</span>.
+            </ng-container>
+            <ng-template #otherGroup>
+              <strong>{{ selectedFamily === 'mitoyen' ? wallLabel(selectedGroup) : selectedGroup }}</strong>
+              <span *ngIf="selectedFamily === 'mitoyen'"> — longé par un bâtiment voisin : pas de baie, adiabatique au calcul
+                (aucun échange, aucun soleil ; seule l'inertie de son modèle compte).</span>
+              <span *ngIf="selectedFamily === 'mur'"> — façade sans compte rendu (aucune configuration appliquée, ou moins de 2 m²).</span>
+              <span *ngIf="selectedFamily === 'appendice'"> — appendice, hors du volume chauffé : il ombre et chauffe,
+                sans échange avec l'air intérieur (voir « Parties hors du volume chauffé »).</span>
+            </ng-template>
+          </div>
+        </section>
+      </ng-container>
+    </ng-container>
+  </ng-container>
+</div>

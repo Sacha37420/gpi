@@ -1,0 +1,35 @@
+# Agent Vibe dédié à la chaîne « thermique du bâti » (analyse de relevés de
+# température extérieure et intérieure).
+# Invocation : `vibe --agent ai_wrapper_thermique` — le nom vient du nom de ce
+# fichier, qui porte le préfixe `ai_wrapper_` parce que `.vibe/agents/` est un
+# dossier imposé par Vibe et qu'un projet invité peut y avoir ses propres
+# agents. À vérifier au premier lancement : si Vibe dérive le nom autrement,
+# c'est cette ligne qu'il faut corriger, pas le nom du fichier.
+#
+# Comme pour l'agent `ai_wrapper_ami4`, `system_prompt_id` pointe vers un
+# fichier dans `~/.vibe/prompts/` (dossier utilisateur, pas relatif au projet).
+# Ce fichier de configuration est versionné dans le dépôt, mais le prompt
+# système lui-même doit être copié une fois par utilisateur — **la source est
+# préfixée, pas la destination** : c'est `system_prompt_id` ci-dessous qui
+# nomme le fichier attendu dans le dossier utilisateur.
+#
+#   copier .vibe/prompts/ai_wrapper_thermique.md vers ~/.vibe/prompts/thermique.md
+#
+# `active_model` ci-dessous est une valeur par défaut plausible, non vérifiée
+# pour ce dépôt précis — ajuste-la si besoin.
+
+agent_type = "agent"
+display_name = "Thermique du bâti"
+description = "Analyse complète de relevés de température : appariement des sondes, fonctions de transfert, régression sur les paramètres d'enveloppe."
+active_model = "mistral-medium-latest"
+system_prompt_id = "thermique"
+
+# Miroir des restrictions de .vibe/config.toml (voir AGENTS.md) : au cas où
+# un agent personnalisé n'hériterait pas de ces réglages par défaut.
+disabled_tools = ["bash", "web_fetch", "web_search"]
+
+[tools.aiw_command_run]
+permission = "ask"
+
+[tools.aiw_workspace_select]
+permission = "ask"

@@ -1,0 +1,88 @@
+.gs-page {
+  padding: 0 4px 48px;
+}
+
+.gs-entete {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fff;
+  border-bottom: 1px solid #e6eef8;
+  padding: 10px 0 8px;
+  margin-bottom: 8px;
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: 20px;
+  }
+}
+
+// Le sommaire reste visible pendant le défilement : c'est lui qui rend une
+// page de quatre éditeurs navigable.
+.gs-sommaire {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// Les liens du sommaire et les bascules « Replier » sont des `ui-btn` du socle :
+// leurs anciennes règles locales (`.gs-lien`, `.gs-replier`) avaient chacune
+// leur taille, leur liseré et leur survol, et toutes deux restaient sous le
+// plancher de cible tactile de 32px.
+.gs-lien-numero,
+.gs-numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: #2d7be2;
+  border-radius: 50%;
+}
+
+.gs-avertissement {
+  margin: 8px 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #7a5b00;
+  background: #fff8e1;
+  border: 1px solid #f0e0a8;
+  border-radius: 6px;
+}
+
+// Chaque bloc est encadré et numéroté : les quatre éditeurs se suivent sur une
+// même page, et rien d'autre ne dirait où l'un finit et où l'autre commence.
+.gs-section {
+  margin: 20px 0;
+  border: 1px solid #dce6f2;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+  scroll-margin-top: 96px; // hauteur de l'en-tête collant
+}
+
+.gs-section-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #f7faff;
+  border-bottom: 1px solid #e6eef8;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+    color: #1f3b57;
+  }
+}
+
+.gs-section-corps {
+  padding: 8px 14px 14px;
+}

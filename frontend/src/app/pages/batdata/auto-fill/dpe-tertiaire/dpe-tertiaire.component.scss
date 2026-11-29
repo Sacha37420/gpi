@@ -1,0 +1,259 @@
+.dpe-tertiaire-container {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+  background-color: #f8f9fa;
+  min-height: 100vh;
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding: 20px;
+    background: linear-gradient(135deg, #ff6b35 0%, #f39f86 100%);
+    color: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+
+    h1 {
+      margin: 0;
+      font-size: 2.2em;
+      font-weight: 300;
+    }
+
+    .site-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      
+      span {
+        background: rgba(255, 255, 255, 0.2);
+        padding: 8px 15px;
+        border-radius: 6px;
+        font-size: 0.95em;
+      }
+
+      // `.btn-refresh` retiré : la classe n'existait dans aucun gabarit. Cette
+      // page ne comporte aucun bouton — c'était la seule règle de bouton du
+      // fichier, et elle n'avait aucun consommateur.
+    }
+  }
+
+  .loading-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+
+    // `.spinner` retiré au profit de `.ui-spinner` (src/styles/_page.scss) :
+    // le rotateur était redessiné ici pour la neuvième fois dans le dépôt.
+
+    p {
+      color: #666;
+      font-size: 1.1em;
+      margin: 0;
+    }
+  }
+
+  .error-message, .no-data-message {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 25px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    
+    .error-icon, .info-icon {
+      font-size: 2em;
+    }
+
+    p {
+      margin: 0;
+      font-size: 1.1em;
+      color: #666;
+    }
+  }
+
+  .error-message {
+    border-left: 5px solid #e74c3c;
+    background: #fdf2f2;
+  }
+
+  .no-data-message {
+    border-left: 5px solid #3498db;
+    background: #f0f8ff;
+  }
+
+  .dpe-table-container {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+
+    .table-info {
+      padding: 20px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #dee2e6;
+
+      p {
+        margin: 0;
+        color: #495057;
+        font-size: 1.1em;
+      }
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      max-height: 70vh;
+
+      .dpe-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9em;
+
+        thead {
+          position: sticky;
+          top: 0;
+          background: #fff;
+          z-index: 10;
+
+          th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #dee2e6;
+            white-space: nowrap;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+
+            &:first-child {
+              border-top-left-radius: 8px;
+              min-width: 200px; // Largeur fixe pour la colonne des propriétés
+              position: sticky;
+              left: 0;
+              z-index: 15;
+            }
+
+            &:last-child {
+              border-top-right-radius: 8px;
+            }
+          }
+        }
+
+        tbody {
+          tr {
+            transition: background-color 0.2s ease;
+
+            &:hover {
+              background-color: #f8f9fa;
+            }
+
+            &.odd-row {
+              background-color: #fdfdfd;
+            }
+
+            td {
+              padding: 12px;
+              border-bottom: 1px solid #e9ecef;
+              color: #495057;
+              max-width: 200px;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+              vertical-align: top;
+
+              &:first-child {
+                font-weight: 600;
+                color: #343a40;
+                background-color: #f8f9fa;
+                min-width: 200px;
+                max-width: 200px;
+                position: sticky;
+                left: 0;
+                z-index: 5;
+                border-right: 2px solid #dee2e6;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // `@keyframes spin` retiré avec `.spinner`, son seul consommateur. Les
+  // `@keyframes` ne sont pas encapsulés par Angular : ce nom était donc global
+  // et entrait en collision avec le `spin` de map.component.scss.
+
+  /* Style pour les colonnes colorées */
+  .green-column {
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+  }
+
+  .orange-column {
+    background-color: #fff3cd;
+    border-color: #ffeaa7;
+  }
+
+  .green-column:hover {
+    background-color: #c1e7c1 !important;
+  }
+
+  .orange-column:hover {
+    background-color: #ffe4a3 !important;
+  }
+}
+
+@media (max-width: 1200px) {
+  .dpe-tertiaire-container {
+    padding: 15px;
+
+    .header {
+      flex-direction: column;
+      gap: 15px;
+      text-align: center;
+
+      .site-info {
+        flex-direction: column;
+        gap: 10px;
+      }
+    }
+
+    .dpe-table-container .table-wrapper .dpe-table {
+      font-size: 0.8em;
+
+      thead th, tbody td {
+        padding: 8px;
+      }
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .dpe-tertiaire-container {
+    padding: 10px;
+
+    .header h1 {
+      font-size: 1.8em;
+    }
+
+    .dpe-table-container .table-wrapper .dpe-table {
+      font-size: 0.75em;
+
+      thead th, tbody td {
+        padding: 6px;
+        max-width: 120px;
+      }
+    }
+  }
+}

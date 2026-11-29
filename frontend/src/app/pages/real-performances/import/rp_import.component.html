@@ -1,0 +1,447 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-1">Import de données capteurs</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    Importez des relevés de capteurs ou compteurs énergétiques depuis un fichier CSV, Excel ou JSON.
+    Associez chaque colonne à un type de mesure, puis lancez l'import.
+  </p>
+
+  <app-group-kind-selector
+      [disableWithPot]="true"
+      (selectionReady)="onSelectionReady($event)"
+      (groupChanged)="onGroupChanged($event)"
+      (kindChanged)="onKindChanged($event)"
+      (filtersChanged)="onFiltersChanged()">
+  </app-group-kind-selector>
+
+  <!-- Sessions orphelines -->
+  <div *ngIf="activeSessions.length > 0" class="card mb-4 border border-orange-300 bg-orange-50">
+    <div class="flex items-center justify-between mb-2">
+      <h3 class="font-semibold text-orange-700">⚠ Import(s) non terminé(s)</h3>
+      <button
+        type="button"
+        (click)="cancelAllSessions()"
+        [disabled]="isBusyOnSessions"
+        class="ui-btn ui-btn--danger ui-btn--sm">
+        Tout annuler ({{ activeSessions.length }})
+      </button>
+    </div>
+    <p class="text-sm text-orange-600 mb-3">
+      Ces sessions ont été interrompues ou comportent des entités en échec.
+      Reprenez-les pour continuer le traitement, ou annulez-les pour libérer les tables
+      temporaires — une session en échec permanent ne disparaîtra pas d'elle-même.
+    </p>
+    <div *ngIf="sessionError" class="mb-3 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+      {{ sessionError }}
+    </div>
+    <div *ngFor="let s of activeSessions"
+         class="flex items-center justify-between gap-3 py-2 border-t border-orange-200 text-sm">
+      <div>
+        <span class="font-mono font-medium">{{ s.filename || s.session_id }}</span>
+        <span class="text-gray-500 ml-2">— {{ s.total_readings }} relevés, {{ s.entities.length }} entité(s)</span>
+        <span class="text-gray-400 ml-2">{{ s.created_at }}</span>
+      </div>
+      <div class="ui-actions shrink-0">
+        <button
+          type="button"
+          (click)="resumeSession(s)"
+          [disabled]="isBusyOnSessions"
+          [attr.aria-busy]="resumingSessionId === s.session_id"
+          class="ui-btn ui-btn--secondary ui-btn--sm">
+          Reprendre
+        </button>
+        <button
+          type="button"
+          (click)="cancelSession(s)"
+          [disabled]="isBusyOnSessions"
+          [attr.aria-busy]="isCancelling(s)"
+          class="ui-btn ui-btn--danger ui-btn--sm">
+          Annuler
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Groupe manquant -->
+  <div *ngIf="!groupId" class="p-message p-message-warn mb-4">
+    Aucun groupe sélectionné.
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. Choix du format                                                     -->
+  <!-- ===================================================================== -->
+  <div *ngIf="groupId" class="card mb-4">
+    <h3 class="font-semibold mb-3">1. Format d'import</h3>
+    <div class="flex flex-col gap-3 sm:flex-row">
+      <label class="flex items-start gap-3 cursor-pointer p-3 rounded border flex-1"
+             [class.border-blue-400]="importMode === 'classic'"
+             [class.bg-blue-50]="importMode === 'classic'"
+             [class.border-gray-200]="importMode !== 'classic'">
+        <input type="radio" [(ngModel)]="importMode" value="classic"
+               (ngModelChange)="onImportModeChange()" [disabled]="isProcessing" class="mt-1" />
+        <div>
+          <p class="font-medium text-sm">Classique — un seul fichier</p>
+          <p class="text-xs text-gray-500">Le fichier contient une colonne ID Site. Plusieurs sites peuvent coexister dans le même fichier.</p>
+        </div>
+      </label>
+      <label class="flex items-start gap-3 cursor-pointer p-3 rounded border flex-1"
+             [class.border-blue-400]="importMode === 'per-file'"
+             [class.bg-blue-50]="importMode === 'per-file'"
+             [class.border-gray-200]="importMode !== 'per-file'">
+        <input type="radio" [(ngModel)]="importMode" value="per-file"
+               (ngModelChange)="onImportModeChange()" [disabled]="isProcessing" class="mt-1" />
+        <div>
+          <p class="font-medium text-sm">Un fichier par site</p>
+          <p class="text-xs text-gray-500">Importez plusieurs fichiers à la fois. Chaque fichier est associé à un site. Pas de colonne ID Site dans les fichiers.</p>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2a. Mode classique — sélection fichier unique                         -->
+  <!-- ===================================================================== -->
+  <div *ngIf="groupId && importMode === 'classic'" class="card mb-4">
+    <h3 class="font-semibold mb-2">2. Sélection du fichier</h3>
+    <input type="file" accept=".xlsx,.xls,.csv,.json" (change)="onFileSelected($event)" [disabled]="isProcessing" class="p-inputtext w-full" />
+    <small *ngIf="fileError" class="text-red-500">{{ fileError }}</small>
+    <small *ngIf="isParsingHeaders" class="text-gray-400">Lecture des entêtes...</small>
+    <div *ngIf="selectedFile && !isParsingHeaders && fileHeaders.length" class="mt-1 text-sm text-green-600">
+      {{ selectedFile.name }} — {{ fileHeaders.length }} colonnes détectées
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2b. Mode par fichier — sélection multiple + mapping sites             -->
+  <!-- ===================================================================== -->
+  <div *ngIf="groupId && importMode === 'per-file'" class="card mb-4">
+    <h3 class="font-semibold mb-2">2. Sélection des fichiers et association aux sites</h3>
+    <p class="text-sm text-gray-500 mb-3">
+      Sélectionnez plusieurs fichiers .xlsx ou .csv. Associez ensuite chaque fichier à un site existant
+      ou créez un nouveau site (l'ID proposé par défaut est le nom du fichier sans extension).
+    </p>
+    <input type="file" accept=".xlsx,.csv" multiple
+           (change)="onMultiFilesSelected($event)" [disabled]="isProcessing"
+           class="p-inputtext w-full mb-2" />
+    <small *ngIf="fileError" class="text-red-500">{{ fileError }}</small>
+    <small *ngIf="isParsingHeaders" class="text-gray-400">Lecture des entêtes du premier fichier...</small>
+
+    <!-- Mapping fichiers → sites -->
+    <div *ngIf="perFileItems.length > 0" class="mt-3">
+      <div *ngIf="isLoadingSites" class="text-sm text-gray-400 mb-2">Chargement des sites existants...</div>
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="bg-gray-100">
+            <th class="text-left p-2">Fichier</th>
+            <th class="text-left p-2">Site associé</th>
+            <th class="text-left p-2 w-48">ID du nouveau site</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of perFileItems" class="border-t">
+            <td class="p-2 font-mono text-xs">{{ item.filename }}</td>
+            <td class="p-2">
+              <select [ngModel]="getSiteSelection(item)"
+                      (ngModelChange)="onSiteSelectionChange(item, $event)"
+                      [disabled]="isProcessing"
+                      class="p-inputtext w-full text-sm"
+                      [class.text-gray-400]="getSiteSelection(item) === ''">
+                <option value="" class="text-gray-400">-- Ne pas importer --</option>
+                <option *ngFor="let s of existingSites" [value]="s">{{ s }}</option>
+                <option value="__new__">+ Nouveau site</option>
+              </select>
+            </td>
+            <td class="p-2">
+              <input *ngIf="item.isNew" type="text"
+                     [(ngModel)]="item.idSite"
+                     [disabled]="isProcessing"
+                     placeholder="ex: site_abc"
+                     class="p-inputtext w-full text-sm"
+                     title="Identifiant du nouveau site — sera créé lors de l'import" />
+              <span *ngIf="!item.isNew" class="text-gray-400 text-xs italic">site existant</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="mt-2 text-xs text-gray-500">
+        La structure des colonnes sera déterminée à partir du premier fichier sélectionné.
+        Tous les fichiers doivent avoir les mêmes colonnes.
+      </p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. Colonnes d'identification                                           -->
+  <!-- ===================================================================== -->
+  <div *ngIf="fileHeaders.length" class="card mb-4">
+    <h3 class="font-semibold mb-2">{{ importMode === 'per-file' ? '3' : '3' }}. Colonnes d'identification</h3>
+    <div class="grid grid-cols-2 gap-3">
+
+      <!-- ID Site : uniquement en mode classique -->
+      <div *ngIf="importMode === 'classic'">
+        <label class="block text-sm font-medium mb-1">Colonne ID Site <span class="text-red-500">*</span></label>
+        <select [(ngModel)]="idSiteCol" class="p-inputtext w-full">
+          <option value="">-- Choisir --</option>
+          <option *ngFor="let h of fileHeaders" [value]="h"
+                  [disabled]="h === datetimeCol || h === idBatimentCol || h === idSectionCol">{{ h }}</option>
+        </select>
+      </div>
+      <!-- En mode par-fichier : le site vient du mapping, on affiche juste une info -->
+      <div *ngIf="importMode === 'per-file'" class="col-span-1">
+        <label class="block text-sm font-medium mb-1">ID Site</label>
+        <p class="text-xs text-blue-600 p-2 bg-blue-50 rounded border border-blue-200">
+          Le site est défini par le mapping fichier → site ci-dessus. Aucune colonne ID Site nécessaire.
+        </p>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-1">Colonne Date / Datetime <span class="text-red-500">*</span></label>
+        <select [(ngModel)]="datetimeCol" class="p-inputtext w-full">
+          <option value="">-- Choisir --</option>
+          <option *ngFor="let h of fileHeaders" [value]="h"
+                  [disabled]="h === idSiteCol || h === idBatimentCol || h === idSectionCol">{{ h }}</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-1">Colonne ID Bâtiment <span class="text-gray-400">(optionnel)</span></label>
+        <select [(ngModel)]="idBatimentCol" class="p-inputtext w-full">
+          <option value="">-- Aucune --</option>
+          <option *ngFor="let h of fileHeaders" [value]="h"
+                  [disabled]="h === idSiteCol || h === datetimeCol || h === idSectionCol">{{ h }}</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-1">Colonne ID Section <span class="text-gray-400">(optionnel)</span></label>
+        <select [(ngModel)]="idSectionCol" class="p-inputtext w-full">
+          <option value="">-- Aucune --</option>
+          <option *ngFor="let h of fileHeaders" [value]="h"
+                  [disabled]="h === idSiteCol || h === datetimeCol || h === idBatimentCol">{{ h }}</option>
+        </select>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. Mapping colonnes de données                                         -->
+  <!-- ===================================================================== -->
+  <div *ngIf="fileHeaders.length" class="card mb-4">
+    <h3 class="font-semibold mb-2">4. Mapping des colonnes de données</h3>
+    <p class="text-sm text-gray-500 mb-3">
+      Pour chaque colonne, choisissez le type de mesure correspondant. Laissez vide pour ignorer la colonne.
+    </p>
+
+    <table class="w-full text-sm border-collapse">
+      <thead>
+        <tr class="bg-gray-100">
+          <th class="text-left p-2">Colonne du fichier</th>
+          <th class="text-left p-2">Type de mesure</th>
+          <th class="text-left p-2 w-40" title="Identifiant libre pour retrouver ce compteur lors des imports suivants.">Réf. compteur</th>
+          <th class="text-left p-2 w-24">Extérieure</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let col of mappedDataColumns" class="border-t">
+          <td class="p-2 font-mono text-xs">{{ col.name }}</td>
+          <td class="p-2">
+            <select [(ngModel)]="col.selectType" (ngModelChange)="onSelectTypeChange(col)" class="p-inputtext w-full text-sm">
+              <option value="">-- Ignorer --</option>
+              <optgroup label="Fluides énergétiques">
+                <option *ngFor="let t of energyTypes" [value]="t.key">{{ t.label }}</option>
+              </optgroup>
+              <optgroup label="Capteurs environnementaux">
+                <option *ngFor="let t of envTypes" [value]="t.key">{{ t.label }}</option>
+              </optgroup>
+              <optgroup label="Énergie — paramètres explicatifs">
+                <option *ngFor="let t of energyParamTypes" [value]="t.key">{{ t.label }}</option>
+              </optgroup>
+              <optgroup label="Personnalisé">
+                <option value="_custom">Personnalisé...</option>
+              </optgroup>
+            </select>
+            <input *ngIf="col.selectType === '_custom'" type="text"
+                   [(ngModel)]="col.customTypeKey"
+                   (ngModelChange)="onCustomTypeKeyChange(col)"
+                   placeholder="ex: pression_bar"
+                   class="p-inputtext w-full text-sm mt-1" />
+          </td>
+          <td class="p-2">
+            <ng-container *ngIf="col.mappedTo">
+              <div class="flex gap-2 text-xs mb-1">
+                <label class="flex items-center gap-1 cursor-pointer">
+                  <input type="radio" [(ngModel)]="col.meterRefMode" value="fixed" class="accent-blue-600" />
+                  Valeur fixe
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer">
+                  <input type="radio" [(ngModel)]="col.meterRefMode" value="column" class="accent-blue-600" />
+                  Depuis une colonne
+                </label>
+              </div>
+              <input *ngIf="col.meterRefMode === 'fixed'" type="text" [(ngModel)]="col.meterRef"
+                     placeholder="ex: Capteur n°1"
+                     class="p-inputtext w-full text-sm" />
+              <select *ngIf="col.meterRefMode === 'column'" [(ngModel)]="col.meterRefColumn"
+                      class="p-inputtext w-full text-sm">
+                <option value="">-- Choisir une colonne --</option>
+                <option *ngFor="let h of refSourceColumns" [value]="h">{{ h }}</option>
+              </select>
+            </ng-container>
+          </td>
+          <td class="p-2 text-center">
+            <ng-container *ngIf="isEnvType(col.mappedTo)">
+              <input type="checkbox" [(ngModel)]="col.isExterior"
+                     class="w-4 h-4 accent-orange-500"
+                     title="Donnée extérieure (niveau site) — rattachée au site, pas au bâtiment" />
+            </ng-container>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="hasExteriorColumns" class="mt-2 text-xs text-orange-600">
+      Les colonnes extérieures seront rattachées au niveau site et pourront être utilisées comme référence climatique dans l'analyse.
+    </p>
+    <div *ngIf="mappedDataColumns.length === 0" class="text-gray-400 text-sm mt-2">
+      Toutes les colonnes sont utilisées comme identifiants. Libérez-en au moins une.
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- Bouton import                                                          -->
+  <!-- ===================================================================== -->
+  <div *ngIf="fileHeaders.length" class="mb-4 ui-actions ui-actions--start">
+    <button
+      type="button"
+      (click)="startImport()"
+      [disabled]="!canImport || isProcessing"
+      [attr.aria-busy]="isProcessing"
+      class="ui-btn ui-btn--primary">
+      {{ importMode === 'per-file' ? 'Lancer l\'import (' + activeFileCount + '/' + perFileItems.length + ' fichier(s))' : 'Lancer l\'import' }}
+    </button>
+    <button type="button" (click)="resetAll()" [disabled]="isProcessing" class="ui-btn ui-btn--danger">
+      Réinitialiser
+    </button>
+    <small *ngIf="!canImport && fileHeaders.length" class="text-orange-500">
+      <ng-container *ngIf="importMode === 'classic'">Mappez au moins : ID Site, Date, et une colonne de données.</ng-container>
+      <ng-container *ngIf="importMode === 'per-file'">Vérifiez : tous les sites doivent être renseignés, une date et une colonne de données sont requises.</ng-container>
+    </small>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- Progression                                                            -->
+  <!-- ===================================================================== -->
+  <div *ngIf="isProcessing || isDone" class="card mb-4">
+    <h3 class="font-semibold mb-3">Progression</h3>
+
+    <!-- Fichier courant (mode par-fichier) -->
+    <div *ngIf="importMode === 'per-file' && perFileItems.length > 0" class="mb-3 text-sm text-gray-600">
+      <span *ngIf="!isDone">Fichier {{ currentFileIdx + 1 }} / {{ perFileItems.length }}</span>
+      <span *ngIf="isDone">
+        {{ activeFileCount }} fichier(s) traité(s)
+        <span *ngIf="perFileItems.length > activeFileCount" class="text-gray-400">
+          — {{ perFileItems.length - activeFileCount }} ignoré(s) (aucun site associé)
+        </span>
+      </span>
+    </div>
+
+    <!-- Barre globale -->
+    <div class="mb-3">
+      <div class="flex justify-between text-xs mb-1">
+        <span>Progression globale</span>
+        <span>{{ overallProgress }}%</span>
+      </div>
+      <div class="h-2 bg-gray-200 rounded">
+        <div class="h-2 rounded transition-all"
+             [ngClass]="globalError ? 'bg-red-500'
+                      : !isDone ? 'bg-blue-500'
+                      : hasIssues ? 'bg-orange-500' : 'bg-green-500'"
+             [style.width.%]="overallProgress"></div>
+      </div>
+    </div>
+
+    <!-- Étapes -->
+    <div class="space-y-2">
+      <ng-container *ngFor="let step of steps">
+        <div class="flex items-center gap-2 text-sm">
+          <span class="w-5 text-center">
+            <span *ngIf="stepStatus[step.key].status === 'success'" class="text-green-500">✓</span>
+            <span *ngIf="stepStatus[step.key].status === 'error'" class="text-red-500">✗</span>
+            <span *ngIf="stepStatus[step.key].status === 'running'"
+                  class="ui-spinner ui-spinner--sm inline-block align-middle" aria-hidden="true"></span>
+            <span *ngIf="stepStatus[step.key].status === 'pending'" class="text-gray-300">○</span>
+          </span>
+          <span class="w-24 font-medium">{{ step.label }}</span>
+          <span class="text-gray-500">{{ stepStatus[step.key].message }}</span>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- Résumé final -->
+    <div *ngIf="isDone && !globalError"
+         class="mt-3 p-3 border rounded text-sm"
+         [ngClass]="hasIssues ? 'bg-orange-50 border-orange-200' : 'bg-green-50 border-green-200'">
+      <strong [ngClass]="hasIssues ? 'text-orange-700' : 'text-green-700'">
+        {{ hasIssues ? 'Import terminé avec des anomalies' : 'Import terminé' }}
+      </strong>
+      <ul class="mt-1 list-disc ml-4" [ngClass]="hasIssues ? 'text-orange-700' : 'text-green-600'">
+        <li>{{ entitiesDone }}/{{ entitiesTotal }} entité(s) traitée(s)</li>
+        <li>{{ summary.metersCreated }} compteur(s) créé(s)</li>
+        <li>{{ summary.inserted }} relevé(s) inséré(s)</li>
+        <li *ngIf="summary.updated > 0">{{ summary.updated }} relevé(s) mis à jour (écrasement)</li>
+        <li *ngIf="summary.skipped > 0" class="text-orange-600">{{ summary.skipped }} relevé(s) ignoré(s) (valeur nulle ou erreur compteur)</li>
+        <li *ngIf="alreadyProcessedCount > 0" class="text-gray-500">{{ alreadyProcessedCount }} entité(s) déjà traitée(s) — ignorées (reprise)</li>
+      </ul>
+
+      <div *ngIf="summary.warnings.length > 0" class="mt-2 p-2 bg-orange-50 border border-orange-200 rounded text-orange-700">
+        <p class="font-medium mb-1">Avertissements :</p>
+        <ul class="list-disc ml-4 text-xs">
+          <li *ngFor="let w of summary.warnings">{{ w }}</li>
+        </ul>
+      </div>
+
+      <div *ngIf="failedFiles.length > 0" class="mt-2 border-t border-orange-200 pt-2">
+        <p class="text-red-600 font-medium mb-1">Fichier(s) non importé(s) :</p>
+        <ul class="text-red-600 list-disc ml-4">
+          <li *ngFor="let f of failedFiles">
+            {{ f.file }}<span class="ml-2 text-xs text-gray-500">— {{ f.message }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div *ngIf="hasFailedEntities" class="mt-2 border-t border-orange-200 pt-2">
+        <p class="text-orange-600 font-medium mb-1">Certaines entités n'ont pas pu être traitées :</p>
+        <ul class="text-orange-600 list-disc ml-4">
+          <li *ngFor="let f of failedEntities">
+            <span *ngIf="f.file" class="text-gray-500">{{ f.file }} · </span>
+            {{ f.entity.id_site }}<span *ngIf="f.entity.id_batiment"> / {{ f.entity.id_batiment }}</span>
+            <span class="ml-2 text-xs text-gray-500">— {{ f.message }}</span>
+          </li>
+        </ul>
+        <p class="mt-1 text-xs text-gray-600">
+          Ces sessions ont été conservées : reprenez-les ou annulez-les depuis
+          « Import(s) non terminé(s) » en haut de page.
+        </p>
+      </div>
+
+      <div *ngIf="cleanupFailures.length > 0" class="mt-2 border-t border-orange-200 pt-2 text-red-600">
+        <p class="font-medium mb-1">{{ cleanupFailures.length }} session(s) n'ont pas pu être nettoyée(s) :</p>
+        <ul class="list-disc ml-4 text-xs font-mono">
+          <li *ngFor="let s of cleanupFailures">{{ s }}</li>
+        </ul>
+      </div>
+
+      <!-- Les quatre listes ci-dessus réunies, groupées par cause. Rien n'est
+           corrigé : l'analyse dit seulement par quoi commencer. -->
+      <app-import-errors-panel
+        *ngIf="hasIssues && groupId"
+        [groupId]="groupId"
+        surface="RELEVES_CAPTEURS"
+        [erreurs]="problemesAAnalyser">
+      </app-import-errors-panel>
+    </div>
+
+    <div *ngIf="globalError" class="mt-3 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+      {{ globalError }}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,88 @@
+<div class="roles-manage">
+    <header class="rm-header">
+        <div>
+            <h1>Gestion des rôles</h1>
+            <p class="muted">
+                Les rôles sont cumulables : un utilisateur peut en porter plusieurs, et ses droits
+                sont l'union de ce qu'ils accordent. Chaque changement est enregistré immédiatement.
+            </p>
+        </div>
+        <div class="rm-actions">
+            <input
+                class="rm-search"
+                type="search"
+                placeholder="Filtrer par email…"
+                [(ngModel)]="filtre"
+                [disabled]="chargement" />
+            <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button"
+                    (click)="recharger()" [disabled]="chargement"
+                    [attr.aria-busy]="chargement">
+                Recharger
+            </button>
+        </div>
+    </header>
+
+    <div class="notice error" *ngIf="erreurGlobale">{{ erreurGlobale }}</div>
+
+    <div class="muted" *ngIf="chargement">Chargement…</div>
+
+    <ng-container *ngIf="!chargement && !erreurGlobale">
+        <div class="notice">
+            Un utilisateur n'apparaît qu'après sa première connexion.
+            <strong>{{ nombreAdmins }}</strong> compte(s) portent le rôle ADMIN —
+            le dernier ne peut pas être retiré.
+        </div>
+
+        <div class="rm-table-wrap">
+            <table class="rm-table">
+                <thead>
+                    <tr>
+                        <th class="col-email">Utilisateur</th>
+                        <th class="col-role" *ngFor="let role of roles">{{ role.name }}</th>
+                        <th class="col-state"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let user of usersFiltres" [class.is-me]="estMoi(user)">
+                        <td class="col-email">
+                            <span class="email">{{ user.email }}</span>
+                            <span class="badge-me" *ngIf="estMoi(user)">vous</span>
+                            <div class="muted small" *ngIf="user.roles.length === 0">Aucun rôle</div>
+                        </td>
+
+                        <td class="col-role" *ngFor="let role of roles">
+                            <label class="role-cell" [attr.title]="role.name">
+                                <input
+                                    type="checkbox"
+                                    [checked]="estCoche(user, role.name)"
+                                    [disabled]="enCours === user.id"
+                                    (change)="basculer(user, role.name, $event)" />
+                                <span class="sr-only">{{ role.name }} pour {{ user.email }}</span>
+                            </label>
+                        </td>
+
+                        <td class="col-state">
+                            <span class="state pending" *ngIf="enCours === user.id">…</span>
+                            <span class="state ok" *ngIf="enCours !== user.id && confirme === user.id && !erreurs[user.id]">✓</span>
+                            <span class="state ko" *ngIf="erreurs[user.id]" [attr.title]="erreurs[user.id]">✕</span>
+                        </td>
+                    </tr>
+
+                    <tr *ngIf="usersFiltres.length === 0">
+                        <td [attr.colspan]="roles.length + 2" class="muted">
+                            Aucun utilisateur ne correspond au filtre.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="rm-errors">
+            <ng-container *ngFor="let user of usersFiltres">
+                <div class="notice error" *ngIf="erreurs[user.id]">
+                    <strong>{{ user.email }}</strong> — {{ erreurs[user.id] }}
+                </div>
+            </ng-container>
+        </div>
+    </ng-container>
+</div>

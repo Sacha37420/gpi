@@ -1,0 +1,127 @@
+<div class="map-container">
+  <!-- Sélection Parc / Méthode -->
+  <app-group-kind-selector
+    (selectionReady)="onSelectionReady($event)"
+    (groupChanged)="onGroupChanged($event)"
+    (kindChanged)="onKindChanged($event)"
+    (filtersChanged)="onFiltersChanged()">
+  </app-group-kind-selector>
+
+  <!-- Bandeau + carte : exactement la hauteur visible, la page s'ouvre
+       défilée jusqu'ici (sélecteur Parc / Méthode / filtres au-dessus) -->
+  <div #mapStage class="map-stage">
+
+  <!-- Bandeau titre + sélecteurs territoire -->
+  <div class="header-banner">
+    <h1>Cartographie</h1>
+
+    <div class="territory-controls">
+      <span class="territory-label">Territoire&nbsp;:</span>
+
+      <span class="select-wrap territory-select">
+        <select [(ngModel)]="territoryScale" (change)="onTerritoryScaleChange()">
+          <option value="region">Région</option>
+          <option value="departement">Département</option>
+          <option value="commune">Commune</option>
+        </select>
+      </span>
+
+      <span class="select-wrap territory-search" *ngIf="isTerritorySearchVisible">
+        <input [(ngModel)]="territorySearchQuery"
+               (input)="onTerritorySearchInput()"
+               placeholder="Rechercher une commune..." />
+      </span>
+
+      <span class="select-wrap territory-entity-select">
+        <select [(ngModel)]="territoryEntityCode"
+                [disabled]="isTerritoryLoading || territoryEntities.length === 0">
+          <option value="">{{ isTerritoryLoading ? 'Chargement...' : '-- Sélectionner --' }}</option>
+          <option *ngFor="let e of territoryEntities" [value]="e.code">{{ e.nom }}&nbsp;({{ e.code }})</option>
+        </select>
+      </span>
+
+      <button type="button"
+              class="ui-btn ui-btn--primary ui-btn--sm territory-btn"
+              (click)="onHighlightTerritory()"
+              [disabled]="!territoryEntityCode"
+              title="Mettre en évidence">
+        🎯 Mettre en évidence
+      </button>
+      <!-- Secondaire, et non rouge : on retire une mise en évidence de la
+           carte, aucune donnée n'est détruite. -->
+      <button type="button"
+              class="ui-btn ui-btn--secondary ui-btn--sm territory-btn"
+              (click)="onClearTerritory()"
+              title="Effacer le territoire">
+        <i class="pi pi-times" aria-hidden="true"></i>
+        Effacer
+      </button>
+    </div>
+  </div>
+
+  <!-- Container pour la carte 2D (Leaflet) -->
+  <div id="map2d" class="map-view">
+  </div>
+
+  </div>
+
+  <!-- Légende pour l'export -->
+  <div id="map-legend" class="map-legend" [class.collapsed]="isLegendCollapsed">
+    <div class="legend-header" (click)="toggleLegend()" title="Cliquer pour réduire / agrandir">
+      <img src="layout/logo-cerema.svg" alt="Logo Cerema" class="legend-logo">
+      <h3 class="legend-title">Légende de la carte</h3>
+      <button type="button"
+              class="ui-btn ui-btn--icon legend-toggle-btn"
+              (click)="$event.stopPropagation(); toggleLegend()"
+              [attr.aria-expanded]="!isLegendCollapsed"
+              aria-controls="map-legend-content"
+              [attr.aria-label]="isLegendCollapsed ? 'Agrandir la légende' : 'Réduire la légende'"
+              [title]="isLegendCollapsed ? 'Agrandir la légende' : 'Réduire la légende'">
+        <i class="pi" [class.pi-chevron-right]="isLegendCollapsed" [class.pi-chevron-down]="!isLegendCollapsed" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div id="map-legend-content" class="legend-content">
+      <!-- Section pour la carte GeoJSON -->
+      <div class="legend-section" id="geojson-legend-section">
+        <h4>Carte GeoJSON - <span id="geojson-name">-</span></h4>
+        <!-- Rempli par updateLegend, selon la règle du fond affiché : une
+             pastille par valeur de l'échelle en liste, un dégradé du min au
+             max en nombre, et le gris des valeurs hors échelle. -->
+        <div id="geojson-legend-items"></div>
+      </div>
+      
+      <!-- Section pour les LCZ du Cerema : une nomenclature à dix-sept
+           classes, donc une liste de classes et non un dégradé. Seules les
+           classes présentes dans la fenêtre y figurent. -->
+      <div class="legend-section" id="lcz-legend-section" style="display: none;">
+        <h4><span id="lcz-legend-name">LCZ</span></h4>
+        <div id="lcz-legend-items"></div>
+      </div>
+
+      <!-- Section pour les marqueurs de bâtiments -->
+      <div class="legend-section" id="buildings-legend-section">
+        <h4>Bâtiments - <span id="buildings-param-name">-</span></h4>
+        <div class="legend-item">
+          <div class="legend-symbol" style="background: rgb(0,255,0);"></div>
+          <span>Valeur = 1 (Minimum)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol" style="background: rgb(127,127,0);"></div>
+          <span>Valeur = 2-3 (Moyen)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol" style="background: rgb(255,0,0);"></div>
+          <span>Valeur = 4 (Maximum)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol" style="background: #808080;"></div>
+          <span>Aucune donnée</span>
+        </div>
+      </div>
+      
+      <div class="legend-footer">
+        <p>Date: <strong id="legend-date">{{ currentDate }}</strong></p>
+      </div>
+    </div>
+  </div>
+</div>

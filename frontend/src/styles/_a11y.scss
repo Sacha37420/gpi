@@ -1,0 +1,124 @@
+/* =========================================================================
+   Socle stylistique — accessibilité : focus, cible tactile, mouvement
+   =========================================================================
+
+   Constat de l'audit : l'application ne comportait qu'UNE seule règle
+   `:focus-visible` (home.component.scss:147), le jeton `--focus-ring-shadow`
+   déclaré dans cerema-layout n'avait AUCUN consommateur, et la navigation
+   principale supprimait activement l'anneau de focus
+   (`outline: 0 none` dans _sidebar_vertical.scss / _sidebar_slim*.scss).
+
+   Autrement dit : un utilisateur au clavier ne pouvait pas savoir où il se
+   trouvait. Pour une application du Cerema — service public, RGAA — c'est le
+   défaut le plus lourd relevé par l'audit, et le moins coûteux à corriger.
+
+   Ce fichier pose la règle une fois, pour tout ce qui est actionnable.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   1. Anneau de focus universel
+   -------------------------------------------------------------------------
+   `:where()` maintient la spécificité à 0 : n'importe quelle règle de
+   composant peut donc l'affiner sans recourir à `!important`, mais rien ne
+   le supprime par accident.
+
+   `:focus-visible` et non `:focus` : le clic souris ne déclenche pas
+   l'anneau, seule la navigation clavier le fait. C'est ce qui rend la règle
+   acceptable esthétiquement — raison pour laquelle les anciennes règles
+   `:focus { outline: none; box-shadow: ... }` dispersées dans huit fichiers
+   peuvent être retirées sans rien perdre.
+   ------------------------------------------------------------------------- */
+:where(a[href], area, button, input, select, textarea, summary, [tabindex], [role='button'], [role='tab'], [role='link'], [role='menuitem'], [contenteditable='true']):focus-visible {
+    outline: var(--app-focus-width) solid var(--app-focus-color);
+    outline-offset: var(--app-focus-offset);
+    /* Ne PAS toucher au `border-radius` ici : les navigateurs modernes font
+       déjà suivre le contour au rayon de l'élément, et le forcer écraserait le
+       rayon propre de l'élément au moment du focus — une pastille deviendrait
+       anguleuse dès qu'on l'atteint au clavier. */
+}
+
+/* Les éléments à l'intérieur d'un conteneur défilant ou coupé ne peuvent pas
+   afficher un anneau décalé : on le ramène à l'intérieur. */
+:where(td, th, li) > :where(button, a[href]):focus-visible {
+    outline-offset: calc(var(--app-focus-offset) * -1);
+}
+
+/* La navigation du menu latéral est couverte par la règle ci-dessus : les
+   liens de `app.menuitem.ts` portent soit un `href` (via `routerLink`), soit
+   un `tabindex` pour les entrées qui ne font que déplier un sous-menu. Les
+   trois `outline: none` qui la privaient d'anneau ont été retirés à la source
+   (cerema-layout/styles/sidebar/_sidebar_vertical.scss, _sidebar_slim.scss,
+   _sidebar_slim_plus.scss). */
+
+/* -------------------------------------------------------------------------
+   2. Cible tactile minimale
+   -------------------------------------------------------------------------
+   L'audit a relevé des commandes à 16px de haut (`.btn-icon`, padding
+   2px 6px), 20px (`<select style="height:20px">`), 22–26px (`.territory-btn`).
+   Le minimum WCAG 2.2 (critère 2.5.8) est 24×24 ; 32px est le plancher
+   retenu ici pour les commandes denses, 40px pour une action de premier plan
+   (voir `_buttons.scss`).
+
+   Classe utilitaire, à poser sur une commande dense héritée que l'on ne
+   réécrit pas encore.
+   ------------------------------------------------------------------------- */
+.ui-touch-target {
+    min-width: 2.2857rem; /* 32px */
+    min-height: 2.2857rem;
+}
+
+/* -------------------------------------------------------------------------
+   3. Texte réservé aux lecteurs d'écran
+   -------------------------------------------------------------------------
+   Nécessaire pour nommer les boutons porteurs d'une seule icône : l'audit en
+   a dénombré ~20 sans `aria-label`, `title` ni `pTooltip` — dont la fermeture
+   d'onglet de la barre supérieure, qui était un `<i>` sans nom accessible.
+   Préférer `aria-label` quand c'est possible ; cette classe sert quand le
+   libellé doit aussi être lisible par un agrandisseur d'écran.
+   ------------------------------------------------------------------------- */
+.ui-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* -------------------------------------------------------------------------
+   4. Mouvement réduit
+   -------------------------------------------------------------------------
+   L'application n'avait aucune prise en charge de `prefers-reduced-motion`,
+   alors qu'elle anime la barre latérale, les transitions de survol et les
+   graphiques.
+   ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* -------------------------------------------------------------------------
+   5. Un élément cliquable se signale au pointeur
+   -------------------------------------------------------------------------
+   Filet de sécurité le temps que les 35 `<div (click)>` relevés par l'audit
+   deviennent de vrais `<button>`. `[role='button']` est la cible : le poser
+   suffit à obtenir le curseur, l'anneau de focus (§1) et la sémantique.
+   ------------------------------------------------------------------------- */
+:where([role='button'], [role='tab'], summary) {
+    cursor: pointer;
+}
+
+/* Un élément désactivé ne doit jamais afficher le curseur « cliquable ». */
+:where(button, [role='button'])[disabled],
+:where(button, [role='button'])[aria-disabled='true'] {
+    cursor: not-allowed;
+}

@@ -1,0 +1,961 @@
+<!-- Sélection du parc et de la méthode d'évaluation -->
+<app-group-kind-selector
+    [controlsDisabled]="albertProcessing || albertApplying || enrichmentRunning"
+    (selectionReady)="onSelectionReady($event)"
+    (groupChanged)="onGroupChanged($event)"
+    (kindChanged)="onKindChanged($event)"
+    (filtersChanged)="onFiltersChanged()">
+</app-group-kind-selector>
+
+<div class="api-mapper-container">
+  <h2>Enrichissement par API</h2>
+  <div class="api-mapper-info" style="margin-bottom: 1em; padding: 1em; background: #f5f5f5; border-radius: 6px; border: 1px solid #ddd;">
+    <h3>Avant propos</h3>
+    <p>
+      Cette page réunit trois traitements : relancer les calculs du parc, l'enrichir depuis les
+      référentiels publics (Adresse, RNB, BDNB, DPE tertiaire) et extraire des valeurs de vos
+      documents avec Albert, le service d'IA de l'État (DINUM).
+    </p>
+    <p>
+      Pour une première utilisation, lancez l'enrichissement sans la pré-complétion par Albert :
+      vous pourrez juger la qualité des rapprochements avant de consommer du budget.
+    </p>
+  </div>
+
+  <!-- Section Recalcul des calculs -->
+  <div class="api-section" style="background: #fff3cd; border: 2px solid #ffc107; border-radius: 8px; padding: 1.5em; margin-bottom: 2em;">
+    <h3>🔄 Recalcul des valeurs calculées</h3>
+    <div class="api-context-info" style="margin-bottom: 1em; background: #fff; border-left: 4px solid #ffc107; padding: 0.8em 1em;">
+      <strong>Description :</strong> Relance tous les calculs pour le kind_id sélectionné ({{filterService.kind_id}}).<br>
+      <strong>Nombre de bâtiments :</strong> {{numBuildings}} bâtiment(s) seront recalculés.<br>
+      <strong>⚠️ Attention :</strong> Cette opération peut prendre du temps selon le nombre de bâtiments.
+    </div>
+
+    <!-- Bouton de recalcul : action principale de cette section.
+         `.run-api-btn` n'était défini dans AUCUN fichier de style — le bouton
+         rendait donc un bouton natif nu, et ses trois conditions de
+         désactivation n'avaient aucune traduction visuelle. -->
+    <button type="button"
+      class="ui-btn ui-btn--primary"
+      (click)="recalculateAllBuildings()"
+      [disabled]="isRecalculating || isProcessing || numBuildings === 0"
+      [attr.aria-busy]="isRecalculating">
+      <i class="pi pi-refresh" aria-hidden="true" *ngIf="!isRecalculating"></i>
+      {{ isRecalculating ? 'Recalcul en cours...' : 'Relancer les calculs' }}
+    </button>
+
+    <!-- Barre de progression du recalcul -->
+    <div *ngIf="isRecalculating" class="api-progress-bar" style="margin-top: 1em;">
+      <div class="api-progress-label">{{ recalculationProgress.header }}</div>
+      <div class="api-progress-track">
+        <div class="api-progress-fill" [style.width]="recalculationProgress.value+'%'">
+        </div>
+      </div>
+      <div class="api-progress-count">{{ recalculationProgress.text }} - {{ recalculationProgress.value | number:'1.0-0' }}%</div>
+    </div>
+
+    <!-- Résultats du recalcul -->
+    <div *ngIf="recalculationResult" class="recalculation-result" style="margin-top: 1em; padding: 1em; background: #fff; border-radius: 6px; border: 1px solid #ddd;">
+      <h4 style="margin-top: 0;">📊 Résultats du recalcul</h4>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em; margin-bottom: 1em;">
+        <div style="text-align: center; padding: 0.8em; background: #d1ecf1; border-radius: 6px;">
+          <div style="font-size: 1.5em; font-weight: bold; color: #0c5460;">{{ recalculationResult.total }}</div>
+          <div style="font-size: 0.9em; color: #0c5460;">Total traités</div>
+        </div>
+        <div style="text-align: center; padding: 0.8em; background: #d4edda; border-radius: 6px;">
+          <div style="font-size: 1.5em; font-weight: bold; color: #155724;">{{ recalculationResult.success }}</div>
+          <div style="font-size: 0.9em; color: #155724;">✅ Succès</div>
+        </div>
+        <div style="text-align: center; padding: 0.8em; background: #f8d7da; border-radius: 6px;">
+          <div style="font-size: 1.5em; font-weight: bold; color: #721c24;">{{ recalculationResult.errors }}</div>
+          <div style="font-size: 0.9em; color: #721c24;">❌ Échecs</div>
+        </div>
+      </div>
+
+      <!-- Détails des erreurs -->
+      <div *ngIf="recalculationResult.errorDetails.length > 0" style="margin-top: 1em;">
+        <strong style="color: #721c24;">❌ Détails des erreurs ({{recalculationResult.errorDetails.length}} premières) :</strong>
+        <ul style="margin-top: 0.5em; max-height: 200px; overflow-y: auto; background: #fff; padding: 1em; border: 1px solid #f5c6cb; border-radius: 4px;">
+          <li *ngFor="let error of recalculationResult.errorDetails" style="margin-bottom: 0.3em; font-size: 0.9em;">
+            {{ error }}
+          </li>
+        </ul>
+        <small style="color: #721c24;">Consultez la console pour voir tous les détails.</small>
+      </div>
+
+      <!-- La marge passe par un utilitaire Tailwind : plus aucun `style=` sur
+           un élément actionnable. -->
+      <button type="button"
+        class="ui-btn ui-btn--secondary mt-4"
+        (click)="clearRecalculationResult()">
+        <i class="pi pi-trash" aria-hidden="true"></i>
+        Effacer les résultats
+      </button>
+    </div>
+    <hr>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       SECTION — Enrichissement depuis les référentiels publics
+  ══════════════════════════════════════════════════ -->
+  <!-- Le serveur réserve ce parcours au rôle GESTIONNAIRE (il écrit sur tout le parc) :
+       le montrer à un CONTRIBUTEUR ne lui offrirait qu'un refus après le clic. -->
+  <div *ngIf="!rolesService.peutGerer()" class="ui-notice ui-notice--info">
+    <i class="pi pi-lock" aria-hidden="true"></i>
+    L'enrichissement du parc depuis les référentiels publics est réservé aux gestionnaires.
+  </div>
+  <div class="api-section" *ngIf="rolesService.peutGerer()">
+    <h3>🏛️ Enrichissement depuis les référentiels publics</h3>
+    <div class="api-context-info" style="margin-bottom: 1em; background: #eef6fa; border-left: 4px solid #2196f3; padding: 0.8em 1em;">
+      <strong>Sources :</strong> API Adresse (géolocalisation), RNB (Répertoire National des Bâtiments),
+      BDNB (Base de Données Nationale des Bâtiments) et DPE Tertiaire de l'ADEME.<br>
+      Un seul lancement enchaîne les quatre : il n'y a plus de colonne ni d'attribut à
+      configurer source par source. Chaque rapprochement est noté, et seules les données
+      suffisamment fiables sont retenues.
+    </div>
+
+    <div class="enrichment-doors">
+      <div class="enrichment-door">
+        <h4>Parc entièrement défini</h4>
+        <p>
+          Les bâtiments existent déjà dans le parc. Géolocalisation de ceux qui n'ont pas
+          de coordonnées, puis récupération des données BDNB et DPE, puis pré-complétion
+          des champs renseignables.
+        </p>
+        <!-- Chaque porte est un panneau à part entière, avec sa propre action
+             principale : les deux parcours restent de poids visuel égal, ce
+             que la section revendique explicitement. -->
+        <button type="button"
+                class="ui-btn ui-btn--primary"
+                (click)="runEnrichment('parc')"
+                [disabled]="enrichmentRunning || !groupId"
+                [attr.aria-busy]="enrichmentRunning">
+          {{ enrichmentRunning ? 'Traitement en cours…' : '🚀 Lancer sur le parc' }}
+        </button>
+      </div>
+
+      <div class="enrichment-door">
+        <h4>Sites seulement définis</h4>
+        <p>
+          Une ligne par site, pas encore de bâtiments. Le RNB découvre les bâtiments de
+          chaque site — par adresse, puis par clé BAN, puis par emprise si besoin — avant
+          d'enchaîner sur le même traitement que ci-dessus.
+        </p>
+        <button type="button"
+                class="ui-btn ui-btn--primary"
+                (click)="runEnrichment('sites')"
+                [disabled]="enrichmentRunning || !groupId"
+                [attr.aria-busy]="enrichmentRunning">
+          {{ enrichmentRunning ? 'Traitement en cours…' : '🚀 Découper les sites puis enrichir' }}
+        </button>
+      </div>
+    </div>
+
+    <label style="display: inline-flex; align-items: center; gap: 0.5em; margin-top: 1em; font-weight: normal;">
+      <input type="checkbox" [(ngModel)]="enrichmentAvecPrefill" [disabled]="enrichmentRunning" />
+      Pré-compléter les champs par Albert
+    </label>
+    <div style="font-size: 12px; color: #666; margin-top: 4px;">
+      Décoché, le traitement s'arrête après la géolocalisation et le constat des données de
+      référence : aucun budget d'inférence n'est consommé. <strong>C'est le mode à employer
+      d'abord</strong>, pour juger de la qualité des rapprochements avant de pré-compléter
+      quoi que ce soit. Coché, les fiches BDNB et DPE des bâtiments sont envoyées à Albert.
+    </div>
+    <app-albert-indisponible *ngIf="enrichmentAvecPrefill"></app-albert-indisponible>
+
+    <div *ngIf="enrichmentRunning" class="api-progress-bar" style="margin-top: 1em;">
+      <div class="api-progress-label">
+        Traitement côté serveur — la page reste utilisable, le rapport s'affichera ici.
+      </div>
+    </div>
+
+    <!-- Rapport -->
+    <div *ngIf="enrichmentError" class="albert-error-msg" style="margin-top: 1em;">
+      {{ enrichmentError }}
+    </div>
+
+    <div *ngIf="enrichmentReport" class="enrichment-report" style="margin-top: 1.5em;">
+      <h4>Rapport du parcours</h4>
+
+      <div *ngFor="let message of enrichmentReport.messages" class="albert-message">{{ message }}</div>
+
+      <table class="albert-values-table">
+        <thead><tr><th>Phase</th><th>Résultat</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let phase of enrichmentReport.phases | keyvalue">
+            <td>{{ phase.key }}</td>
+            <td>{{ formatCounters(phase.value) }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="(enrichmentReport.appariements | keyvalue)?.length" style="margin-top: 1em;">
+        <strong>Fiabilité des rapprochements</strong>
+        <div class="albert-values-hint">
+          Pour les champs pré-complétés, seuls les rapprochements de fiabilité <em>haute</em>
+          donnent lieu à une écriture : les <em>moyens</em> sont proposés, les autres écartés avec
+          leur motif. La géolocalisation accepte aussi la fiabilité <em>moyenne</em>, et la
+          découverte RNB crée les bâtiments qu'elle trouve.
+          <br>
+          <em>injoignable</em> n'est pas un niveau de fiabilité : ce sont les bâtiments
+          qu'on n'a pas pu interroger, faute d'un appel abouti. Il n'y a rien eu à
+          apprécier, et relancer plus tard les complétera.
+        </div>
+        <table class="albert-values-table">
+          <thead><tr><th>Source</th><th>Répartition</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let source of enrichmentReport.appariements | keyvalue">
+              <td>{{ source.key }}</td>
+              <td>{{ formatCounters(source.value) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Prouvé mais non écrit. Sans cette section, un parcours ayant trouvé
+           quarante valeurs toutes écartées se lisait comme un parcours qui
+           n'avait rien trouvé. -->
+      <div *ngIf="enrichmentReport.propositions?.total" style="margin-top: 1em;">
+        <strong>Propositions — prouvées, non écrites ({{ enrichmentReport.propositions?.total }})</strong>
+        <div class="albert-values-hint">
+          Appariement de fiabilité <em>moyenne</em>, ou arbitrage <em>indécidable</em> entre
+          deux sources crédibles à leur maille. Elles sont groupées par champ et par source :
+          <strong>jugez une règle</strong> — « ce champ, depuis cette source, à cette maille » —
+          et non chaque bâtiment.
+        </div>
+        <table class="albert-values-table">
+          <thead>
+            <tr><th>Champ</th><th>Source</th><th>Maille</th><th>Fiabilité</th><th>Nombre</th><th>Exemples</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let ligne of enrichmentReport.propositions?.par_champ">
+              <td>{{ ligne.champ }}</td>
+              <td>{{ ligne.source || '—' }}</td>
+              <td>{{ ligne.maille || '—' }}</td>
+              <td>{{ ligne.fiabilite || '—' }}<div style="font-size:11px; color:#777;">{{ ligne.motif }}</div></td>
+              <td>{{ ligne.nombre }}</td>
+              <td style="font-size:11px;">
+                <div *ngFor="let ex of ligne.exemples">
+                  <strong>{{ ex.valeur }}</strong>
+                  <span *ngIf="ex.libelle_source" style="color:#777;"> [{{ ex.libelle_source }}]</span>
+                  <span *ngIf="ex.citation" style="color:#999;"> — « {{ ex.citation }} »</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Les rejets portent leur motif : un rejet n'est pas une absence. -->
+      <div *ngIf="enrichmentReport.rejets?.total" style="margin-top: 1em;">
+        <strong>Valeurs écartées ({{ enrichmentReport.rejets?.total }})</strong>
+        <div class="albert-values-hint">
+          Ce ne sont pas des données absentes : ce sont des valeurs proposées par le modèle
+          que la chaîne de vérification n'a pas pu prouver. Un champ très rejeté signale le
+          plus souvent <strong>son aide</strong>, qui ne dit pas assez ce qu'il attend.
+        </div>
+        <ul>
+          <li *ngFor="let motif of enrichmentReport.rejets?.par_motif | keyvalue">
+            {{ motif.key }} — {{ motif.value }}
+          </li>
+        </ul>
+      </div>
+
+      <!-- Les pannes ne se confondent pas avec une absence de donnée. -->
+      <div *ngIf="(enrichmentReport.pannes | keyvalue)?.length" class="enrichment-pannes" style="margin-top: 1em;">
+        <strong>⚠️ Appels en échec</strong>
+        <div class="albert-values-hint">
+          Ce ne sont pas des « données introuvables » mais des appels qui n'ont pas abouti :
+          relancer plus tard peut donner un autre résultat.
+        </div>
+        <ul>
+          <li *ngFor="let panne of enrichmentReport.pannes | keyvalue">
+            {{ panne.key }} — {{ panne.value }} fois
+          </li>
+        </ul>
+      </div>
+
+      <!-- Le cadencement : ce qu'on a attendu volontairement pour ne pas être
+           repoussé, et ce qui nous a quand même été refusé. -->
+      <div *ngIf="enrichmentReport.cadencement" class="enrichment-cadence" style="margin-top: 1em;">
+        <strong>Cadencement des appels</strong>
+        <div class="albert-values-hint">
+          Les appels sont espacés hôte par hôte pour rester sous les quotas des
+          services publics. Le temps d'attente ci-dessous est <em>volontaire</em> :
+          franchir une limite coûte une pénalité bien plus longue que de rester
+          juste en dessous.
+        </div>
+        <table class="albert-values-table">
+          <tbody>
+            <tr><td>Appels émis</td><td>{{ enrichmentReport.cadencement.appels }}</td></tr>
+            <tr>
+              <td>Attente volontaire</td>
+              <td>{{ enrichmentReport.cadencement.attente_s | number:'1.0-0' }} s</td>
+            </tr>
+            <tr *ngIf="enrichmentReport.cadencement.reprises_reussies">
+              <td>Appels rattrapés par une reprise</td>
+              <td>{{ enrichmentReport.cadencement.reprises_reussies }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div *ngIf="(enrichmentReport.cadencement.refus | keyvalue)?.length"
+             class="albert-values-hint" style="margin-top: 0.5em;">
+          Repoussés par un quota ou une surcharge :
+          <span *ngFor="let refus of enrichmentReport.cadencement.refus | keyvalue">
+            {{ refus.key }} ({{ refus.value }})&nbsp;
+          </span>
+        </div>
+
+        <div *ngIf="enrichmentReport.cadencement.hotes_injoignables.length"
+             class="enrichment-pannes" style="margin-top: 0.5em;">
+          <strong>Hôtes coupés en cours de parcours</strong> :
+          {{ enrichmentReport.cadencement.hotes_injoignables.join(', ') }}.
+          Après une série de refus consécutifs, les appels vers un service sont
+          abandonnés pour ne pas faire ramper le parcours. Les bâtiments traités
+          ensuite n'ont pas été interrogés sur cette source.
+        </div>
+      </div>
+
+      <div *ngIf="enrichmentReport.usage" style="margin-top: 1em; font-size: 0.9em; color: #555;">
+        Albert : {{ enrichmentReport.usage.total_tokens }} jetons,
+        {{ enrichmentReport.usage.cost | number:'1.4-4' }} €,
+        {{ enrichmentReport.usage.kgCO2eq | number:'1.4-4' }} kgCO₂eq
+      </div>
+
+      <button type="button"
+              class="ui-btn ui-btn--secondary mt-4"
+              (click)="clearEnrichmentReport()">
+        Effacer le rapport
+      </button>
+    </div>
+    <hr>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       SECTION — Traitement automatisé de PDF (Albert OCR)
+  ══════════════════════════════════════════════════ -->
+  <hr>
+  <div class="api-section" style="background: #f3f0ff; border: 2px solid #7c4dff; border-radius: 8px; padding: 1.5em; margin-top: 1em;">
+    <h3>🤖 Traitement automatisé de documents (Albert)</h3>
+    <app-albert-indisponible></app-albert-indisponible>
+    <div class="api-context-info" style="margin-bottom: 1em; background: #fff; border-left: 4px solid #7c4dff; padding: 0.8em 1em;">
+      Déposez un ou plusieurs documents (rapport d'audit, DPE, fiche bâtiment...). Chaque fichier est analysé
+      pour identifier le(s) bâtiment(s) concerné(s) (triplet Id Site / Id Batiment / Id Section) ainsi que les champs qu'il est
+      possible de compléter. Vous relisez ensuite les valeurs trouvées avant de les écrire dans le parc.
+      <br><br>
+      <strong>Ce qui part vers Albert :</strong> le texte de vos documents est envoyé au service d'IA de l'État
+      (DINUM). Chaque document est analysé par plusieurs modèles pour comparer leurs réponses, ce qui
+      multiplie le coût ; le total s'affiche dans le rapport.
+      <br><br>
+      <strong>PDF et images</strong> passent d'abord par l'OCR d'Albert, facturé à la page (20 Mo au plus par fichier).
+      Le texte des <strong>classeurs (.xlsx, .xlsm) et documents Word (.docx)</strong> est extrait sur notre serveur,
+      sans OCR, puis envoyé aux modèles comme les autres.
+      Les formats d'avant 2007 (.doc, .xls) ne sont pas lus — réenregistrez-les en .docx ou .xlsx.
+      <br>
+      <em>Un classeur qui est une simple liste de bâtiments en lignes n'a pas besoin de l'IA :
+      l'import de parc le fait mieux, exactement, et gratuitement.</em>
+    </div>
+
+    <!-- Découpage des documents multi-bâtiments -->
+    <div class="api-config-row" style="margin-bottom: 1em;">
+      <label style="display: inline-flex; align-items: center; gap: 0.5em; font-weight: normal;">
+        <input type="checkbox" [(ngModel)]="albertAllowSegmentation" [disabled]="albertProcessing" />
+        Découper les documents qui parlent de plusieurs bâtiments
+      </label>
+      <div style="font-size: 12px; color: #666; margin-top: 4px;">
+        Un rapport de parc est scindé en un enregistrement par bâtiment. Le découpage sur
+        les identifiants imprimés est toujours fait ; cette option autorise en plus, quand
+        aucun identifiant n'apparaît, une délimitation assistée — vérifiée, et abandonnée
+        en bloc si elle ne l'est pas.
+      </div>
+    </div>
+
+    <!-- Zone 1 : dépôt et prévisualisation des fichiers.
+
+         C'était un `<div (click)>` : aucun curseur de pointeur, aucun survol,
+         aucun accès au clavier et aucun rôle — une commande invisible pour qui
+         n'utilise pas la souris. C'est maintenant un vrai `<button>`, qui garde
+         la classe `.albert-dropzone` pour sa seule GÉOMÉTRIE.
+
+         Le `<input type="file">` est sorti du bouton : un contenu interactif
+         imbriqué dans un `<button>` est invalide, et c'est précisément lui que
+         le clic déclenche. Les deux `<p>` sont devenus des `<span>`, pour la
+         même raison. -->
+    <button type="button"
+            class="albert-dropzone"
+            [class.albert-dropzone--active]="albertDragActive"
+            aria-label="Glissez-déposez vos fichiers ici, ou cliquez pour parcourir"
+            (dragover)="onAlbertDragOver($event)"
+            (dragleave)="onAlbertDragLeave($event)"
+            (drop)="onAlbertDrop($event)"
+            (click)="albertFileInput.click()">
+      <span class="albert-dropzone__title">📄 Glissez-déposez vos fichiers ici, ou cliquez pour parcourir.</span>
+      <span class="albert-dropzone__hint">{{ albertAcceptedExtensions.join(', ') }}</span>
+    </button>
+    <input #albertFileInput type="file" [attr.accept]="albertAcceptAttribute" multiple hidden (change)="onAlbertFilesSelected($event)" />
+
+    <div *ngIf="albertFichiersRefuses.length > 0" class="albert-error-msg" style="margin-top: 0.5em;">
+      Format non pris en charge, fichier(s) non ajouté(s) : {{ albertFichiersRefuses.join(', ') }}.
+    </div>
+
+    <div *ngIf="albertFiles.length > 0" class="albert-file-list">
+      <div *ngFor="let f of albertFiles; let i = index" class="albert-file-item">
+        <span>📄 {{ f.name }}</span>
+        <span class="albert-file-size">{{ formatFileSize(f.size) }}</span>
+        <!-- Bouton à icône seule : 32px de côté (il faisait 2px 8px de
+             remplissage) et un nom accessible, qui nomme le fichier retiré. -->
+        <button type="button"
+                class="ui-btn ui-btn--icon ui-btn--danger"
+                [attr.aria-label]="'Retirer le fichier ' + f.name"
+                (click)="removeAlbertFile(i)"
+                [disabled]="albertProcessing">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bouton de lancement : action principale de la zone de dépôt -->
+    <button type="button"
+            *ngIf="albertFiles.length > 0"
+            class="ui-btn ui-btn--primary mt-4"
+            (click)="runAlbertProcessing()"
+            [disabled]="albertProcessing"
+            [attr.aria-busy]="albertProcessing">
+      {{ albertProcessing ? 'Traitement Albert en cours...' : '🚀 Lancer le traitement Albert' }}
+    </button>
+
+    <!-- ══════════════════════════════════════════════════
+         Banc d'essai : comparer plusieurs modèles
+    ══════════════════════════════════════════════════ -->
+    <details *ngIf="albertFiles.length > 0 && rolesService.peutGerer()" style="margin-top: 1.5em; background:#fff; border:1px solid #d6cdfb; border-radius:6px; padding: 0.8em 1em;">
+      <summary style="cursor:pointer; font-weight:600;">🔬 Comparer plusieurs modèles sur ce document</summary>
+
+      <div class="albert-values-hint" style="margin-top: 0.6em;">
+        Le document est lu <strong>une fois</strong> et découpé <strong>une fois</strong> ; seule
+        l'extraction est répétée par modèle. Le rapport dit <strong>où les modèles se
+        contredisent</strong> et <strong>combien de champs chacun remplit</strong> — il
+        n'écrit rien et ne désigne pas de gagnant.
+        <br>
+        <em>L'unanimité n'est pas la vérité : trois modèles de lignée voisine se trompent aux
+        mêmes endroits. Un désaccord, en revanche, est un signal fiable qu'il y a là quelque
+        chose à relire.</em>
+        <br>
+        Coût : <strong>enregistrements × modèles</strong> extractions, sur le premier fichier
+        déposé seulement.
+      </div>
+
+      <div class="api-config-row" style="margin: 0.8em 0; display:flex; gap:1em; flex-wrap:wrap; align-items:flex-end;">
+        <div>
+          <label style="display:block; font-size:12px; color:#555;">Modèles (vides = les trois du catalogue)</label>
+          <input type="text" [(ngModel)]="benchModeles" [disabled]="benchRunning"
+                 placeholder="ex. modele-a, modele-b" style="min-width: 22em;" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; color:#555;">Enregistrements comparés</label>
+          <input type="number" min="1" max="25" [(ngModel)]="benchMaxParts" [disabled]="benchRunning"
+                 style="width: 6em;" />
+        </div>
+        <!-- Secondaire : le banc d'essai est un détour d'exploration, replié
+             dans un `<details>`, et non l'action de la section. -->
+        <button type="button"
+                class="ui-btn ui-btn--secondary"
+                (click)="runBench()"
+                [disabled]="benchRunning"
+                [attr.aria-busy]="benchRunning">
+          {{ benchRunning ? 'Comparaison en cours…' : '🔬 Comparer sur « ' + albertFiles[0].name + ' »' }}
+        </button>
+      </div>
+
+      <div *ngIf="benchError" class="albert-error-msg">{{ benchError }}</div>
+
+      <div *ngIf="benchReport">
+        <div *ngFor="let message of benchReport.avertissements" class="albert-message"
+             style="border-left-color:#b26a00;">⚠️ {{ message }}</div>
+
+        <!-- Les modèles, et ce qu'ils ont coûté. Sans le coût en face du taux de
+             remplissage, le rapport ferait choisir le modèle le plus bavard. -->
+        <h5 style="margin-top:1em;">Modèles comparés</h5>
+        <table class="albert-values-table">
+          <thead><tr><th>Modèle</th><th>Réponse</th><th>Jetons</th><th>Coût</th><th>kgCO₂eq</th><th>Parts tronquées</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let m of benchReport.modeles">
+              <td>{{ m.modele }}</td>
+              <td>
+                <span *ngIf="m.repondu">✅</span>
+                <span *ngIf="!m.repondu">❌ muet
+                  <span *ngFor="let e of m.erreurs | keyvalue" style="font-size:11px; color:#999;">
+                    ({{ e.key }} × {{ e.value }})
+                  </span>
+                </span>
+              </td>
+              <td>{{ m.usage?.total_tokens ?? '—' }}</td>
+              <td>{{ m.usage ? (m.usage.cost | number:'1.4-4') + ' €' : '—' }}</td>
+              <td>{{ m.usage ? (m.usage.kgCO2eq | number:'1.4-4') : '—' }}</td>
+              <td>{{ m.parts_tronquees || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="albert-values-hint">
+          {{ benchReport.denominateurs.enregistrements }} enregistrement(s) comparé(s) ·
+          {{ benchReport.denominateurs.champs_soumis }} champs soumis, dont
+          {{ benchReport.denominateurs.champs_du_parc }} existent dans ce parc —
+          <strong>les taux ci-dessous portent sur ces derniers</strong>, les seuls applicables.
+        </div>
+
+        <!-- Taux de remplissage : l'intersection est le chiffre qui décide. -->
+        <h5 style="margin-top:1em;">Taux de remplissage — ensemble du document</h5>
+        <table class="albert-values-table">
+          <tbody>
+            <tr *ngFor="let m of benchModelesActifs">
+              <td>{{ m }}</td>
+              <td>{{ pourcent(benchReport.remplissage.global.par_modele[m]) }}</td>
+            </tr>
+            <tr>
+              <td><strong>Union</strong> — rempli par au moins un modèle</td>
+              <td><strong>{{ pourcent(benchReport.remplissage.global.union) }}</strong></td>
+            </tr>
+            <tr style="background:#f1ecfd;">
+              <td><strong>Intersection</strong> — rempli par tous, avec la même valeur</td>
+              <td><strong>{{ pourcent(benchReport.remplissage.global.intersection) }}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="albert-values-hint">
+          <strong>L'intersection est le chiffre qui décide</strong> : c'est ce qu'on pourrait
+          écrire sans relecture humaine. L'union est le plafond atteignable, à relire champ par champ.
+        </div>
+
+        <!-- Incohérences par champ, classées par dispersion. -->
+        <h5 style="margin-top:1em;">Incohérences par donnée d'entrée</h5>
+        <div class="albert-values-hint">
+          Un champ en tête de ce classement signale presque toujours une <strong>aide de champ
+          insuffisante</strong> : les modèles ne s'accordent pas parce que le champ ne dit pas
+          assez ce qu'il attend.
+        </div>
+        <table class="albert-values-table">
+          <thead><tr><th>Donnée d'entrée</th><th>Dispersion</th><th>Désaccords</th><th>Renseigné</th><th>Exemple</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of benchReport.incoherences.par_champ">
+              <td>{{ c.champ }}</td>
+              <td>{{ pourcent(c.dispersion) }}</td>
+              <td>{{ c.en_desaccord }}</td>
+              <td>{{ c.enregistrements_renseignes }}</td>
+              <td style="font-size:11px;">
+                <div *ngFor="let classe of (c.exemples[0]?.classes || [])">
+                  <strong>{{ classe.valeur }}</strong> — {{ classe.modeles.join(', ') }}
+                  <span *ngFor="let l of classe.libelles_source | keyvalue" style="color:#777;">
+                    [{{ l.value }}]
+                  </span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Incohérences et remplissage par enregistrement. -->
+        <h5 style="margin-top:1em;">Par enregistrement</h5>
+        <table class="albert-values-table">
+          <thead>
+            <tr>
+              <th>Enregistrement</th><th>Champs renseignés</th><th>En désaccord</th>
+              <th *ngFor="let m of benchModelesActifs">{{ m }}</th>
+              <th>Union</th><th>Intersection</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let e of benchReport.incoherences.par_enregistrement; let i = index">
+              <td>{{ e.enregistrement + 1 }}<span *ngIf="e.intitule"> — {{ e.intitule }}</span></td>
+              <td>{{ e.champs_renseignes }}</td>
+              <td>{{ e.champs_en_desaccord }}</td>
+              <td *ngFor="let m of benchModelesActifs">
+                {{ pourcent(benchTauxEnregistrement(i, m)) }}
+              </td>
+              <td>{{ pourcent(benchRemplissageEnregistrement(i)?.union) }}</td>
+              <td>{{ pourcent(benchRemplissageEnregistrement(i)?.intersection) }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Taux par champ : les zéros comptent autant que le reste. -->
+        <h5 style="margin-top:1em;">Taux de remplissage par donnée d'entrée</h5>
+        <table class="albert-values-table">
+          <thead>
+            <tr>
+              <th>Donnée d'entrée</th>
+              <th *ngFor="let m of benchModelesActifs">{{ m }}</th>
+              <th>Union</th><th>Intersection</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let ligne of benchReport.remplissage.par_champ">
+              <td>{{ ligne.champ }}</td>
+              <td *ngFor="let m of benchModelesActifs">{{ pourcent(ligne.par_modele[m]) }}</td>
+              <td>{{ pourcent(ligne.union) }}</td>
+              <td>{{ pourcent(ligne.intersection) }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <button type="button"
+                class="ui-btn ui-btn--secondary mt-4"
+                (click)="clearBenchReport()">
+          Effacer le rapport de comparaison
+        </button>
+      </div>
+    </details>
+
+    <!-- Zone 2 : résultats par fichier -->
+    <div *ngIf="albertResults.length > 0" class="albert-result-list" style="margin-top: 1.5em;">
+      <h4>Résultats du traitement</h4>
+      <div *ngFor="let r of albertResults" class="albert-result-card">
+        <div class="albert-result-header">
+          <span>📄 {{ r.file.name }}<span *ngIf="r.recordIndex" class="albert-record-badge">{{ albertRecordLabel(r) }}</span></span>
+          <span class="albert-status-badge" [ngClass]="'albert-status-badge--' + r.status">
+            <ng-container [ngSwitch]="r.status">
+              <span *ngSwitchCase="'pending'">⏳ En attente</span>
+              <span *ngSwitchCase="'processing'">🔄 Traitement…</span>
+              <span *ngSwitchCase="'done'">✅ Terminé</span>
+              <span *ngSwitchCase="'error'">❌ Erreur</span>
+            </ng-container>
+          </span>
+        </div>
+
+        <div *ngIf="r.status === 'error'" class="albert-error-msg">{{ r.error }}</div>
+
+        <div *ngIf="r.message" class="albert-message">{{ r.message }}</div>
+
+        <!-- D'où vient le texte. Un classeur lu sans OCR ne coûte rien à la
+             page, et c'est une information utile avant de déposer vingt
+             fichiers. -->
+        <div *ngIf="r.status === 'done' && albertSourceLabel(r)"
+             style="font-size: 12px; color: #666; margin: 0.3em 0;">
+          {{ albertSourceLabel(r) }}
+        </div>
+
+        <!-- Ce que la conversion a sacrifié : jamais silencieux, sinon une
+             feuille tronquée se lit comme un classeur qui ne dit rien. -->
+        <div *ngIf="r.conversionAvertissements.length" class="albert-message"
+             style="border-left-color: #b26a00;">
+          <div *ngFor="let code of r.conversionAvertissements">
+            ⚠️ {{ albertAvertissementLabel(code) }}
+          </div>
+        </div>
+
+        <div *ngIf="r.status === 'done'">
+          <div class="albert-match-block" style="margin: 0.5em 0;">
+            <ng-container [ngSwitch]="r.match?.status">
+              <span *ngSwitchCase="'matched'" style="color:#2e7d32;">
+                ✅ Suggestion Albert ({{ getMatchStrategyLabel(r.match?.strategy) }}) :
+                <strong>{{ r.match?.admin_values?.['Nom établissement'] || '—' }}</strong>
+                <span *ngIf="r.match?.admin_values?.['Commune']"> — {{ r.match?.admin_values?.['Commune'] }}</span>
+                — à vérifier ci-dessous.
+              </span>
+              <span *ngSwitchCase="'fuzzy_match'" style="color:#b26a00;">
+                🔍 Aucune correspondance exacte — bâtiment le plus proche par ressemblance ({{ getMatchStrategyLabel(r.match?.strategy) }}, distance {{ r.match?.distance_score }}) :
+                <strong>{{ r.match?.admin_values?.['Nom établissement'] || '—' }}</strong>
+                <span *ngIf="r.match?.admin_values?.['Commune']"> — {{ r.match?.admin_values?.['Commune'] }}</span>
+                — à vérifier attentivement ci-dessous, c'est une estimation.
+              </span>
+              <span *ngSwitchCase="'ambiguous'" style="color:#b26a00;">
+                ⚠️ {{ r.match?.candidates_count }} bâtiments correspondent ({{ getMatchStrategyLabel(r.match?.strategy) }}) : complète le triplet ci-dessous manuellement.
+              </span>
+              <span *ngSwitchDefault style="color:#c62828;">
+                ❌ Aucune suggestion (nom/adresse/commune non identifiés ou sans correspondance) : renseigne le triplet ci-dessous manuellement.
+                <span *ngIf="r.match?.debug" style="display:block; font-size:11px; color:#999; font-family:monospace;">debug : {{ r.match?.debug }}</span>
+              </span>
+            </ng-container>
+          </div>
+
+          <div *ngIf="r.match?.status === 'matched' || r.match?.status === 'fuzzy_match'" style="margin: 0.5em 0;">
+            <strong>Fiche suggérée par Albert (Évaluation Administrative) :</strong>
+            <table class="albert-values-table">
+              <tbody>
+                <tr *ngFor="let v of r.match?.admin_values | keyvalue">
+                  <td>{{ v.key }}</td>
+                  <td>{{ v.value }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="albert-triplet-selector" style="margin: 0.5em 0;">
+            <strong>Bâtiment ciblé (obligatoire) :</strong>
+            <div class="albert-triplet-fields">
+              <div class="albert-triplet-field">
+                <label>Id Site</label>
+                <input type="text"
+                       [(ngModel)]="r.triplet.site"
+                       (focus)="onTripletSiteFocus(r)"
+                       (blur)="onTripletSiteBlur(r)"
+                       placeholder="Id Site" />
+                <ul *ngIf="r.triplet.siteOptionsVisible && getFilteredTripletSites(r).length > 0">
+                  <li *ngFor="let s of getFilteredTripletSites(r)" (mousedown)="selectTripletSite(r, s)">
+                    {{ s.id }} — {{ s.establishment }} ({{ s.city }})
+                  </li>
+                </ul>
+              </div>
+              <div class="albert-triplet-field">
+                <label>Id Batiment</label>
+                <input type="text"
+                       [(ngModel)]="r.triplet.bat"
+                       [disabled]="!r.triplet.site"
+                       (focus)="onTripletBatFocus(r)"
+                       (blur)="onTripletBatBlur(r)"
+                       placeholder="Id Batiment" />
+                <span *ngIf="r.triplet.batsLoading" class="albert-triplet-loading">⏳</span>
+                <ul *ngIf="r.triplet.batOptionsVisible && getFilteredTripletBats(r).length > 0">
+                  <li *ngFor="let b of getFilteredTripletBats(r)" (mousedown)="selectTripletBat(r, b)">{{ b }}</li>
+                </ul>
+              </div>
+              <div class="albert-triplet-field">
+                <label>Id Section</label>
+                <input type="text"
+                       [(ngModel)]="r.triplet.sect"
+                       [disabled]="!r.triplet.bat"
+                       (focus)="onTripletSectFocus(r)"
+                       (blur)="onTripletSectBlur(r)"
+                       placeholder="Id Section" />
+                <span *ngIf="r.triplet.sectsLoading" class="albert-triplet-loading">⏳</span>
+                <ul *ngIf="r.triplet.sectOptionsVisible && getFilteredTripletSects(r).length > 0">
+                  <li *ngFor="let s of getFilteredTripletSects(r)" (mousedown)="selectTripletSect(r, s)">{{ s }}</li>
+                </ul>
+              </div>
+            </div>
+            <div *ngIf="!isTripletComplete(r)" style="font-size: 12px; color: #b26a00; margin-top: 4px;">
+              ⚠️ Les 3 champs sont obligatoires pour pouvoir appliquer les valeurs de ce fichier.
+            </div>
+          </div>
+
+          <div *ngIf="r.comparaison.length; else noValues">
+            <strong>Champs identifiés</strong>
+            <div class="albert-values-hint">
+              Chaque valeur se lit dans sa citation, et cette citation dans le document. Le niveau
+              mesure l'accord entre modèles, il ne prouve pas que la valeur est juste. Seules les
+              lignes cochées seront appliquées : comparez aussi le libellé du document au champ.
+            </div>
+            <table class="albert-values-table">
+              <thead>
+                <tr>
+                  <th>Appliquer</th>
+                  <th>Champ pyabcd</th>
+                  <th>Niveau</th>
+                  <th>Valeur</th>
+                  <th>Modèles</th>
+                  <th>Libellé dans le document</th>
+                  <th>Page</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let c of r.comparaison">
+                  <td>
+                    <input type="checkbox"
+                           [attr.aria-label]="'Appliquer ' + c.champ"
+                           [ngModel]="selectionDe(r, c.champ).actif"
+                           (ngModelChange)="selectionDe(r, c.champ).actif = $event"
+                           [disabled]="!selectionDe(r, c.champ).valeur" />
+                  </td>
+                  <td>{{ c.champ }}</td>
+                  <td><span class="albert-niveau" [ngClass]="'albert-niveau--' + c.niveau">{{ albertNiveauLabel(c.niveau) }}</span></td>
+                  <td>
+                    <select *ngIf="c.classes.length > 1; else valeurUnique"
+                            [attr.aria-label]="'Valeur pour ' + c.champ"
+                            [ngModel]="selectionDe(r, c.champ).valeur"
+                            (ngModelChange)="choisirValeur(r, c.champ, $event)">
+                      <option value="">Choisir…</option>
+                      <option *ngFor="let v of c.classes" [value]="v.valeur">{{ v.valeur }} ({{ v.modeles.length }})</option>
+                    </select>
+                    <ng-template #valeurUnique>{{ c.classes[0].valeur }}</ng-template>
+                  </td>
+                  <td [title]="classeChoisie(r, c).modeles.join(', ')">{{ c.repondants }}/{{ c.interroges }}</td>
+                  <td class="albert-source-label" [title]="classeChoisie(r, c).citation || ''">
+                    {{ classeChoisie(r, c).libelle_source || '—' }}
+                  </td>
+                  <td>{{ classeChoisie(r, c).page || '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ng-template #noValues>
+            <div style="color: #b26a00;">⚠️ Aucune valeur vérifiable n'a été trouvée dans ce document.</div>
+          </ng-template>
+
+          <!-- Propositions écartées : jamais appliquées, mais jamais perdues non plus. -->
+          <details *ngIf="r.rejected?.length" class="albert-rejected">
+            <summary>{{ r.rejected.length }} proposition(s) écartée(s) — non vérifiables</summary>
+            <div class="albert-values-hint">
+              Ces valeurs ne sont pas appliquées. Elles peuvent être justes sans être
+              prouvables : à vérifier dans le document avant toute saisie manuelle.
+            </div>
+            <table class="albert-values-table">
+              <thead>
+                <tr><th>Champ</th><th>Valeur proposée</th><th>Motif du rejet</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let x of r.rejected">
+                  <td>{{ x.name }}</td>
+                  <td>{{ x.value }}</td>
+                  <td>{{ x.reason }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rapport de fin d'import : ce que l'extraction a trouvé, avant application. -->
+    <div *ngIf="!albertProcessing && albertRapportErreur" class="albert-error-msg" style="margin-top: 1em;">
+      Rapport d'import : {{ albertRapportErreur }}
+    </div>
+    <section *ngIf="!albertProcessing && albertRapport as rapport" class="albert-rapport">
+      <div class="albert-rapport__entete">
+        <h4>📊 Rapport de remplissage et de fiabilité</h4>
+        <button type="button" class="ui-btn ui-btn--secondary"
+                (click)="telechargerRapportImport()"
+                [disabled]="albertRapportTelechargement"
+                [attr.aria-busy]="albertRapportTelechargement">
+          {{ albertRapportTelechargement ? 'Préparation…' : 'Télécharger en Excel' }}
+        </button>
+      </div>
+      <div class="albert-values-hint">
+        Taux calculés sur les champs présents dans le parc, pour chaque bâtiment analysé. Le niveau
+        mesure l'accord entre modèles sur des valeurs citées : il ne prouve pas leur justesse.
+      </div>
+
+      <div class="albert-rapport__chiffres">
+        <div><strong>{{ pourcent(rapport.global.taux_remplissage) }}</strong><span>remplissage</span></div>
+        <div><strong>{{ pourcent(rapport.global.taux_applicable) }}</strong><span>applicable par défaut</span></div>
+        <div><strong>{{ pourcent(rapport.global.taux_a_verifier) }}</strong><span>à vérifier</span></div>
+        <div><strong>{{ rapport.global.batiments }}</strong><span>bâtiment(s) analysé(s)</span></div>
+        <div><strong>{{ rapport.global.rattaches }}</strong><span>rattaché(s) au parc</span></div>
+        <div><strong>{{ rapport.global.valeurs_ecartees }}</strong><span>valeur(s) écartée(s)</span></div>
+        <div><strong>{{ rapport.global.cout | number:'1.2-4' }} €</strong><span>coût de l'analyse</span></div>
+      </div>
+
+      <p class="albert-rapport__niveaux">
+        <span class="albert-niveau albert-niveau--fiable">Fiable : {{ rapport.global.par_niveau.fiable }}</span>
+        <span class="albert-niveau albert-niveau--concordant">Concordant : {{ rapport.global.par_niveau.concordant }}</span>
+        <span class="albert-niveau albert-niveau--a_relire">À relire : {{ rapport.global.par_niveau.a_relire }}</span>
+        <span class="albert-niveau albert-niveau--conflit">En conflit : {{ rapport.global.par_niveau.conflit }}</span>
+      </p>
+
+      <div *ngIf="rapport.global.fichiers_en_erreur || rapport.global.batiments_en_erreur || rapport.global.batiments_non_traites || albertFichiersHorsRapport.length"
+           class="albert-message">
+        {{ rapport.global.fichiers_en_erreur }} fichier(s) en erreur,
+        {{ rapport.global.batiments_en_erreur }} bâtiment(s) en erreur,
+        {{ rapport.global.batiments_non_traites }} bâtiment(s) détecté(s) non traité(s).
+        <div *ngIf="albertFichiersHorsRapport.length">
+          Absents du rapport, faute d'avoir atteint l'extraction : {{ albertFichiersHorsRapport.join(', ') }}.
+        </div>
+      </div>
+      <div *ngFor="let a of rapport.avertissements" class="albert-message">{{ a }}</div>
+
+      <h5>Par fichier</h5>
+      <div class="albert-rapport__tableau">
+        <table class="albert-values-table">
+          <thead>
+            <tr>
+              <th>Fichier</th><th>Statut</th><th>Bâtiments</th><th>Rattachés</th>
+              <th>Remplissage</th><th>Applicable</th><th>À vérifier</th><th>Écartées</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of rapport.par_fichier">
+              <td>{{ f.fichier }}</td>
+              <td [title]="f.detail || f.erreur || ''">{{ albertStatutRapportLabel(f.statut) }}</td>
+              <td>{{ f.batiments }}</td>
+              <td>{{ f.rattaches }}</td>
+              <td>{{ pourcent(f.taux_remplissage) }}</td>
+              <td>{{ pourcent(f.taux_applicable) }}</td>
+              <td>{{ pourcent(f.taux_a_verifier) }}</td>
+              <td>{{ f.valeurs_ecartees }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ng-container *ngIf="rapport.champs_a_verifier.length">
+        <h5>Champs les plus souvent à vérifier</h5>
+        <table class="albert-values-table">
+          <thead><tr><th>Champ</th><th>À relire</th><th>En conflit</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of rapport.champs_a_verifier">
+              <td>{{ c.champ }}</td><td>{{ c.a_relire }}</td><td>{{ c.conflit }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </ng-container>
+
+      <h5>Modèles comparés</h5>
+      <table class="albert-values-table">
+        <thead><tr><th>Modèle</th><th>Fichiers avec réponse</th><th>Sans réponse</th><th>Erreurs</th><th>Coût</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let m of rapport.modeles">
+            <td>{{ m.modele }}</td>
+            <td>{{ m.fichiers_repondus }}</td>
+            <td>{{ m.fichiers_muets }}</td>
+            <td>{{ albertErreursModele(m.erreurs) }}</td>
+            <td>{{ m.cout | number:'1.2-4' }} €</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Résumé : correspondance fichiers ↔ bâtiments -->
+    <div *ngIf="!albertProcessing && albertResults.length > 0" style="margin-top: 1.5em;">
+      <h4>🗂️ Correspondance fichiers ↔ bâtiments</h4>
+      <table class="albert-values-table albert-mapping-table">
+        <thead>
+          <tr>
+            <th>Fichier</th>
+            <th>Id Site</th>
+            <th>Id Batiment</th>
+            <th>Id Section</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of albertResults">
+            <td>{{ r.file.name }}<span *ngIf="r.recordIndex" class="albert-record-badge">{{ albertRecordLabel(r) }}</span></td>
+            <td>{{ r.triplet.site || '—' }}</td>
+            <td>{{ r.triplet.bat || '—' }}</td>
+            <td>{{ r.triplet.sect || '—' }}</td>
+            <td>
+              <span *ngIf="r.status === 'error'" style="color:#c62828;">❌ Erreur de traitement</span>
+              <span *ngIf="r.status === 'done' && isTripletComplete(r)" style="color:#2e7d32;">✅ Complet</span>
+              <span *ngIf="r.status === 'done' && !isTripletComplete(r)" style="color:#b26a00;">⚠️ À compléter</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Bouton d'application des résultats : action principale de la zone de
+         résultats, qui n'apparaît qu'une fois le traitement terminé. -->
+    <button type="button"
+            *ngIf="hasDoneAlbertResults && !albertProcessing"
+            class="ui-btn ui-btn--primary mt-4"
+            (click)="applyAlbertResults()"
+            [disabled]="albertApplying"
+            [attr.aria-busy]="albertApplying">
+      {{ albertApplying ? 'Écriture en cours...' : '✅ Écrire les valeurs retenues dans le parc' }}
+    </button>
+    <div *ngIf="hasDoneAlbertResults && !albertProcessing" class="albert-values-hint">
+      Si une valeur différente est déjà renseignée, vous pourrez choisir de la conserver.
+    </div>
+
+    <!-- Résumé de l'application -->
+    <div *ngIf="albertApplyResult" class="recalculation-result" style="margin-top: 1em; padding: 1em; background: #fff; border-radius: 6px; border: 1px solid #ddd;">
+      <h4 style="margin-top: 0;">📊 Résultat de l'application</h4>
+      <p>✅ {{ albertApplyResult.success }} bâtiment(s) mis à jour — ❌ {{ albertApplyResult.errors }} erreur(s)</p>
+      <ul *ngIf="albertApplyResult.details.length > 0">
+        <li *ngFor="let d of albertApplyResult.details">{{ d }}</li>
+      </ul>
+      <button type="button" class="ui-btn ui-btn--secondary mt-2" (click)="clearAlbertApplyResult()">
+        <i class="pi pi-trash" aria-hidden="true"></i>
+        Effacer
+      </button>
+    </div>
+  </div>
+</div>

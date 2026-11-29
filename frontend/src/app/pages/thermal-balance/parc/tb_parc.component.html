@@ -1,0 +1,465 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-4">Bilan thermique — Parc (orchestration)</h2>
+
+  <app-rp-group-selector (groupChanged)="onGroupChanged($event)"></app-rp-group-selector>
+
+  <ng-container *ngIf="groupId">
+    <div *ngIf="error" class="text-red-500 text-sm mb-2 whitespace-pre-line">{{ error }}</div>
+    <div *ngIf="message" class="text-green-700 text-sm mb-2">{{ message }}</div>
+    <div *ngIf="loading" class="text-gray-400 text-xs mb-2">Chargement du parc…</div>
+
+    <!-- ── Mappage ──────────────────────────────────────────────────────── -->
+    <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+      <div class="flex flex-wrap items-baseline gap-x-4 mb-2">
+        <div class="font-semibold">Mappage des inputs vers le modèle</div>
+        <span class="text-xs text-gray-500">
+          pour chaque donnée : le défaut du groupe, une constante, ou un mappage des combinaisons
+          réellement présentes dans le parc — inputs discrets tels quels, numériques par
+          <strong>classes de seuils</strong>, avec un défaut par input pour les valeurs manquantes
+        </span>
+        <span *ngIf="configSavedAt" class="text-xs text-gray-500">enregistré le {{ configSavedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+      </div>
+
+      <div *ngIf="!mappableInputs.length" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-2">
+        Aucun input exploitable dans ce groupe (à choix, texte, entier, booléen, ou numérique à découper
+        par seuils) : seuls les défauts et les constantes s'appliqueront.
+      </div>
+
+      <!-- ── Mappage automatique (Albert) ─────────────────────────────── -->
+      <div class="border border-gray-200 rounded p-2 mb-3 bg-gray-50">
+        <app-albert-indisponible></app-albert-indisponible>
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Libellé stable : l'attente est dite par `aria-busy` (rotateur du socle),
+               et non par un remplacement du texte qui faisait sauter la largeur. -->
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                  (click)="proposeMapping()" [attr.aria-busy]="proposing"
+                  [disabled]="proposing || busy || !canWrite || !mappableInputs.length">
+            Mappage automatique
+          </button>
+          <span class="text-xs text-gray-600">
+            Analyse les inputs des méthodes du groupe et les valeurs attendues par le modèle, puis
+            propose les règles dont elle est sûre. <strong>Rien n'est enregistré</strong>, et rien
+            n'entre dans l'éditeur sans votre clic : vous lisez le pourquoi de chaque règle et la
+            couverture obtenue avant d'accepter.
+          </span>
+        </div>
+
+        <div *ngIf="proposalError" class="text-red-600 text-xs mt-2 whitespace-pre-line">
+          {{ proposalError }}
+        </div>
+
+        <div *ngIf="proposal as p" class="mt-2 text-xs">
+          <ng-container *ngIf="p.appel_effectue">
+          <p *ngIf="p.commentaire" class="text-gray-700 mb-1">{{ p.commentaire }}</p>
+
+          <div *ngIf="proposedTargets.length; else aucuneRegle">
+            <table class="w-full mb-2">
+              <thead>
+                <tr class="text-gray-500 text-left">
+                  <th class="pr-3">Cible</th>
+                  <th class="pr-3">Inputs</th>
+                  <th class="pr-3 text-right">Combinaisons</th>
+                  <th class="pr-3 text-right">Bâtiments couverts</th>
+                  <th>Pourquoi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of p.retenues" class="border-t border-gray-100">
+                  <td class="pr-3 py-1 font-medium">{{ targetLabel(r.cible) }}</td>
+                  <td class="pr-3 py-1">{{ r.inputs.length ? inputName(r.inputs[0]) : '—' }}<span
+                      *ngIf="r.inputs.length > 1"> × {{ r.inputs.length - 1 }} autre(s)</span></td>
+                  <td class="pr-3 py-1 text-right">
+                    <ng-container *ngIf="coverage(r.cible) as c">
+                      {{ c.mappees }} / {{ c.combinaisons }}<span *ngIf="c.sans_valeur"
+                        class="text-gray-500" title="Combinaisons laissées sans valeur : le défaut s'y applique">
+                        ({{ c.sans_valeur }} laissée(s))</span>
+                    </ng-container>
+                  </td>
+                  <td class="pr-3 py-1 text-right">
+                    <ng-container *ngIf="coverage(r.cible) as c">{{ c.batiments_mappes }}</ng-container>
+                  </td>
+                  <td class="py-1 text-gray-700">
+                    {{ r.pourquoi }}<span *ngIf="r.commentaire" class="text-gray-500"> — {{ r.commentaire }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="ui-btn ui-btn--primary" (click)="applyProposal()"
+                      [disabled]="busy || proposalApplied">
+                {{ proposalApplied ? 'Posée dans l’éditeur' : 'Appliquer à l’éditeur' }}
+              </button>
+              <button type="button" class="ui-btn ui-btn--tertiary"
+                      (click)="dismissProposal()">Ignorer</button>
+              <span class="text-gray-500">{{ p.appels }} appel(s) au modèle</span>
+            </div>
+          </div>
+          <ng-template #aucuneRegle>
+            <p class="text-gray-700">
+              Aucune règle sûre n'a été trouvée pour ce groupe. C'est une réponse normale : peu de
+              parcs portent des inputs qui déterminent la physique du bâtiment. Les cibles se
+              règlent alors par les défauts du groupe, ou à la main.
+            </p>
+          </ng-template>
+
+          <ul *ngIf="p.ecartees.length" class="mt-2 text-gray-600 list-disc list-inside">
+            <li *ngFor="let e of p.ecartees">
+              <strong>{{ targetLabel(e.cible) }}</strong> écartée — {{ e.motif }}
+            </li>
+          </ul>
+          <ul *ngIf="p.avertissements.length" class="mt-1 text-orange-700 list-disc list-inside">
+            <li *ngFor="let a of p.avertissements">{{ a }}</li>
+          </ul>
+          <div *ngIf="p.erreurs.length" class="mt-2 p-2 rounded bg-orange-50 text-orange-800">
+            <div class="font-semibold">Proposition refusée par la validation du serveur</div>
+            <ul class="list-disc list-inside">
+              <li *ngFor="let e of p.erreurs">{{ e }}</li>
+            </ul>
+            <div class="mt-1">
+              Elle n'est pas applicable et n'a pas été posée dans l'éditeur. Les règles sont
+              montrées pour que vous puissiez voir ce qui a été tenté.
+            </div>
+          </div>
+          </ng-container>
+        </div>
+      </div>
+
+      <table class="text-xs w-full mb-2">
+        <tbody>
+          <!-- La désignation passe par un VRAI bouton dans la première cellule, et
+               non par `role="button"` posé sur les `<td>` : ce rôle remplace celui
+               de la cellule, si bien qu'un lecteur d'écran cesse d'annoncer la
+               structure du tableau. Les deux cellules portaient par ailleurs la
+               même action et le même nom, ce qui créait deux arrêts de tabulation
+               identiques par ligne. Un bouton : une tabulation, Entrée et Espace
+               gérés nativement, l'état annoncé par `aria-pressed`, et le survol
+               fourni par `.ui-btn--tertiary` — ces cellules n'en avaient aucun. -->
+          <tr *ngFor="let target of targets" class="border-t border-gray-100">
+            <td class="pr-3 py-1 w-64">
+              <button type="button" class="ui-btn ui-btn--tertiary"
+                      [attr.aria-pressed]="target === selectedTarget"
+                      (click)="selectTarget(target)">
+                <span [class.font-semibold]="target === selectedTarget">{{ targetLabel(target) }}</span>
+              </button>
+            </td>
+            <td class="pr-3 py-1 text-gray-600">
+              {{ ruleSummary(target) }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="selectedTarget as t" class="border border-gray-200 rounded p-3 mb-2">
+        <div class="font-semibold text-xs mb-2">{{ targetLabel(t) }}</div>
+        <div class="flex flex-wrap gap-4 mb-2">
+          <label class="flex items-center gap-1 text-xs">
+            <input type="radio" [name]="'mode-' + t" [checked]="rules[t].mode === 'defaut'"
+                   (change)="rules[t].mode = 'defaut'" [disabled]="busy" /> défaut du groupe
+          </label>
+          <label class="flex items-center gap-1 text-xs">
+            <input type="radio" [name]="'mode-' + t" [checked]="rules[t].mode === 'constante'"
+                   (change)="rules[t].mode = 'constante'" [disabled]="busy" /> constante
+          </label>
+          <label class="flex items-center gap-1 text-xs">
+            <input type="radio" [name]="'mode-' + t" [checked]="rules[t].mode === 'mappe'"
+                   (change)="rules[t].mode = 'mappe'" [disabled]="busy || !mappableInputs.length" /> mappé sur des inputs
+          </label>
+        </div>
+
+        <div *ngIf="rules[t].mode === 'constante'" class="mb-2">
+          <select *ngIf="isModelTarget(t)" [(ngModel)]="rules[t].value" class="p-inputtext text-sm" [disabled]="busy">
+            <option value="">— choisir —</option>
+            <option *ngFor="let m of modelsFor(t)" [value]="m.id">{{ m.name }}</option>
+          </select>
+          <input *ngIf="!isModelTarget(t)" type="text" [(ngModel)]="rules[t].value"
+                 class="p-inputtext text-sm w-40" [disabled]="busy" />
+        </div>
+
+        <ng-container *ngIf="rules[t].mode === 'mappe'">
+          <div class="text-xs text-gray-600 mb-1">
+            Inputs de la combinaison (3 au plus) — un input discret entre tel quel, un numérique par ses
+            <strong>seuils</strong> (ses classes de valeurs entrent dans la combinaison) :
+          </div>
+          <div class="flex flex-wrap gap-3 mb-2">
+            <label *ngFor="let input of mappableInputs" class="flex items-center gap-1 text-xs">
+              <input type="checkbox" [checked]="hasInput(t, input.col)"
+                     (change)="toggleInput(t, input.col)" [disabled]="busy" />
+              {{ input.name }}<span *ngIf="input.choices" class="text-gray-400"> ({{ input.choices.join(' / ') }})</span>
+              <span *ngIf="input.numeric && !input.discrete" class="text-gray-400">(numérique, seuils requis)</span>
+              <span *ngIf="!input.present" class="text-orange-700" title="La colonne n'existe pas encore dans la table du groupe : l'input se lit vide partout, seul son défaut s'appliquera.">(jamais rempli)</span>
+            </label>
+          </div>
+
+          <div *ngFor="let input of rules[t].inputs" class="flex flex-wrap items-end gap-3 mb-2 ml-1">
+            <span class="text-xs font-medium text-gray-700 w-40">{{ inputName(input.col) }}</span>
+            <label *ngIf="isNumericCol(input.col)" class="flex flex-col gap-1">
+              <span class="text-xs text-gray-600">Seuils croissants (ex. 500, 2000)</span>
+              <input type="text" [(ngModel)]="input.thresholdsText" (change)="loadCombos(t)"
+                     class="p-inputtext text-xs w-44" [disabled]="busy" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-gray-600">Défaut si non précisé pour le bâtiment</span>
+              <input type="text" [(ngModel)]="input.default" (change)="loadCombos(t)"
+                     class="p-inputtext text-xs w-36" placeholder="aucun" [disabled]="busy" />
+            </label>
+          </div>
+          <div class="text-xs text-gray-500 mb-2">
+            Le défaut d'un input remplace une valeur <em>manquante</em> pour le bâtiment — pas des sections
+            qui divergent. Sans défaut, une valeur manquante fait retomber la cible sur le défaut de la
+            règle. Avec des seuils, des sections dans la même classe ne divergent pas.
+          </div>
+
+          <div *ngIf="combosLoading" class="text-xs text-gray-400 mb-2">Lecture des combinaisons du parc…</div>
+          <div *ngIf="combosTruncated" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-2">
+            Plus de combinaisons que la limite : ces inputs ne se prêtent pas à un mappage.
+          </div>
+          <table *ngIf="rules[t].rows.length" class="text-xs mb-2">
+            <thead>
+              <tr class="text-gray-500 text-left">
+                <th class="pr-3" *ngFor="let input of rules[t].inputs">{{ inputName(input.col) }}</th>
+                <th class="pr-3 text-right">Lignes</th>
+                <th>Valeur</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of rules[t].rows">
+                <td class="pr-3" *ngFor="let v of row.values">{{ v ?? '∅' }}</td>
+                <td class="pr-3 text-right text-gray-500">{{ row.count ?? '—' }}</td>
+                <td>
+                  <ng-container *ngIf="row.key !== null; else unresolvable">
+                    <select *ngIf="isModelTarget(t)" [(ngModel)]="row.value" class="p-inputtext text-xs" [disabled]="busy">
+                      <option value="">— défaut —</option>
+                      <option *ngFor="let m of modelsFor(t)" [value]="m.id">{{ m.name }}</option>
+                    </select>
+                    <input *ngIf="!isModelTarget(t)" type="text" [(ngModel)]="row.value"
+                           class="p-inputtext text-xs w-28" placeholder="défaut" [disabled]="busy" />
+                  </ng-container>
+                  <ng-template #unresolvable>
+                    <span class="text-gray-400">→ défaut de la règle (valeur manquante ou non numérique)</span>
+                  </ng-template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <label class="flex items-center gap-2 text-xs">
+            <span>Défaut de la règle (combinaison absente ou sections divergentes) :</span>
+            <select *ngIf="isModelTarget(t)" [(ngModel)]="rules[t].default" class="p-inputtext text-xs" [disabled]="busy">
+              <option value="">— défaut du groupe —</option>
+              <option *ngFor="let m of modelsFor(t)" [value]="m.id">{{ m.name }}</option>
+            </select>
+            <input *ngIf="!isModelTarget(t)" type="text" [(ngModel)]="rules[t].default"
+                   class="p-inputtext text-xs w-28" placeholder="défaut du groupe" [disabled]="busy" />
+          </label>
+        </ng-container>
+      </div>
+    </section>
+
+    <!-- ── Météo et défauts ─────────────────────────────────────────────── -->
+    <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+      <div class="font-semibold mb-2">Météo et défauts du pipeline</div>
+      <div class="flex flex-wrap items-end gap-4 mb-3">
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Source météo</span>
+          <select [(ngModel)]="weatherSource" class="p-inputtext text-sm" [disabled]="busy">
+            <option value="pvgis-tmy">Année type PVGIS (TMY)</option>
+            <option value="open-meteo-archive">Année réelle Open-Meteo Archive</option>
+          </select>
+        </label>
+        <ng-container *ngIf="weatherSource === 'open-meteo-archive'">
+          <label class="flex flex-col gap-1">
+            <span class="text-xs font-medium text-gray-700">Du</span>
+            <input type="date" [(ngModel)]="weatherStart" class="p-inputtext text-sm" [disabled]="busy" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="text-xs font-medium text-gray-700">Au</span>
+            <input type="date" [(ngModel)]="weatherEnd" class="p-inputtext text-sm" [disabled]="busy" />
+          </label>
+        </ng-container>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Rayon de génération (m)</span>
+          <input type="number" step="10" min="10" max="250" [(ngModel)]="defaults['radius_m']"
+                 class="p-inputtext text-sm w-28" [disabled]="busy" />
+        </label>
+        <label class="flex items-center gap-1 text-xs">
+          <input type="checkbox" [(ngModel)]="defaults['include_vegetation']" [disabled]="busy" /> végétation
+        </label>
+        <label class="flex items-center gap-1 text-xs">
+          <input type="checkbox" [(ngModel)]="defaults['include_terrain']" [disabled]="busy" /> terrain
+        </label>
+      </div>
+
+      <div class="grid gap-2 md:grid-cols-4 mb-3">
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Vitrage (%)</span>
+          <input type="number" [(ngModel)]="defaults['glazing_pct']" class="p-inputtext text-sm" [disabled]="busy" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">dont protégé (%)</span>
+          <input type="number" [(ngModel)]="defaults['protected_pct']" class="p-inputtext text-sm" [disabled]="busy" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Consigne de chaud (°C)</span>
+          <input type="number" [(ngModel)]="defaults['heating_setpoint_c']" class="p-inputtext text-sm" [disabled]="busy" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Consigne de froid (°C)</span>
+          <input type="number" [(ngModel)]="defaults['cooling_setpoint_c']" class="p-inputtext text-sm" [disabled]="busy" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Type de vitrage</span>
+          <select [(ngModel)]="defaults['glazing_model_id']" class="p-inputtext text-sm" [disabled]="busy">
+            <option [ngValue]="null">— choisir —</option>
+            <option *ngFor="let m of modelsFor('glazing_model_id')" [ngValue]="m.id">{{ m.name }}</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Murs</span>
+          <select [(ngModel)]="defaults['wall_model_id']" class="p-inputtext text-sm" [disabled]="busy">
+            <option [ngValue]="null">— choisir —</option>
+            <option *ngFor="let m of modelsFor('wall_model_id')" [ngValue]="m.id">{{ m.name }}</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Toiture</span>
+          <select [(ngModel)]="defaults['roof_model_id']" class="p-inputtext text-sm" [disabled]="busy">
+            <option [ngValue]="null">— choisir —</option>
+            <option *ngFor="let m of modelsFor('roof_model_id')" [ngValue]="m.id">{{ m.name }}</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Plancher bas</span>
+          <select [(ngModel)]="defaults['floor_model_id']" class="p-inputtext text-sm" [disabled]="busy">
+            <option [ngValue]="null">— choisir —</option>
+            <option *ngFor="let m of modelsFor('floor_model_id')" [ngValue]="m.id">{{ m.name }}</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Maille maximale (m, vide = aucune)</span>
+          <input type="number" step="0.5" [(ngModel)]="defaults['max_edge_m']" class="p-inputtext text-sm" [disabled]="busy" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-700">Apports internes (W/m²)</span>
+          <input type="number" [(ngModel)]="defaults['internal_gains_w_m2']" class="p-inputtext text-sm" [disabled]="busy" />
+        </label>
+      </div>
+
+      <button type="button" class="ui-btn ui-btn--primary" (click)="saveConfig()" [disabled]="busy || !canWrite">
+        Enregistrer la configuration
+      </button>
+      <span class="text-xs text-gray-500 ml-2">
+        La validation complète (bornes, modèles) se fait bâtiment par bâtiment au passage du pipeline,
+        et son rapport dit la source de chaque valeur : mappage, suggestion BD TOPO, ou défaut.
+      </span>
+    </section>
+
+    <!-- ── Pipeline ─────────────────────────────────────────────────────── -->
+    <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+      <div class="font-semibold mb-2">Pipeline — {{ buildings.length }} bâtiment(s) du parc</div>
+      <div class="flex flex-wrap items-center gap-4 mb-2">
+        <label class="flex items-center gap-1 text-xs">
+          <input type="radio" name="parcMode" [checked]="runMode === 'completer'"
+                 (change)="runMode = 'completer'" [disabled]="busy || runActive" />
+          compléter — ne fait que ce qui manque ou est périmé, ne réécrit jamais une étape existante
+        </label>
+        <label class="flex items-center gap-1 text-xs">
+          <input type="radio" name="parcMode" [checked]="runMode === 'tout_refaire'"
+                 (change)="runMode = 'tout_refaire'" [disabled]="busy || runActive" />
+          tout refaire — reprend chaque étape, affinages manuels compris
+        </label>
+        <button type="button" class="ui-btn ui-btn--primary" (click)="launch()"
+                [disabled]="busy || runActive || !canWrite">Lancer le pipeline</button>
+        <!-- Libellé stable : l'arrêt demandé est dit par `aria-busy` (rotateur du socle),
+             et non par un remplacement du texte. -->
+        <button *ngIf="runActive" type="button" class="ui-btn ui-btn--danger ui-btn--sm"
+                (click)="stop()" [attr.aria-busy]="run?.stop_requested"
+                [disabled]="run?.stop_requested">
+          Arrêter (fin du bâtiment en cours)
+        </button>
+      </div>
+      <div class="text-xs text-gray-500 mb-2">
+        Un bâtiment à la fois, en série : étude, environnement, sélection automatique (à vérifier
+        ensuite), configuration mappée, météo au point de l'étude, consignes, calcul. Pendant le
+        passage, l'application est ralentie et aucune autre tâche du module ne peut démarrer.
+      </div>
+
+      <div *ngIf="run as r" class="mb-2">
+        <div class="text-xs">
+          <strong>Passage #{{ r.id }}</strong> — {{ r.mode }} — {{ r.status }} ({{ r.progress }} %)
+          <span *ngIf="r.message"> : {{ r.message }}</span>
+        </div>
+        <div *ngIf="r.report.summary as s" class="text-xs text-gray-600">{{ s.message }}</div>
+      </div>
+
+      <table *ngIf="reportEntries.length" class="text-xs w-full mb-3">
+        <thead>
+          <tr class="text-gray-500 text-left">
+            <th class="pr-3">Site / bâtiment</th>
+            <th class="pr-3">État</th>
+            <th class="pr-3">Étapes</th>
+            <th class="pr-3 text-right">Durée</th>
+            <th>Signalements</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let entry of reportEntries" class="border-t border-gray-100 align-top">
+            <td class="pr-3">{{ entry.id_site }} / {{ entry.id_batiment }}</td>
+            <td class="pr-3" [class.text-orange-700]="entry.status === 'erreur' || entry.status === 'sans_batiment'">
+              {{ statusLabel(entry.status) }}
+            </td>
+            <td class="pr-3 text-gray-600">
+              <span *ngFor="let step of entry.steps | keyvalue" class="mr-2">{{ step.key }} : {{ step.value }}</span>
+            </td>
+            <td class="pr-3 text-right text-gray-500">{{ entry.duration_s | number:'1.0-0' }} s</td>
+            <td class="text-gray-600">
+              <div *ngIf="entry.error" class="text-red-600">{{ entry.error }}</div>
+              <div *ngFor="let w of entry.warnings">{{ w }}</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ── État du parc ─────────────────────────────────────────────────── -->
+    <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+      <div class="font-semibold mb-2">État du parc</div>
+      <div *ngIf="rowsWithoutKey" class="text-xs text-gray-500 mb-2">
+        {{ rowsWithoutKey }} ligne(s) sans Id Site ou Id Batiment, hors de toute étude.
+      </div>
+      <table class="text-xs w-full">
+        <thead>
+          <tr class="text-gray-500 text-left">
+            <th class="pr-3">Site / bâtiment</th>
+            <th class="pr-3 text-right">Sections</th>
+            <th class="pr-3 text-right">Chauffage (kWh/m²)</th>
+            <th class="pr-3 text-right">Refroidissement (kWh/m²)</th>
+            <th class="pr-3 text-right">T max été (°C)</th>
+            <th>État</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let b of buildings" class="border-t border-gray-100">
+            <td class="pr-3">{{ b.id_site }} / {{ b.id_batiment }}</td>
+            <td class="pr-3 text-right">{{ b.rows }}</td>
+            <td class="pr-3 text-right">{{ b.result?.heating_kwh_m2 ?? '—' }}</td>
+            <td class="pr-3 text-right">{{ b.result?.cooling_kwh_m2 ?? '—' }}</td>
+            <td class="pr-3 text-right">{{ b.result?.t_air_max_b_c ?? '—' }}</td>
+            <td class="text-gray-600">
+              <span *ngIf="!b.study_id">aucune étude</span>
+              <span *ngIf="b.study_id && !b.result">étude sans résultat</span>
+              <span *ngIf="b.result?.stale" class="text-orange-700">résultat périmé</span>
+              <span *ngIf="b.needs_review" class="text-orange-700"> · à revoir</span>
+              <span *ngIf="b.warnings.length" class="text-orange-700"> · {{ b.warnings.length }} signalement(s)</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="text-xs text-gray-500 mt-2">
+        Pour affiner un cas : sélectionnez le bâtiment sur la page
+        <a routerLink="/app/thermal-balance/building" class="ui-link">Bâtiment</a> — surcharges par
+        façade, maille, parois — puis relancez son calcul ; le mode « compléter » du pipeline ne
+        réécrira pas ce que vous avez posé à la main.
+      </div>
+    </section>
+  </ng-container>
+</div>

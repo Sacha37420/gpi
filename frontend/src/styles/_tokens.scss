@@ -1,0 +1,304 @@
+/* =========================================================================
+   Socle stylistique — jetons sémantiques de l'application
+   =========================================================================
+
+   Ce fichier est la SEULE source de vérité pour les couleurs de statut, les
+   élévations, les rayons, l'échelle typographique, les espacements et l'ordre
+   d'empilement. Une valeur en dur dans un composant est un bug : elle ne suit
+   ni le thème, ni le changement de couleur primaire, ni le mode sombre.
+
+   Pourquoi ce fichier existe
+   --------------------------
+   PrimeNG/Aura fournit `--p-primary-*`, `--p-surface-*`, `--p-text-*` et les
+   jetons par composant, mais AUCUN jeton sémantique `danger`/`success`/
+   `warn`/`info`, aucune échelle d'élévation et aucun anneau de focus
+   réutilisable. Faute de quoi, l'application avait reconstruit ces notions
+   neuf fois, avec six bleus « primaires » et cinq rouges « danger »
+   différents. Tout ce qui manquait est défini ici, UNE fois.
+
+   Règles
+   ------
+   1. Les statuts s'appuient sur les primitives Aura (`--p-red-600`…) et non
+      sur des hex : changer de preset reste cohérent. Le repli hex ne sert que
+      si la primitive n'existe pas dans la version installée.
+   2. Chaque jeton de couleur a sa paire sombre dans le bloc `.app-dark`.
+      Le mode sombre n'est pas activé (`app.layout.ts: darkTheme: false`) mais
+      le socle est prêt : rien à repenser le jour où il le sera.
+   3. En mode sombre, l'élévation ne se joue pas par une ombre plus noire
+      (invisible sur fond sombre) mais par une surface plus claire + un liseré.
+   4. Les couleurs de DONNÉES (séries de graphiques, échelle de qualité) sont
+      distinctes des couleurs d'INTERFACE : elles gardent leur teinte dans les
+      deux thèmes, seule leur luminosité est réajustée.
+
+   Voir aussi : `_a11y.scss` (focus), `_page.scss` (coquille de page),
+   `_buttons.scss` (hiérarchie d'action), et `src/app/components/thermal/
+   tb-theme.scss` dont ce fichier généralise l'intention.
+   ========================================================================= */
+
+:root {
+    /* ---------------------------------------------------------------------
+       1. Statuts sémantiques
+       ---------------------------------------------------------------------
+       Chaque statut expose 5 facettes :
+         -color    : le ton plein (fond de bouton, icône, trait)
+         -hover    : son survol
+         -contrast : le texte posé SUR -color
+         -subtle   : fond très clair (bandeau, puce, ligne de tableau)
+         -border   : liseré accordé à -subtle
+         -text     : texte du statut posé sur une surface normale ou -subtle
+       Utiliser -text et non -color pour du texte : -color ne contraste pas
+       assez sur fond clair pour les petites tailles (WCAG AA).
+    */
+
+    --app-danger-color: var(--p-red-600, #dc2626);
+    --app-danger-hover: var(--p-red-700, #b91c1c);
+    --app-danger-contrast: #ffffff;
+    --app-danger-subtle: var(--p-red-50, #fef2f2);
+    --app-danger-border: var(--p-red-200, #fecaca);
+    --app-danger-text: var(--p-red-700, #b91c1c);
+
+    --app-success-color: var(--p-green-600, #16a34a);
+    --app-success-hover: var(--p-green-700, #15803d);
+    --app-success-contrast: #ffffff;
+    --app-success-subtle: var(--p-green-50, #f0fdf4);
+    --app-success-border: var(--p-green-200, #bbf7d0);
+    --app-success-text: var(--p-green-700, #15803d);
+
+    --app-warn-color: var(--p-amber-500, #f59e0b);
+    --app-warn-hover: var(--p-amber-600, #d97706);
+    --app-warn-contrast: #1f2937;
+    --app-warn-subtle: var(--p-amber-50, #fffbeb);
+    --app-warn-border: var(--p-amber-200, #fde68a);
+    --app-warn-text: var(--p-amber-700, #b45309);
+
+    --app-info-color: var(--p-sky-600, #0284c7);
+    --app-info-hover: var(--p-sky-700, #0369a1);
+    --app-info-contrast: #ffffff;
+    --app-info-subtle: var(--p-sky-50, #f0f9ff);
+    --app-info-border: var(--p-sky-200, #bae6fd);
+    --app-info-text: var(--p-sky-700, #0369a1);
+
+    /* Neutre : l'action secondaire et l'état désactivé. */
+    --app-neutral-color: var(--p-surface-500, #64748b);
+    --app-neutral-hover: var(--p-surface-600, #475569);
+    --app-neutral-contrast: #ffffff;
+    --app-neutral-subtle: var(--p-surface-100, #f1f5f9);
+    --app-neutral-border: var(--p-surface-300, #cbd5e1);
+    --app-neutral-text: var(--p-surface-600, #475569);
+
+    /* ---------------------------------------------------------------------
+       2. Élévation
+       ---------------------------------------------------------------------
+       Trois intentions, pas trente recettes : une carte au repos, une carte
+       survolée/active, un calque flottant. L'audit avait relevé ~30 recettes
+       de `box-shadow` pour ces trois besoins.
+    */
+    --app-elevation-0: none;
+    --app-elevation-1: 0 1px 2px rgb(0 0 0 / 6%), 0 1px 3px rgb(0 0 0 / 4%);
+    --app-elevation-2: 0 2px 4px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 8%);
+    --app-elevation-3: 0 8px 16px rgb(0 0 0 / 8%), 0 16px 32px rgb(0 0 0 / 10%);
+    /* Liseré de carte : en clair il est quasi invisible, en sombre il porte
+       seul la séparation (voir bloc .app-dark). */
+    --app-surface-outline: transparent;
+
+    /* ---------------------------------------------------------------------
+       3. Rayons
+       ---------------------------------------------------------------------
+       13 valeurs distinctes étaient en circulation (3,4,5,6,7,8,10,11,12,
+       20,30,40px, 50%). Quatre suffisent.
+    */
+    --app-radius-sm: 4px;
+    --app-radius-md: 8px;
+    --app-radius-lg: 14px; /* valeur historique de `.card`, conservée */
+    --app-radius-pill: 999px;
+
+    /* ---------------------------------------------------------------------
+       4. Espacement
+       ---------------------------------------------------------------------
+       ATTENTION : `html { font-size: 14px }` (cerema-layout/styles/_main.scss)
+       ⇒ 1rem = 14px. Ces jetons sont donc exprimés en rem RECALIBRÉS pour que
+       la valeur rendue corresponde à l'intention en pixels à la densité
+       standard (facteur 16/14 ≈ 1,1429). Même convention que le
+       `theme.extend.spacing` de tailwind.config.js : les deux échelles
+       coïncident, volontairement.
+    */
+    --app-space-1: 0.2857rem; /*  4px */
+    --app-space-2: 0.5714rem; /*  8px */
+    --app-space-3: 0.8571rem; /* 12px */
+    --app-space-4: 1.1429rem; /* 16px */
+    --app-space-5: 1.4286rem; /* 20px */
+    --app-space-6: 1.7143rem; /* 24px */
+    --app-space-8: 2.2857rem; /* 32px */
+    --app-space-10: 2.8571rem; /* 40px */
+
+    /* ---------------------------------------------------------------------
+       5. Typographie
+       ---------------------------------------------------------------------
+       Lato est la police du thème (_fonts.scss + _main.scss). Huit fichiers
+       la remplaçaient par « Segoe UI » et deux pages tombaient sur Arial à
+       cause d'un `--font-family` auto-référent (corrigé dans styles.scss).
+       Tailles recalibrées comme les espacements.
+    */
+    --app-font-family: Lato, Helvetica, Arial, sans-serif;
+    --app-font-family-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+
+    --app-text-xs: 0.8571rem; /* 12px */
+    --app-text-sm: 1rem; /* 14px */
+    --app-text-base: 1.1429rem; /* 16px */
+    --app-text-lg: 1.2857rem; /* 18px */
+    --app-text-xl: 1.5rem; /* 21px */
+    --app-text-2xl: 1.8571rem; /* 26px */
+
+    --app-weight-normal: 400;
+    --app-weight-medium: 500;
+    --app-weight-semibold: 600;
+    --app-weight-bold: 700;
+
+    --app-leading-tight: 1.25;
+    --app-leading-normal: 1.5;
+
+    /* ---------------------------------------------------------------------
+       6. Anneau de focus
+       ---------------------------------------------------------------------
+       Enjeu RGAA : l'application n'avait AUCUNE règle `:focus-visible` hors
+       d'une page, et la navigation principale supprimait l'anneau
+       (`outline: 0 none`). Consommé par `_a11y.scss`.
+    */
+    --app-focus-width: 2px;
+    --app-focus-offset: 2px;
+    --app-focus-color: var(--p-primary-color, #2563eb);
+
+    /* ---------------------------------------------------------------------
+       7. Ordre d'empilement
+       ---------------------------------------------------------------------
+       Avant : 1,2,3,5,10,15,100,999,1000,1001,1100,1101 choisis par fichier,
+       « 10 » signifiant à la fois en-tête collant et calque d'autocomplétion,
+       et quatre composants de page disputant le 1000 de la barre supérieure.
+       Les paliers PrimeNG (menu/overlay/modal/tooltip) sont réglés dans
+       `app.config.ts` et s'insèrent au-dessus de --app-z-topbar.
+    */
+    --app-z-base: 0;
+    --app-z-sticky: 10; /* en-têtes et colonnes collantes de tableau */
+    --app-z-raised: 100; /* barres d'action de page, encarts flottants */
+    --app-z-sidebar: 999;
+    --app-z-topbar: 1000;
+
+    /* ---------------------------------------------------------------------
+       8. Couleurs de DONNÉES — graphiques
+       ---------------------------------------------------------------------
+       Trois palettes de séries sans rapport coexistaient (Flat UI pour
+       Plotly, hex Tailwind pour echarts, feux tricolores pour Leaflet).
+       Celle-ci les remplace. Teintes conservées dans les deux thèmes.
+    */
+    --app-chart-1: #3b82f6;
+    --app-chart-2: #ea580c;
+    --app-chart-3: #16a34a;
+    --app-chart-4: #9333ea;
+    --app-chart-5: #0891b2;
+    --app-chart-6: #ca8a04;
+    --app-chart-7: #db2777;
+    --app-chart-8: #475569;
+
+    --app-chart-grid: var(--p-surface-200, #e5e7eb);
+    --app-chart-axis-text: var(--p-text-muted-color, #6b7280);
+    --app-chart-tooltip-bg: var(--p-surface-0, #ffffff);
+    --app-chart-tooltip-text: var(--p-text-color, #1f2937);
+
+    /* Échelle ordinale de qualité (Incomplets → Très mauvais).
+       Était déclarée SIX fois dans cinq fichiers, plus quatre fois encore
+       sous forme de zones de radar en alpha 0,50. Valeurs historiques
+       conservées pour ne rien régresser visuellement. */
+    --app-quality-unknown: #95a5a6; /* Incomplets  */
+    --app-quality-best: #2ecc71; /* Très bons   */
+    --app-quality-good: #f1c40f; /* Bons        */
+    --app-quality-poor: #f39c12; /* Mauvais     */
+    --app-quality-worst: #e74c3c; /* Très mauvais */
+
+    /* ---------------------------------------------------------------------
+       9. Géométrie de la coquille
+       ---------------------------------------------------------------------
+       Ces mesures étaient répétées en dur sur ~25 sites qui devaient rester
+       mutuellement cohérents — et avaient déjà divergé (`.p-toast` était
+       calé sur une barre de 7rem alors qu'elle passe à 9rem sous 992px, si
+       bien que les toasts s'affichaient derrière). Les partiels de
+       cerema-layout ne sont pas réécrits ici : ces jetons servent au code
+       applicatif qui a besoin de s'aligner sur la coquille.
+    */
+    --app-topbar-height: 5rem;
+    --app-topbar-height-mobile: 9rem;
+    --app-content-padding: 2rem;
+    --app-content-max-width: 1504px;
+}
+
+/* =========================================================================
+   Mode sombre
+   =========================================================================
+   Sélecteur aligné sur les quatre autres mécanismes de l'application
+   (`app.config.ts: darkModeSelector`, `tailwind.config.js: darkMode`,
+   `cerema-styles.scss`) : `[class*='app-dark']` sur n'importe quel élément,
+   et non `:root[...]` comme `variables/_dark.scss`. Cela rend possible un
+   îlot sombre (panneau d'aperçu, feuille d'impression) sans que le reste du
+   socle reste en clair.
+
+   Statuts : on monte d'un ou deux crans dans la rampe (600 → 400) car un ton
+   sombre ne ressort pas sur un fond sombre ; les fonds `-subtle` deviennent
+   des teintes transparentes, seule façon de rester lisible quelle que soit
+   la surface sous-jacente.
+   ========================================================================= */
+[class*='app-dark'] {
+    --app-danger-color: var(--p-red-500, #ef4444);
+    --app-danger-hover: var(--p-red-400, #f87171);
+    --app-danger-contrast: #ffffff;
+    --app-danger-subtle: color-mix(in srgb, var(--p-red-500, #ef4444), transparent 86%);
+    --app-danger-border: color-mix(in srgb, var(--p-red-500, #ef4444), transparent 60%);
+    --app-danger-text: var(--p-red-300, #fca5a5);
+
+    --app-success-color: var(--p-green-500, #22c55e);
+    --app-success-hover: var(--p-green-400, #4ade80);
+    --app-success-contrast: #052e16;
+    --app-success-subtle: color-mix(in srgb, var(--p-green-500, #22c55e), transparent 86%);
+    --app-success-border: color-mix(in srgb, var(--p-green-500, #22c55e), transparent 60%);
+    --app-success-text: var(--p-green-300, #86efac);
+
+    --app-warn-color: var(--p-amber-400, #fbbf24);
+    --app-warn-hover: var(--p-amber-300, #fcd34d);
+    --app-warn-contrast: #1f2937;
+    --app-warn-subtle: color-mix(in srgb, var(--p-amber-400, #fbbf24), transparent 86%);
+    --app-warn-border: color-mix(in srgb, var(--p-amber-400, #fbbf24), transparent 60%);
+    --app-warn-text: var(--p-amber-300, #fcd34d);
+
+    --app-info-color: var(--p-sky-500, #0ea5e9);
+    --app-info-hover: var(--p-sky-400, #38bdf8);
+    --app-info-contrast: #082f49;
+    --app-info-subtle: color-mix(in srgb, var(--p-sky-500, #0ea5e9), transparent 86%);
+    --app-info-border: color-mix(in srgb, var(--p-sky-500, #0ea5e9), transparent 60%);
+    --app-info-text: var(--p-sky-300, #7dd3fc);
+
+    --app-neutral-color: var(--p-surface-400, #94a3b8);
+    --app-neutral-hover: var(--p-surface-300, #cbd5e1);
+    --app-neutral-contrast: #0f172a;
+    --app-neutral-subtle: color-mix(in srgb, var(--p-surface-400, #94a3b8), transparent 88%);
+    --app-neutral-border: color-mix(in srgb, var(--p-surface-400, #94a3b8), transparent 65%);
+    --app-neutral-text: var(--p-surface-300, #cbd5e1);
+
+    /* Une ombre noire ne se voit pas sur une surface sombre : la séparation
+       passe par un liseré clair, l'ombre ne fait plus que décoller le calque
+       flottant. */
+    --app-elevation-1: none;
+    --app-elevation-2: 0 2px 8px rgb(0 0 0 / 40%);
+    --app-elevation-3: 0 8px 24px rgb(0 0 0 / 55%);
+    --app-surface-outline: var(--p-content-border-color, rgb(255 255 255 / 12%));
+
+    --app-chart-grid: color-mix(in srgb, var(--p-surface-0, #fff), transparent 88%);
+    --app-chart-tooltip-bg: var(--p-surface-800, #27272a);
+
+    /* Séries : mêmes teintes, éclaircies pour tenir sur fond sombre. */
+    --app-chart-1: #60a5fa;
+    --app-chart-2: #fb923c;
+    --app-chart-3: #4ade80;
+    --app-chart-4: #c084fc;
+    --app-chart-5: #22d3ee;
+    --app-chart-6: #facc15;
+    --app-chart-7: #f472b6;
+    --app-chart-8: #cbd5e1;
+}

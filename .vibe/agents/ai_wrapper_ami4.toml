@@ -1,0 +1,36 @@
+# Agent Vibe dédié au pipeline AMI+4 (génération des classeurs de méthodologie
+# de calcul pyabcd par aléa).
+# Invocation : `vibe --agent ai_wrapper_ami4` — le nom vient du nom de ce
+# fichier, qui porte le préfixe `ai_wrapper_` parce que `.vibe/agents/` est un
+# dossier imposé par Vibe et qu'un projet invité peut y avoir ses propres
+# agents. À vérifier au premier lancement : si Vibe dérive le nom autrement,
+# c'est cette ligne qu'il faut corriger, pas le nom du fichier.
+#
+# D'après la documentation Mistral Vibe (docs.mistral.ai/vibe/code/cli/agents,
+# vérifiée le 2026-08-13), `system_prompt_id` pointe vers un fichier dans
+# `~/.vibe/prompts/` (dossier utilisateur, pas relatif au projet). Ce fichier
+# de configuration est versionné dans le dépôt, mais le prompt système lui-même
+# doit être copié une fois par utilisateur — **la source est préfixée, pas la
+# destination** : c'est `system_prompt_id` ci-dessous qui nomme le fichier
+# attendu dans le dossier utilisateur.
+#
+#   copier .vibe/prompts/ai_wrapper_ami4.md vers ~/.vibe/prompts/ami4.md
+#
+# `active_model` ci-dessous est une valeur par défaut plausible, non
+# vérifiée pour ce dépôt précis — ajuste-la si besoin.
+
+agent_type = "agent"
+display_name = "AMI+4"
+description = "Génère les classeurs de méthodologie de calcul pyabcd par aléa climatique (pipeline AMI+4 v2)."
+active_model = "mistral-medium-latest"
+system_prompt_id = "ami4"
+
+# Miroir des restrictions de .vibe/config.toml (voir AGENTS.md) : au cas où
+# un agent personnalisé n'hériterait pas de ces réglages par défaut.
+disabled_tools = ["bash", "web_fetch", "web_search"]
+
+[tools.aiw_command_run]
+permission = "ask"
+
+[tools.aiw_workspace_select]
+permission = "ask"

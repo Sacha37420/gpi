@@ -1,0 +1,84 @@
+/* Rendu d'une fiche de conseil.
+   Les noms de classes du gabarit normatif sont conserves (fiche-conseil,
+   thematique, description) pour garder la continuite visuelle avec les blocs
+   deja en production. Zero couleur litterale : uniquement des jetons. */
+
+.fiche-conseil {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2);
+    padding: var(--app-space-4);
+    background: var(--p-content-background, transparent);
+    border: 1px solid var(--app-neutral-border);
+    border-radius: var(--app-radius-md);
+}
+
+.fiche-conseil h3 {
+    margin: 0;
+    font-size: var(--app-text-base);
+    font-weight: var(--app-weight-semibold);
+    line-height: var(--app-leading-tight);
+    color: var(--p-text-color, inherit);
+}
+
+.fiche-conseil__numero {
+    font-family: var(--app-font-family-mono);
+    font-size: var(--app-text-sm);
+}
+
+/* D'ou vient la valeur affichee. Volontairement discret, mais present :
+   les libelles du classeur en place sont decales d'une colonne. */
+.fiche-conseil__provenance {
+    margin: 0;
+    font-size: var(--app-text-xs);
+    font-style: italic;
+    color: var(--p-text-muted-color, inherit);
+}
+
+.fiche-conseil .thematique {
+    margin: 0;
+    font-size: var(--app-text-sm);
+    font-weight: var(--app-weight-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--app-info-text);
+}
+
+.fiche-conseil .description {
+    margin: 0;
+    font-size: var(--app-text-sm);
+    line-height: var(--app-leading-normal);
+}
+
+.fiche-conseil ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fiche-conseil li {
+    font-size: var(--app-text-sm);
+    line-height: var(--app-leading-normal);
+}
+
+.fiche-conseil li strong {
+    font-weight: var(--app-weight-semibold);
+}
+
+.fiche-conseil__comptes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+    align-items: center;
+    margin: 0;
+}
+
+.fiche-conseil__manquantes,
+.fiche-conseil__bloc {
+    margin: 0;
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color, inherit);
+}

@@ -1,0 +1,187 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-4">Bilan thermique — Météo</h2>
+
+  <app-tb-study-selector></app-tb-study-selector>
+
+  <ng-container *ngIf="selection.opened()">
+    <div *ngIf="error" class="text-red-500 text-sm mb-2 whitespace-pre-line">{{ error }}</div>
+    <div *ngIf="message" class="text-green-700 text-sm mb-2">{{ message }}</div>
+    <div *ngIf="loading && !weather" class="text-gray-400 text-xs mb-2">Chargement de la météo…</div>
+
+    <ng-container *ngIf="weather as w">
+
+      <!-- ── Récupération ─────────────────────────────────────────────────── -->
+      <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <div class="font-semibold mb-2">Série météo horaire</div>
+
+        <p *ngIf="!hasEnvironment" class="text-xs text-orange-700 mb-2">
+          Générez d'abord l'environnement à l'étape
+          <a routerLink="/app/thermal-balance/environment" class="ui-link">Environnement</a> :
+          la météo est récupérée au centre de son repère, pour que la position du soleil et le
+          maillage concordent. Les consignes, elles, peuvent être saisies dès maintenant.
+        </p>
+
+        <div class="flex flex-wrap items-end gap-4">
+          <label class="flex flex-col gap-1">
+            <span class="text-xs font-medium text-gray-700">Source</span>
+            <select [(ngModel)]="source" class="p-inputtext text-sm" [disabled]="jobActive || busy">
+              <option *ngFor="let s of bounds?.sources ?? []" [ngValue]="s.id">{{ s.label }}</option>
+            </select>
+          </label>
+          <ng-container *ngIf="source === 'open-meteo-archive'">
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-medium text-gray-700">Du</span>
+              <input type="date" [(ngModel)]="startDate" [min]="bounds?.archive_first_date ?? '1940-01-01'"
+                     [max]="latestArchiveDate" class="p-inputtext text-sm" [disabled]="jobActive || busy" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-medium text-gray-700">au</span>
+              <input type="date" [(ngModel)]="endDate" [min]="startDate" [max]="latestArchiveDate"
+                     class="p-inputtext text-sm" [disabled]="jobActive || busy" />
+            </label>
+          </ng-container>
+          <button type="button" class="ui-btn ui-btn--primary" (click)="fetch()"
+                  [disabled]="!hasEnvironment || jobActive || busy || loading">
+            {{ w.has_series ? 'Récupérer de nouveau' : 'Récupérer' }}
+          </button>
+        </div>
+        <div class="text-xs text-gray-500 mt-1" *ngIf="source === 'pvgis-tmy'">
+          Année type (TMY) de PVGIS, Commission européenne : chaque mois est le plus « typique » des
+          années disponibles. Source par défaut : elle représente le climat du lieu, pas une année
+          particulière.
+        </div>
+        <div class="text-xs text-gray-500 mt-1" *ngIf="source === 'open-meteo-archive'">
+          Année réelle Open-Meteo Archive (réanalyse ERA5), au plus {{ bounds?.archive_max_days ?? 366 }} jours,
+          jusqu'au {{ latestArchiveDate | date:'dd/MM/yyyy' }} : l'archive paraît avec quelques jours de retard.
+          À choisir pour rapprocher le calcul d'une année mesurée.
+        </div>
+        <app-tb-sources class="mt-1" label="Source" [keys]="sourceKeys(source)"></app-tb-sources>
+        <div class="text-xs text-gray-500 mt-1">Une seule récupération ou génération à la fois sur la plateforme.</div>
+
+        <!-- Avancement -->
+        <div *ngIf="job as j" class="mt-3">
+          <ng-container *ngIf="j.status === 'PENDING' || j.status === 'RUNNING'">
+            <div class="flex items-center gap-3">
+              <div class="h-2 bg-gray-200 rounded w-64 overflow-hidden">
+                <div class="h-2 bg-blue-500" [style.width.%]="j.progress"></div>
+              </div>
+              <span class="text-xs text-gray-600">{{ j.progress }} % — {{ j.message || 'en attente' }}</span>
+            </div>
+          </ng-container>
+          <div *ngIf="j.status === 'ERROR'" class="p-2 rounded bg-red-50 text-red-700 text-xs">
+            <div class="font-semibold">Récupération en échec ({{ j.updated_at | date:'dd/MM/yyyy HH:mm' }})</div>
+            <div class="whitespace-pre-line">{{ j.message }}</div>
+            <div *ngIf="w.has_series" class="mt-1">La série précédente est conservée.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Résumé ───────────────────────────────────────────────────────── -->
+      <section *ngIf="w.has_series && w.info as info" class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <div class="flex flex-wrap items-baseline gap-x-4 mb-2">
+          <div class="font-semibold">{{ w.source_label }}</div>
+          <span class="text-xs text-gray-500">récupérée le {{ info.fetched_at | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+
+        <div *ngFor="let reason of w.frame?.reasons ?? []" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-2">
+          {{ reason }}
+        </div>
+
+        <div class="flex flex-wrap gap-x-8 gap-y-2 mb-2">
+          <div>
+            <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Période</div>
+            <div *ngIf="info.nominal_year === null">
+              du {{ info.summary.first_date | date:'dd/MM/yyyy' }} au {{ info.summary.last_date | date:'dd/MM/yyyy' }}
+            </div>
+            <div *ngIf="info.nominal_year !== null">année type, du 1ᵉʳ janvier au 31 décembre</div>
+            <div class="text-xs text-gray-500">
+              {{ w.hours_count }} heures<span *ngIf="w.missing_hours_count">,
+              {{ w.missing_hours_count }} sans donnée — comblées au calcul par interpolation si aucun trou ne
+              dépasse 3 h et qu'elles restent sous 1 % de la série, sinon le calcul est refusé</span>
+            </div>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Température extérieure</div>
+            <div>
+              moyenne {{ info.summary.t_mean_c | number:'1.1-1' }} °C ·
+              min {{ info.summary.t_min_c | number:'1.1-1' }} °C ·
+              max {{ info.summary.t_max_c | number:'1.1-1' }} °C
+            </div>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Rayonnement global horizontal</div>
+            <div>{{ info.summary.ghi_kwh_m2 | number:'1.0-0' }} kWh/m² sur la période</div>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-gray-500 uppercase mb-1">Point de calcul</div>
+            <div class="font-mono">{{ info.point.latitude | number:'1.5-5' }}, {{ info.point.longitude | number:'1.5-5' }}</div>
+            <div class="text-xs text-gray-500">centre du repère de l'environnement, cap {{ info.north_offset_deg }}°</div>
+          </div>
+        </div>
+
+        <div *ngFor="let warning of info.warnings" class="p-2 rounded bg-orange-50 text-orange-800 text-xs mb-2">
+          {{ warning }}
+        </div>
+
+        <details class="text-xs text-gray-600">
+          <summary class="cursor-pointer text-gray-500">Comment la série a été construite</summary>
+          <ul class="list-disc ml-5 mt-1 space-y-1">
+            <li>
+              Heures comptées en heure normale de la France (UTC+1), sans changement d'heure.
+            </li>
+            <li *ngIf="info.radiation_db">
+              Rayonnement de la base {{ info.radiation_db }}<span *ngIf="info.radiation_db_presumed"> (présumée)</span> :
+              position du soleil prise {{ info.sun_offset_min }} min après l'horodatage, instant que représente la valeur.
+            </li>
+            <li *ngIf="!info.radiation_db">
+              Rayonnement moyen de l'heure écoulée : position du soleil prise au milieu de cette heure
+              ({{ info.sun_offset_min }} min).
+            </li>
+            <li *ngIf="info.months_selected?.length">
+              Mois retenus pour l'année type :
+              <span *ngFor="let m of info.months_selected; let last = last">{{ monthName(m.month) }} {{ m.year }}{{ last ? '' : ', ' }}</span>.
+            </li>
+          </ul>
+        </details>
+
+        <div *ngIf="chartOptions" echarts [options]="chartOptions" class="w-full mt-3" style="height: 22rem"></div>
+        <div class="text-xs text-gray-500">
+          Températures journalières (minimum, moyenne, maximum) tirées de la série horaire, qui reste sur le serveur.
+        </div>
+        <app-tb-sources class="mt-1" label="Source" [keys]="sourceKeys(w.source)"></app-tb-sources>
+      </section>
+
+      <!-- ── Consignes ────────────────────────────────────────────────────── -->
+      <section class="border border-gray-200 rounded p-3 mb-4 text-sm">
+        <div class="flex flex-wrap items-baseline gap-x-4 mb-2">
+          <div class="font-semibold">Consignes</div>
+          <span *ngIf="!w.setpoints_set" class="text-xs text-gray-500">valeurs par défaut, non enregistrées</span>
+        </div>
+        <div class="flex flex-wrap items-end gap-4">
+          <label class="flex flex-col gap-1">
+            <span class="text-xs font-medium text-gray-700">Chaud (°C)</span>
+            <input type="number" step="0.5" [min]="bounds?.heating_min_c ?? 5" [max]="bounds?.heating_max_c ?? 30"
+                   [(ngModel)]="heating" class="p-inputtext text-sm w-28" [disabled]="busy" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="text-xs font-medium text-gray-700">Froid (°C)</span>
+            <input type="number" step="0.5" [min]="bounds?.cooling_min_c ?? 15" [max]="bounds?.cooling_max_c ?? 40"
+                   [(ngModel)]="cooling" class="p-inputtext text-sm w-28" [disabled]="busy" />
+          </label>
+          <button type="button" class="ui-btn ui-btn--primary" (click)="saveSetpoints()"
+                  [disabled]="busy || !!setpointsProblem || (w.setpoints_set && !setpointsDirty)">
+            Enregistrer les consignes
+          </button>
+        </div>
+        <div *ngIf="setpointsProblem" class="text-xs text-red-600 mt-1">{{ setpointsProblem }}</div>
+        <div class="text-xs text-gray-500 mt-1">
+          L'air intérieur est maintenu entre les deux : sous la consigne de chaud, le calcul chauffe ;
+          au-dessus de la consigne de froid, il refroidit. Ce sont des besoins, pas des consommations
+          (thermostat idéal, aucun rendement de système). Chaud de {{ bounds?.heating_min_c ?? 5 }} à
+          {{ bounds?.heating_max_c ?? 30 }} °C, froid de {{ bounds?.cooling_min_c ?? 15 }} à
+          {{ bounds?.cooling_max_c ?? 40 }} °C. Les consignes se saisissent indépendamment de la série.
+        </div>
+      </section>
+    </ng-container>
+  </ng-container>
+</div>

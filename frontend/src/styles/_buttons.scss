@@ -1,0 +1,435 @@
+/* =========================================================================
+   Socle stylistique — hiérarchie d'action
+   =========================================================================
+
+   LE POINT LE PLUS IMPORTANT DU SOCLE : ce qui est actionnable doit se voir.
+
+   Ce que l'audit a trouvé
+   -----------------------
+   Cinq vocabulaires de boutons parallèles et mutuellement ignorants :
+     1. `class="p-button p-button-sm"` écrit à la main sur des `<button>`
+        natifs (~46 occurrences) — PrimeNG n'injecte le CSS d'un composant
+        qu'à sa première instanciation, et AUCUNE page n'importe
+        `ButtonModule` : ces boutons rendaient donc des boutons natifs nus,
+        sans fond, sans couleur, sans anneau de focus. Y compris la plupart
+        des « Enregistrer » et « Lancer » de l'application.
+     2. `class="btn btn-primary"` (122 occurrences) — Bootstrap n'est PAS
+        une dépendance ; inerte, sauf là où six fichiers SCSS redéfinissent
+        `.btn` chacun à leur façon.
+     3. `rp_ui.ts` — un système complet en TypeScript sur la palette Tailwind
+        brute (`bg-blue-600`), sans lien avec `--p-primary-color`.
+     4. BEM `btn--primary` local à `bats_import`.
+     5. ~25 boutons stylés en `style="background:#..."` dans le gabarit.
+   Résultat : six bleus « primaires » et cinq rouges « danger » différents,
+   `severity=` employé UNE fois dans toute l'application, et sur la plupart
+   des pages l'action principale était visuellement identique à « afficher
+   le JSON ».
+
+   Ce que ce fichier établit
+   -------------------------
+   UN vocabulaire, piloté par les jetons de `_tokens.scss`, donc solidaire du
+   thème, du changement de couleur primaire et du mode sombre. Il remplace
+   les cinq autres — il ne s'y ajoute pas : la convergence des gabarits fait
+   partie du chantier.
+
+   Principes
+   ---------
+   • Une seule action principale par région d'écran.
+   • La couleur n'est JAMAIS le seul signal : chaque niveau se distingue aussi
+     par le remplissage, le liseré ou la graisse, et reste donc lisible en
+     niveaux de gris et pour un daltonien. L'état désactivé ajoute un liseré
+     en pointillés — idée reprise de `rp_ui.ts`, la meilleure du dépôt.
+   • Le rouge est réservé à la destruction. L'audit a relevé l'inverse sur la
+     barre d'outils de `site_form` : un simple lien de navigation en
+     `#e74c3c`, plus rouge qu'une suppression en masse.
+   • Un bouton à icône seule porte toujours un nom accessible.
+   • Plancher de cible tactile : 32px (dense) / 40px (principal).
+
+   Cap d'architecture
+   ------------------
+   La destination reste le composant PrimeNG `<p-button>` : il apporte en plus
+   l'état `loading`, le ripple et les détails d'accessibilité internes. Elle
+   suppose d'ajouter `ButtonModule` aux `imports` de chaque composant, ce qui
+   demande une compilation pour être vérifié. Les niveaux ci-dessous sont
+   dessinés pour correspondre un pour un aux `severity`/variantes PrimeNG, de
+   sorte que cette bascule soit un remplacement mécanique :
+
+     .ui-btn--primary    → <p-button>
+     .ui-btn--secondary  → <p-button severity="secondary" [outlined]="true">
+     .ui-btn--tertiary   → <p-button severity="secondary" [text]="true" size="small">
+     .ui-btn--danger     → <p-button severity="danger" [outlined]="true">
+     .ui-btn--icon       → <p-button [rounded]="true" [text]="true" size="small">
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   Base commune
+   ------------------------------------------------------------------------- */
+.ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--app-space-2);
+
+    /* 40px de haut : l'action de premier plan est confortable à viser. */
+    min-height: 2.8571rem;
+    padding: 0 var(--app-space-4);
+
+    font-family: var(--app-font-family);
+    font-size: var(--app-text-sm);
+    font-weight: var(--app-weight-semibold);
+    line-height: var(--app-leading-tight);
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--app-radius-md);
+    cursor: pointer;
+
+    transition:
+        background-color var(--transition-duration, 0.2s),
+        border-color var(--transition-duration, 0.2s),
+        color var(--transition-duration, 0.2s),
+        box-shadow var(--transition-duration, 0.2s);
+
+    /* Empêche le texte d'être sélectionné au double-clic sur une commande. */
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* L'icône suit la taille du texte et ne se comprime jamais. */
+.ui-btn > .pi,
+.ui-btn > svg {
+    flex: none;
+    font-size: 1em;
+}
+
+/* -------------------------------------------------------------------------
+   Niveau 1 — Action principale
+   -------------------------------------------------------------------------
+   Rempli, teinte primaire du thème, légèrement surélevé. UNE SEULE par
+   région (page, panneau, pied de dialogue). Toujours avec un libellé :
+   jamais une icône seule.
+   ------------------------------------------------------------------------- */
+.ui-btn--primary {
+    color: var(--p-primary-contrast-color, #fff);
+    background: var(--p-primary-color, #2563eb);
+    border-color: var(--p-primary-color, #2563eb);
+    box-shadow: var(--app-elevation-1);
+}
+
+.ui-btn--primary:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--p-primary-hover-color, var(--p-primary-600, #1d4ed8));
+    border-color: var(--p-primary-hover-color, var(--p-primary-600, #1d4ed8));
+    box-shadow: var(--app-elevation-2);
+}
+
+.ui-btn--primary:active:not(:disabled) {
+    background: var(--p-primary-active-color, var(--p-primary-700, #1e40af));
+    border-color: var(--p-primary-active-color, var(--p-primary-700, #1e40af));
+    box-shadow: var(--app-elevation-0);
+}
+
+/* -------------------------------------------------------------------------
+   Niveau 2 — Action secondaire
+   -------------------------------------------------------------------------
+   Contour franc, fond de surface. Pour ce qui accompagne et reste réversible :
+   Annuler, Modifier, Réinitialiser le formulaire, Ignorer.
+   ------------------------------------------------------------------------- */
+.ui-btn--secondary {
+    color: var(--p-text-color, #1f2937);
+    background: var(--p-content-background, #fff);
+    border-color: var(--app-neutral-border);
+}
+
+.ui-btn--secondary:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--p-content-hover-background, var(--app-neutral-subtle));
+    border-color: var(--app-neutral-color);
+}
+
+.ui-btn--secondary:active:not(:disabled) {
+    background: var(--app-neutral-subtle);
+}
+
+/* -------------------------------------------------------------------------
+   Niveau 3 — Action tertiaire
+   -------------------------------------------------------------------------
+   Sans fond ni liseré au repos, le survol révèle une surface. Pour les
+   affordances denses, en ligne de tableau ou dans un en-tête de section :
+   « Reprendre la proposition », « Restaurer », « Ajouter une rangée ».
+   C'est ce niveau qui remplace les `<button class="underline">` employés
+   comme commandes (l'audit en a relevé une dizaine, dont deux destructives).
+   ------------------------------------------------------------------------- */
+.ui-btn--tertiary {
+    min-height: 2.2857rem; /* 32px : densité d'une ligne de tableau */
+    padding: 0 var(--app-space-2);
+    font-size: var(--app-text-xs);
+    font-weight: var(--app-weight-medium);
+    color: var(--p-primary-color, #2563eb);
+    background: transparent;
+    border-color: transparent;
+}
+
+.ui-btn--tertiary:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--p-highlight-background, var(--app-neutral-subtle));
+    color: var(--p-primary-hover-color, var(--p-primary-600, #1d4ed8));
+}
+
+/* -------------------------------------------------------------------------
+   Niveau 4 — Action destructive
+   -------------------------------------------------------------------------
+   Contour rouge par défaut : visible sans être tapageur dans une liste.
+   Ajouter `.ui-btn--filled` quand la suppression EST l'action principale —
+   typiquement le bouton de confirmation d'un dialogue.
+
+   Le rouge ne sert qu'ici. Toute action qui supprime, annule définitivement,
+   réinitialise aux valeurs d'usine ou interrompt un traitement porte ce
+   niveau ; rien d'autre ne le porte.
+   ------------------------------------------------------------------------- */
+.ui-btn--danger {
+    color: var(--app-danger-text);
+    background: var(--p-content-background, #fff);
+    border-color: var(--app-danger-border);
+}
+
+.ui-btn--danger:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--app-danger-subtle);
+    border-color: var(--app-danger-color);
+}
+
+.ui-btn--danger.ui-btn--filled {
+    color: var(--app-danger-contrast);
+    background: var(--app-danger-color);
+    border-color: var(--app-danger-color);
+    box-shadow: var(--app-elevation-1);
+}
+
+.ui-btn--danger.ui-btn--filled:hover:not(:disabled) {
+    background: var(--app-danger-hover);
+    border-color: var(--app-danger-hover);
+    box-shadow: var(--app-elevation-2);
+}
+
+/* -------------------------------------------------------------------------
+   Niveau 5 — Icône seule
+   -------------------------------------------------------------------------
+   Autorisé UNIQUEMENT dans une ligne répétée dense (tableau, liste), et
+   TOUJOURS avec un nom accessible :
+
+     <button class="ui-btn ui-btn--icon" aria-label="Supprimer la rangée">
+       <i class="pi pi-trash" aria-hidden="true"></i>
+     </button>
+
+   Se combine avec `--danger` pour une icône destructive. Ne jamais employer
+   un emoji comme icône : le glyphe est rendu par la police couleur du système
+   et ne peut pas être recoloré, donc il échappe à toute notion de gravité.
+   ------------------------------------------------------------------------- */
+.ui-btn--icon {
+    gap: 0;
+    width: 2.2857rem; /* 32px, carré — plancher de cible tactile */
+    min-width: 2.2857rem;
+    min-height: 2.2857rem;
+    padding: 0;
+    color: var(--p-text-muted-color, #6b7280);
+    border-radius: var(--app-radius-sm);
+}
+
+.ui-btn--icon:hover:not(:disabled):not([aria-disabled='true']) {
+    color: var(--p-text-color, #1f2937);
+    background: var(--p-content-hover-background, var(--app-neutral-subtle));
+}
+
+.ui-btn--icon.ui-btn--danger {
+    color: var(--app-danger-text);
+    background: transparent;
+    border-color: transparent;
+}
+
+.ui-btn--icon.ui-btn--danger:hover:not(:disabled) {
+    background: var(--app-danger-subtle);
+    border-color: var(--app-danger-border);
+}
+
+/* -------------------------------------------------------------------------
+   Modificateurs de taille et de largeur
+   ------------------------------------------------------------------------- */
+.ui-btn--sm {
+    min-height: 2.2857rem; /* 32px */
+    padding: 0 var(--app-space-3);
+    font-size: var(--app-text-xs);
+}
+
+.ui-btn--block {
+    display: flex;
+    width: 100%;
+}
+
+/* Libellé qui peut revenir à la ligne.
+   `.ui-btn` impose `white-space: nowrap`, ce qui est juste pour un verbe
+   (« Enregistrer ») mais faux dès que le libellé est une phrase ou contient
+   une valeur de longueur inconnue — un décompte vivant, un nom de champ, un
+   nom de cotation. Sans ce modificateur, les pages se mettent à inventer
+   leurs propres classes de géométrie, ce que ce socle cherche précisément à
+   éviter. La hauteur devient alors automatique, d'où `min-height` conservé et
+   un remplissage vertical explicite. */
+.ui-btn--wrap {
+    white-space: normal;
+    padding-top: var(--app-space-2);
+    padding-bottom: var(--app-space-2);
+    text-align: left;
+}
+
+/* -------------------------------------------------------------------------
+   État désactivé — un seul rendu, partout
+   -------------------------------------------------------------------------
+   Le liseré en POINTILLÉS est délibéré : il distingue « indisponible » de
+   « disponible » même en niveaux de gris, sans dépendre d'un écart de
+   contraste. L'audit avait relevé six rendus différents du désactivé, dont
+   deux avec `cursor: default` (donc indiscernables à la souris) et plusieurs
+   sans aucun effet visuel.
+
+   Règle d'usage : un bouton principal désactivé doit TOUJOURS être accompagné
+   de la raison en texte adjacent. `rp_analysis` (`runBlockedReason`) et
+   `rp_import` le faisaient déjà — c'est le modèle à généraliser. Un bouton
+   grisé sans explication est une impasse pour l'utilisateur.
+   ------------------------------------------------------------------------- */
+.ui-btn:disabled,
+.ui-btn[aria-disabled='true'] {
+    color: var(--p-text-muted-color, #9ca3af);
+    background: var(--app-neutral-subtle);
+    border-style: dashed;
+    border-color: var(--app-neutral-border);
+    box-shadow: none;
+    cursor: not-allowed;
+    /* Pas d'`opacity` : elle délave aussi le liseré et le rend illisible. */
+}
+
+/* -------------------------------------------------------------------------
+   Bouton à deux états — contrôle segmenté, bascule
+   -------------------------------------------------------------------------
+   L'état s'exprime par `aria-pressed`, et le style en découle : le rendu
+   visuel et l'état annoncé aux technologies d'assistance ne peuvent donc pas
+   diverger, ni être oubliés l'un sans l'autre.
+
+     <button class="ui-btn ui-btn--secondary ui-btn--sm"
+             [attr.aria-pressed]="saison === 'hiver'"
+             (click)="saison = 'hiver'">Hiver</button>
+
+   Pourquoi pas une simple teinte : l'audit a relevé plusieurs contrôles
+   segmentés (choix de saison dans `tb_run`/`tb_site`, mode d'analyse dans
+   `rp_analysis`/`rp_quality_check`) où le seul indice de sélection était un
+   fond pâle — invisible en niveaux de gris, et pour un daltonien. L'état
+   sélectionné cumule donc ici fond plein, liseré franc et graisse.
+
+   À NE PAS confondre avec la hiérarchie d'action : un segment sélectionné
+   n'est pas « l'action principale », il décrit un état. Les bascules
+   `[ngClass]` qui alternaient `p-button-primary` ⇄ `p-button-outlined`
+   relèvent de ce cas et non du niveau 1.
+   ------------------------------------------------------------------------- */
+/* `:not(:disabled)` est nécessaire : à spécificité égale avec la règle
+   « désactivé » ci-dessus, c'est la dernière déclarée qui l'emporte — un
+   segment sélectionné ET désactivé perdrait donc son liseré en pointillés et
+   paraîtrait cliquable. */
+.ui-btn[aria-pressed='true']:not(:disabled):not([aria-disabled='true']) {
+    color: var(--p-primary-contrast-color, #fff);
+    background: var(--p-primary-color, #2563eb);
+    border-color: var(--p-primary-color, #2563eb);
+    font-weight: var(--app-weight-semibold);
+}
+
+.ui-btn[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--p-primary-hover-color, var(--p-primary-600, #1d4ed8));
+    border-color: var(--p-primary-hover-color, var(--p-primary-600, #1d4ed8));
+}
+
+/* Groupe de segments accolés. */
+.ui-segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-1);
+    padding: var(--app-space-1);
+    background: var(--app-neutral-subtle);
+    border-radius: var(--app-radius-md);
+}
+
+/* -------------------------------------------------------------------------
+   État occupé
+   -------------------------------------------------------------------------
+   À utiliser avec `[attr.aria-busy]` pendant un enregistrement ou un calcul.
+   Évite le remplacement du libellé par « Chargement… », qui faisait sauter
+   la largeur du bouton sur plusieurs pages.
+   ------------------------------------------------------------------------- */
+.ui-btn[aria-busy='true'] {
+    cursor: progress;
+}
+
+.ui-btn[aria-busy='true']::before {
+    width: 1em;
+    height: 1em;
+    content: '';
+    border: 2px solid currentcolor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: ui-btn-spin 0.6s linear infinite;
+}
+
+@keyframes ui-btn-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* -------------------------------------------------------------------------
+   Barre d'actions
+   -------------------------------------------------------------------------
+   Ordre convenu : actions secondaires à gauche, action principale ou
+   confirmation destructive à DROITE, le tout aligné à droite.
+
+   Rectificatif : l'audit présentait `calculations_import` comme une infraction
+   parce qu'il plaçait « Annuler » avant la confirmation destructive — or c'est
+   exactement la règle. Le défaut réel y était l'ALIGNEMENT (le groupe était
+   centré, donc aucune des deux positions n'était prévisible), pas l'ordre.
+   ------------------------------------------------------------------------- */
+.ui-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-2);
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.ui-actions--start {
+    justify-content: flex-start;
+}
+
+/* Pousse l'élément — et tout ce qui suit — à droite dans une barre mixte. */
+.ui-actions__spacer {
+    margin-left: auto;
+}
+
+/* -------------------------------------------------------------------------
+   Lien textuel
+   -------------------------------------------------------------------------
+   Pour une NAVIGATION véritable, qui doit être un `<a>` et non un `<button>`.
+   L'audit a relevé le sommaire de `tb_help` construit avec neuf
+   `<button class="underline">` : un bouton n'est pas un lien (pas d'ouverture
+   dans un onglet, pas d'adresse, pas de menu contextuel).
+   `_main.scss` retirant le soulignement de tous les `<a>`, la classe le
+   rétablit explicitement.
+   ------------------------------------------------------------------------- */
+.ui-link {
+    color: var(--p-primary-color, #2563eb);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+}
+
+.ui-link:hover {
+    color: var(--p-primary-hover-color, var(--p-primary-600, #1d4ed8));
+    text-decoration-thickness: 2px;
+}

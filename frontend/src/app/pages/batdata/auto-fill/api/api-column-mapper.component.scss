@@ -1,0 +1,468 @@
+.api-progress-bar {
+  margin: 12px 0;
+  padding: 8px;
+  background: #e3f2fd;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(33,150,243,0.08);
+}
+.api-progress-label {
+  font-size: 14px;
+  color: #1976d2;
+  margin-bottom: 4px;
+}
+.api-progress-track {
+  width: 100%;
+  height: 12px;
+  background: #bbdefb;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.api-progress-fill {
+  height: 100%;
+  background: #1976d2;
+  transition: width 0.3s;
+}
+.api-progress-count {
+  font-size: 13px;
+  color: #333;
+  text-align: right;
+}
+
+.api-mapper-container {
+  background: #f9f9f9;
+  padding: 24px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+}
+// CSS MORT RETIRÉ. Les règles `.add-api-btn`, `.remove-api-btn`,
+// `.remove-param-btn`, `.add-param-btn` et `.api-call-actions button`
+// décrivaient cinq boutons — bleu, deux rouges, un vert, un orange — dont
+// aucune classe n'existe plus dans le gabarit : l'écran de configuration
+// « appel API par appel API » qu'elles habillaient a été remplacé par les deux
+// portes d'enrichissement. C'était aussi, à lui seul, un sixième vocabulaire de
+// boutons, avec son propre rouge et son propre vert.
+.api-call-block {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  padding: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  position: relative;
+}
+.api-call-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.api-call-header input, .api-call-header select {
+  flex: 1;
+}
+.api-call-params {
+  margin-bottom: 10px;
+}
+.api-param-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.api-param-row input {
+  flex: 1;
+}
+.api-call-processing, .api-call-target {
+  margin-bottom: 10px;
+}
+.api-mapper-help {
+  font-size: 13px;
+  color: #666;
+  background: #fffbe6;
+  padding: 10px;
+  border-radius: 4px;
+  margin-top: 16px;
+}
+
+// ─── Enrichissement depuis les référentiels publics : deux portes ───────────
+// Les quatre API ne sont plus exposées une par une. Les deux parcours sont
+// côte à côte et de poids visuel égal : le choix se fait sur l'état du parc
+// (bâtiments déjà définis, ou sites seuls), pas sur une préférence.
+.enrichment-doors {
+  display: flex;
+  gap: 1em;
+  flex-wrap: wrap;
+
+  .enrichment-door {
+    flex: 1 1 280px;
+    background: #fff;
+    border: 1px solid #cfd8e3;
+    border-radius: 6px;
+    padding: 1em;
+
+    h4 {
+      margin: 0 0 0.5em;
+      color: #155724;
+    }
+
+    p {
+      font-size: 0.85em;
+      color: #555;
+      margin: 0 0 1em;
+    }
+  }
+}
+
+.enrichment-report {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 1em;
+
+  h4 {
+    margin-top: 0;
+  }
+}
+
+// Le cadencement n'est ni un succès ni une panne : c'est le coût de rester
+// sous les limites. Teinte neutre, pour ne pas se lire comme une alerte.
+.enrichment-cadence {
+  background: #f4f7fa;
+  border-left: 3px solid #90a4ae;
+  padding: 0.5em 0.8em;
+}
+
+// Une panne n'est pas une absence de donnée : elle a sa propre couleur pour
+// qu'on ne la lise pas comme « rien trouvé ».
+.enrichment-pannes {
+  background: #fff8e1;
+  border-left: 3px solid #f9a825;
+  padding: 0.5em 0.8em;
+
+  ul {
+    margin: 0.3em 0 0;
+    padding-left: 1.2em;
+    font-size: 0.9em;
+  }
+}
+
+// ─── Traitement automatisé de PDF (Albert OCR) ──────────────────────────────
+
+// Zone de dépôt. C'est désormais un `<button>` (cf. gabarit) : `font` et
+// `width` doivent donc être remis, un bouton n'héritant ni de la police ni de
+// la largeur de son parent. Le reste est la GÉOMÉTRIE de la zone — un liseré
+// pointillé qui dit « déposez ici » n'a pas d'équivalent dans le socle.
+.albert-dropzone {
+  display: block;
+  width: 100%;
+  font: inherit;
+  border: 2px dashed #7c4dff;
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+  background: #fff;
+  cursor: pointer;
+  color: #555;
+  transition: background 0.15s, border-color 0.15s;
+}
+.albert-dropzone:hover {
+  background: #f8f6ff;
+}
+.albert-dropzone--active {
+  background: #ece3ff;
+  border-color: #512da8;
+}
+// Les deux lignes de la zone de dépôt, anciennement des `<p>` stylés en ligne
+// (un `<p>` dans un `<button>` est du balisage invalide).
+.albert-dropzone__title {
+  display: block;
+}
+.albert-dropzone__hint {
+  display: block;
+  margin-top: 0.3em;
+  font-size: 12px;
+  color: #666;
+}
+
+.albert-file-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.albert-file-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid #e0d6ff;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.albert-file-size {
+  color: #888;
+  margin-left: auto;
+}
+// `.albert-remove-btn` retiré : le bouton porte maintenant
+// `.ui-btn--icon .ui-btn--danger`. Il mesurait 2px 8px de remplissage, soit
+// une cible d'environ 20px de haut — moins que le minimum WCAG 2.2 — et son
+// état désactivé (`[disabled]="albertProcessing"`) ne se voyait pas.
+
+// Un document peut porter plusieurs bâtiments : chaque carte dit lequel, et
+// de quelles pages il vient. Sans cette marque, deux cartes portant le même
+// nom de fichier seraient indiscernables.
+.albert-record-badge {
+  margin-left: 6px;
+  font-weight: normal;
+  font-size: 0.85em;
+  color: #5e35b1;
+}
+
+.albert-message {
+  margin: 0.5em 0;
+  padding: 0.5em 0.8em;
+  background: #fff8e1;
+  border-left: 3px solid #f9a825;
+  font-size: 0.85em;
+}
+
+.albert-values-hint {
+  font-size: 0.8em;
+  color: #666;
+  margin: 0.3em 0 0.5em;
+}
+
+// Le libellé tel que le document l'écrit : c'est en le comparant au champ de
+// pyabcd que l'utilisateur repère un mauvais rattachement, le seul écart
+// qu'aucun contrôle automatique ne détecte. Le `title` porte la citation.
+.albert-source-label {
+  color: #555;
+  font-style: italic;
+  cursor: help;
+}
+
+// Les propositions écartées sont repliées : elles ne doivent ni se confondre
+// avec les valeurs retenues, ni disparaître.
+.albert-rejected {
+  margin-top: 0.8em;
+  border: 1px solid #ffcc80;
+  border-radius: 4px;
+  padding: 0.5em 0.8em;
+  background: #fffaf2;
+
+  summary {
+    cursor: pointer;
+    font-size: 0.85em;
+    color: #b26a00;
+  }
+}
+
+.albert-result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.albert-result-card {
+  background: #fff;
+  border: 1px solid #e0d6ff;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.albert-result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.albert-status-badge {
+  font-size: 12px;
+  font-weight: normal;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.albert-status-badge--pending {
+  background: #eeeeee;
+  color: #555;
+}
+.albert-status-badge--processing {
+  background: #e3f2fd;
+  color: #1976d2;
+}
+.albert-status-badge--done {
+  background: #d4edda;
+  color: #155724;
+}
+.albert-niveau {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.albert-niveau--fiable {
+  background: #d4edda;
+  color: #155724;
+}
+.albert-niveau--concordant {
+  background: #e3f2fd;
+  color: #0d47a1;
+}
+.albert-niveau--a_relire {
+  background: #fff3cd;
+  color: #664d03;
+}
+.albert-niveau--conflit {
+  background: #f8d7da;
+  color: #721c24;
+}
+.albert-rapport {
+  margin-top: 1.5em;
+  padding: 1em;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+.albert-rapport__entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+.albert-rapport__entete h4 {
+  margin: 0;
+}
+.albert-rapport__chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.75em;
+  margin: 0.8em 0;
+}
+.albert-rapport__chiffres div {
+  display: flex;
+  flex-direction: column;
+}
+.albert-rapport__chiffres strong {
+  font-size: 1.4em;
+}
+.albert-rapport__chiffres span {
+  font-size: 12px;
+  color: #666;
+}
+.albert-rapport__niveaux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+.albert-rapport__tableau {
+  overflow-x: auto;
+}
+.albert-status-badge--error {
+  background: #f8d7da;
+  color: #721c24;
+}
+.albert-error-msg {
+  color: #721c24;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.albert-triplet-chip {
+  display: inline-block;
+  background: #ece3ff;
+  color: #512da8;
+  border-radius: 4px;
+  padding: 2px 8px;
+  margin: 2px 4px 2px 0;
+  font-size: 13px;
+  font-family: monospace;
+}
+.albert-values-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.albert-values-table td {
+  border-bottom: 1px solid #eee;
+  padding: 4px 8px;
+}
+.albert-values-table td:first-child {
+  font-weight: 600;
+  width: 40%;
+}
+.albert-mapping-table th {
+  text-align: left;
+  border-bottom: 2px solid #ddd;
+  padding: 4px 8px;
+  color: #512da8;
+}
+.albert-mapping-table td:first-child {
+  font-weight: 600;
+  width: auto;
+}
+
+.albert-triplet-fields {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.albert-triplet-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+}
+.albert-triplet-field label {
+  font-size: 12px;
+  color: #666;
+}
+.albert-triplet-field input {
+  padding: 6px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: inherit;
+}
+// `:focus-visible` et non `:focus { outline: none }` : l'anneau universel de
+// `src/styles/_a11y.scss` reste visible, ce liseré ne fait que l'accompagner.
+// Le triplet est obligatoire pour appliquer un fichier — perdre le repère de
+// focus y était d'autant plus coûteux.
+.albert-triplet-field input:focus-visible {
+  border-color: #7c4dff;
+}
+.albert-triplet-field input:disabled {
+  background: #f1f1f1;
+  color: #999;
+}
+.albert-triplet-field ul {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.albert-triplet-field ul li {
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.albert-triplet-field ul li:hover {
+  background: #ece3ff;
+}
+.albert-triplet-loading {
+  position: absolute;
+  right: 8px;
+  top: 26px;
+  font-size: 12px;
+}

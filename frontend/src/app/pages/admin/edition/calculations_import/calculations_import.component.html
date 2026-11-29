@@ -1,0 +1,340 @@
+<div *ngIf="kind_id==-1">
+    <h1>Importer des méthodes de calcul</h1>
+    <!-- Transversalité, lot 9 : les noms qu'un classeur peut lire mais jamais produire. -->
+    <app-reserved-names class="block my-3"></app-reserved-names>
+    <table>
+        <thead>
+            <tr>
+                <th>Fichier</th>
+                <th>Feuille des données d'entrée</th>
+                <th>Feuille des indicateurs</th>
+                <th>Nombre de lignes du header</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <input 
+                        type="file" 
+                        accept=".xlsx,.xls"
+                        (change)="onFileSelected($event)"
+                    />
+                    <div *ngIf="selectedFile" class="file-info">
+                        <small>📁 {{ selectedFile.name }}</small>
+                    </div>
+                </td>
+                <td>
+                    <select 
+                        [(ngModel)]="selectedInputSheet"
+                        [disabled]="!selectedFile || isLoadingSheets"
+                    >
+                        <option value="" disabled>
+                            {{ isLoadingSheets ? 'Chargement...' : 'Sélectionner une feuille' }}
+                        </option>
+                        <option *ngFor="let sheet of availableSheets" [value]="sheet">
+                            {{ sheet }}
+                        </option>
+                    </select>
+                </td>
+                <td>
+                    <select 
+                        [(ngModel)]="selectedIndicatorSheet"
+                        [disabled]="!selectedFile || isLoadingSheets"
+                    >
+                        <option value="" disabled>
+                            {{ isLoadingSheets ? 'Chargement...' : 'Sélectionner une feuille' }}
+                        </option>
+                        <option *ngFor="let sheet of availableSheets" [value]="sheet">
+                            {{ sheet }}
+                        </option>
+                    </select>
+                </td>
+                <td>
+                    <input 
+                        type="number" 
+                        [(ngModel)]="headerRowsCount"
+                        min="1"
+                        max="10"
+                    />
+                </td>
+            </tr>
+            <tr>
+                <td colspan="4" style="text-align: center; padding: 20px;">
+                    <button
+                        type="button"
+                        class="ui-btn ui-btn--primary"
+                        (click)="onSubmit()"
+                        [disabled]="!selectedFile || !selectedInputSheet || !selectedIndicatorSheet || isLoadingSheets || isProcessing"
+                        [attr.aria-busy]="isLoadingSheets || isProcessing"
+                    >
+                        Importer les calculs
+                    </button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <!-- Messages d'aide -->
+    <div class="help-section" *ngIf="!selectedFile && !showImportResult">
+        <p><strong>💡 Instructions :</strong></p>
+        <ul>
+            <li>Sélectionnez un fichier Excel (.xlsx ou .xls)</li>
+            <li>Choisissez la feuille contenant les données d'entrée</li>
+            <li>Choisissez la feuille contenant les indicateurs</li>
+            <li>Spécifiez le nombre de lignes d'en-tête à ignorer</li>
+        </ul>
+    </div>
+
+    <!-- Indicateur de traitement -->
+    <div class="processing-indicator" *ngIf="isProcessing">
+        <div class="ui-spinner"></div>
+        <p><strong>Traitement en cours...</strong></p>
+        <p>Analyse du fichier Excel et création des calculs</p>
+    </div>
+
+    <!-- Le rapport du vérificateur, avant le lot brut : il est groupé par
+         cause, il dit ce qui ne s'est pas écrit, et il s'exporte. Affiché
+         aussi quand l'import a réussi, pour les avertissements — c'est le seul
+         moment où quelqu'un les lira. -->
+    <app-import-report-panel
+        *ngIf="rapportVerification"
+        [rapport]="rapportVerification"
+        [nomMethode]="nomMethodeVerifiee">
+    </app-import-report-panel>
+
+    <!-- Le lot d'erreurs du dernier import refusé. Le lecteur les rend toutes
+         en une fois : un classeur où dix indicateurs manquent de formule ne
+         demande plus dix imports pour être nettoyé. -->
+    <div class="import-errors" *ngIf="importErrors.length">
+        <p><strong>❌ {{ importErrorMessage }}</strong></p>
+        <p>{{ importErrors.length }} problème(s) relevés dans ce fichier. Aucun n'a été corrigé
+           automatiquement : le classeur reste tel que vous l'avez déposé.</p>
+        <app-import-errors-panel
+            [groupId]="groupId"
+            surface="METHODE_CALCUL"
+            [erreurs]="importErrors">
+        </app-import-errors-panel>
+    </div>
+
+    <!-- Résultats d'import -->
+    <div class="import-results" *ngIf="showImportResult && importResult">
+        <div class="results-header">
+            <h2>✅ Import réussi !</h2>
+            <button type="button" class="ui-btn ui-btn--icon" aria-label="Fermer" (click)="closeImportResult()">
+                <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        </div>
+        
+        <div class="results-content">
+            <div class="result-summary">
+                <h3>📊 Résumé</h3>
+                <p><strong>Nom du calcul :</strong> {{ importResult.calculation_name }}</p>
+                <p><strong>Fichier source :</strong> {{ importResult.filename }}</p>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-number">{{ importResult.summary.inputs_count }}</span>
+                        <span class="stat-label">Données d'entrée</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number">{{ importResult.summary.indicators_count }}</span>
+                        <span class="stat-label">Indicateurs</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number">{{ importResult.summary.datas_count }}</span>
+                        <span class="stat-label">Données calculées</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-details" *ngIf="importResult.inputs.length > 0 || importResult.indicators.length > 0">
+                <details>
+                    <summary>📋 Détails des éléments importés</summary>
+                    
+                    <div *ngIf="importResult.inputs.length > 0">
+                        <h4>🔢 Données d'entrée ({{ importResult.inputs.length }})</h4>
+                        <ul class="items-list">
+                            <li *ngFor="let input of importResult.inputs">{{ input }}</li>
+                        </ul>
+                    </div>
+
+                    <div *ngIf="importResult.indicators.length > 0">
+                        <h4>📈 Indicateurs ({{ importResult.indicators.length }})</h4>
+                        <ul class="items-list">
+                            <li *ngFor="let indicator of importResult.indicators">{{ indicator }}</li>
+                        </ul>
+                    </div>
+                </details>
+            </div>
+
+            <div class="ui-actions">
+                <button type="button" (click)="startNewImport()" class="ui-btn ui-btn--secondary ui-btn--sm">
+                    <i class="pi pi-refresh" aria-hidden="true"></i>Nouvel import
+                </button>
+                <button
+                    type="button"
+                    *ngIf="buildingsToRecalculate.length > 0 && !isRecalculating"
+                    (click)="startRecalculations()"
+                    class="ui-btn ui-btn--primary">
+                    <i class="pi pi-refresh" aria-hidden="true"></i>Lancer les recalculs ({{ buildingsToRecalculate.length }})
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barre de progression des recalculs -->
+    <div class="recalculation-progress" *ngIf="isRecalculating">
+        <div class="progress-header">
+            <h3>🔄 Recalculs en cours...</h3>
+            <button type="button" (click)="cancelRecalculations()" class="ui-btn ui-btn--danger ui-btn--sm">Annuler</button>
+        </div>
+        
+        <div class="progress-content">
+            <div class="progress-bar-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" [style.width.%]="recalculationProgress"></div>
+                </div>
+                <div class="progress-text">
+                    {{ recalculationCurrent }} / {{ recalculationTotal }} 
+                    ({{ recalculationProgress }}%)
+                </div>
+            </div>
+            
+            <div class="progress-message">
+                <p>{{ recalculationMessage }}</p>
+            </div>
+            
+            <div class="progress-stats">
+                <span class="stat-success">✅ Succès: {{ recalculationSuccess }}</span>
+                <span class="stat-error">❌ Erreurs: {{ recalculationErrors }}</span>
+                <span class="stat-remaining">⏳ Restant: {{ recalculationTotal - recalculationCurrent }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Résultats des recalculs -->
+    <div class="recalculation-results" *ngIf="showRecalculationResults && !isRecalculating">
+        <div class="results-header">
+            <h2>📊 Recalculs terminés</h2>
+            <button type="button" class="ui-btn ui-btn--icon" aria-label="Fermer" (click)="closeRecalculationResults()">
+                <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        </div>
+        
+        <div class="results-content">
+            <div class="result-summary">
+                <p><strong>{{ recalculationMessage }}</strong></p>
+                
+                <div class="stats">
+                    <div class="stat-item success">
+                        <span class="stat-number">{{ recalculationSuccess }}</span>
+                        <span class="stat-label">Succès</span>
+                    </div>
+                    <div class="stat-item error" *ngIf="recalculationErrors > 0">
+                        <span class="stat-number">{{ recalculationErrors }}</span>
+                        <span class="stat-label">Erreurs</span>
+                    </div>
+                    <div class="stat-item total">
+                        <span class="stat-number">{{ recalculationTotal }}</span>
+                        <span class="stat-label">Total</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- `btn-warning` n'existe pas comme niveau : réessayer est
+                 l'action principale de ce bilan, « Nouvel import » l'accompagne. -->
+            <div class="ui-actions">
+                <button type="button" (click)="startNewImport()" class="ui-btn ui-btn--secondary ui-btn--sm">Nouvel import</button>
+                <button
+                    type="button"
+                    *ngIf="recalculationErrors > 0"
+                    (click)="retryRecalculations()"
+                    class="ui-btn ui-btn--primary">
+                    <i class="pi pi-refresh" aria-hidden="true"></i>Réessayer les recalculs
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gestion / suppression définitive des kinds existants -->
+    <div class="kind-management-section" style="margin-top: 2em; border-top: 1px solid #ddd; padding-top: 1em;">
+        <h2>🗑️ Gestion des méthodes de calcul existantes</h2>
+        <p><small>Supprime définitivement un kind (inputs, données, indicateurs, métadonnées). N'affecte pas les données déjà calculées pour les groupes.</small></p>
+
+        <div *ngIf="isLoadingKinds">Chargement de la liste des kinds...</div>
+
+        <table *ngIf="!isLoadingKinds && allKinds.length > 0">
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let kind of allKinds">
+                    <td>{{ kind.name }}</td>
+                    <td>
+                        <button type="button" (click)="openDeleteKindDialog(kind)" class="ui-btn ui-btn--danger ui-btn--sm">
+                            <i class="pi pi-trash" aria-hidden="true"></i>Supprimer…
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p *ngIf="!isLoadingKinds && allKinds.length === 0"><em>Aucun kind existant.</em></p>
+
+        <!-- Boîte de dialogue de confirmation de suppression -->
+        <div *ngIf="kindToDelete" class="delete-kind-modal" style="border: 2px solid #c62828; border-radius: 8px; padding: 1.5em; margin-top: 1em; background: #fff5f5;">
+            <h3>🚨 Supprimer définitivement « {{ kindToDelete.name }} »</h3>
+
+            <div *ngIf="isLoadingDeletionPreview">Chargement de l'aperçu...</div>
+
+            <div *ngIf="deletionPreview">
+                <p>Cette opération supprimera <strong>définitivement et irréversiblement</strong> :</p>
+                <ul>
+                    <li>{{ deletionPreview.counts.inputs }} input(s)</li>
+                    <li>{{ deletionPreview.counts.datas }} donnée(s) calculée(s)</li>
+                    <li>{{ deletionPreview.counts.indicators }} indicateur(s)</li>
+                    <li>{{ deletionPreview.counts.metadatas }} métadonnée(s)</li>
+                </ul>
+                <p><small>Les données déjà calculées pour les groupes (colonnes potentiellement partagées avec un autre kind) ne sont pas touchées.</small></p>
+
+                <label>
+                    Pour confirmer, tapez exactement le nom du kind (<strong>{{ deletionPreview.kind_name }}</strong>) :
+                    <input type="text" [(ngModel)]="deletionConfirmText" placeholder="{{ deletionPreview.kind_name }}" />
+                </label>
+
+                <!-- Pied de confirmation destructive : « Annuler » à gauche,
+                     la suppression à droite, le groupe aligné à droite. Le
+                     groupe était centré, sans position prévisible pour l'une
+                     ou l'autre. -->
+                <div class="ui-actions mt-4">
+                    <button type="button" (click)="cancelDeleteKind()" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="isDeletingKind">Annuler</button>
+                    <button
+                        type="button"
+                        (click)="confirmDeleteKind()"
+                        class="ui-btn ui-btn--danger ui-btn--filled"
+                        [attr.aria-busy]="isDeletingKind"
+                        [disabled]="deletionConfirmText !== deletionPreview.kind_name || isDeletingKind">
+                        <i class="pi pi-trash" aria-hidden="true"></i>Supprimer définitivement
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div *ngIf="kind_id>=0">
+    <h1>Modifier la méthode de calcul actuelle</h1>
+    <table>
+        <thead><tr><th>Nom de la donnée d'entrée</th><th>Type de la donnée d'entrée</th></tr></thead>
+        <tbody>
+            <tr *ngFor="let inp of datas['inputs']">
+                <td>{{inp["name"]}}</td>
+                <td><input type="text" [value]="inp['type']"/></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+

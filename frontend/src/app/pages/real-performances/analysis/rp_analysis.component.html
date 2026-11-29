@@ -1,0 +1,781 @@
+<div class="p-4">
+  <h2 class="text-xl font-bold mb-1">Analyse des performances énergétiques</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    Régression DJU/DJF sur les années de référence, calcul des gains sur les années de travail.
+  </p>
+
+  <app-group-kind-selector
+      [disableWithPot]="true"
+      (selectionReady)="onSelectionReady($event)"
+      (groupChanged)="onGroupChanged($event)"
+      (kindChanged)="onKindChanged($event)"
+      (filtersChanged)="onFiltersChanged()">
+  </app-group-kind-selector>
+
+  <div *ngIf="!groupId" class="text-amber-600 text-sm mb-4">Aucun groupe sélectionné.</div>
+
+  <!-- ======================================================================
+       ÉTAPE 1 — Sélection des années
+  ====================================================================== -->
+  <div class="card mb-4">
+    <h3 class="font-semibold mb-1">1. Sélection des années</h3>
+    <p class="text-xs text-gray-400 mb-3">
+      Cliquez une fois pour <span class="text-blue-600 font-medium">année de référence</span>,
+      deux fois pour <span class="text-orange-500 font-medium">année de travail</span>,
+      trois fois pour désélectionner.
+    </p>
+
+    <div *ngIf="isLoadingConfig" class="text-gray-400 text-sm">Chargement…</div>
+    <div *ngIf="configError" class="text-red-500 text-sm">{{ configError }}</div>
+
+    <div *ngIf="!isLoadingConfig && availableYears.length === 0 && !configError" class="text-gray-400 text-sm">
+      Aucune donnée de qualité disponible. Lancez d'abord un contrôle qualité.
+    </div>
+
+    <div class="flex flex-wrap gap-2 mb-3">
+      <ng-container *ngFor="let y of availableYears">
+        <button *ngIf="yearIsRef(y)" type="button"
+                (click)="toggleRefYear(y); toggleWorkYear(y)"
+                [title]="yearBadgeTip(y)"
+                class="px-3 py-1 rounded-full text-sm font-medium border-2 border-blue-500 bg-blue-100 text-blue-700">
+          📘 {{ y }}
+        </button>
+        <button *ngIf="yearIsWork(y)" type="button"
+                (click)="toggleWorkYear(y)"
+                [title]="yearBadgeTip(y)"
+                class="px-3 py-1 rounded-full text-sm font-medium border-2 border-orange-400 bg-orange-100 text-orange-700">
+          🔧 {{ y }}
+        </button>
+        <button *ngIf="!yearIsRef(y) && !yearIsWork(y)" type="button"
+                (click)="toggleRefYear(y)"
+                [title]="yearBadgeTip(y)"
+                [ngClass]="yearBadgeClass(y)"
+                class="px-3 py-1 rounded-full text-sm font-medium">
+          {{ y }}
+        </button>
+      </ng-container>
+    </div>
+
+    <!-- ── Période de référence au mois près ──────────────────────────────
+         L'année reste la première approche ; ce panneau ne s'ouvre que si on
+         le demande. Les mois décochés ne calent pas les modèles. -->
+    <div *ngIf="refYearsSorted.length" class="mb-3">
+      <p class="text-xs text-gray-400 mb-2">
+        Une année de référence compte pour ses douze mois. Dépliez-la pour n'en retenir
+        qu'une partie — un chauffage se cale mieux sur sa saison que sur l'année entière.
+      </p>
+      <div *ngFor="let y of refYearsSorted; trackBy: trackByIndex"
+           class="mb-2 border border-gray-200 rounded">
+        <button type="button" (click)="toggleRefYearDetail(y)"
+                [attr.aria-expanded]="isRefYearExpanded(y)"
+                class="w-full flex items-center gap-2 px-3 py-2 text-sm text-left">
+          <i class="pi" aria-hidden="true"
+             [ngClass]="isRefYearExpanded(y) ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+          <span class="font-medium">📘 {{ y }}</span>
+          <span class="text-xs"
+                [ngClass]="refMonthCount(y) === 12 ? 'text-gray-400'
+                           : (refMonthCount(y) === 0 ? 'text-red-600' : 'text-blue-700')">
+            {{ refMonthCount(y) === 12 ? 'année entière' : refMonthCount(y) + ' mois retenu(s)' }}
+          </span>
+        </button>
+
+        <div *ngIf="isRefYearExpanded(y)" class="px-3 pb-3">
+          <div class="flex flex-wrap gap-1 mb-2">
+            <button *ngFor="let mo of months" type="button" (click)="toggleRefMonth(y, mo)"
+                    [attr.aria-pressed]="isRefMonthSelected(y, mo)"
+                    class="px-2 py-0.5 rounded text-xs border"
+                    [ngClass]="isRefMonthSelected(y, mo)
+                               ? 'border-blue-500 bg-blue-100 text-blue-700'
+                               : 'border-gray-200 bg-white text-gray-400'">
+              {{ monthLabels[mo - 1] }}
+            </button>
+          </div>
+          <div class="ui-actions ui-actions--start">
+            <button type="button" (click)="setAllRefMonths(y, true)"
+                    class="ui-btn ui-btn--secondary ui-btn--sm">Tous les mois</button>
+            <button type="button" (click)="setAllRefMonths(y, false)"
+                    class="ui-btn ui-btn--secondary ui-btn--sm">Aucun</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-4 text-xs text-gray-500 mb-3">
+      <span>📘 Référence : {{ selectedRefYears.size }} année(s)</span>
+      <span>🔧 Travail : {{ selectedWorkYears.size }} année(s)</span>
+    </div>
+
+    <div *ngIf="refPeriodSummary" class="text-xs text-blue-700 mb-3">
+      Référence restreinte — {{ refPeriodSummary }}
+    </div>
+
+    <div *ngIf="fluidsPresent.length > 0" class="text-xs text-gray-500 mb-3">
+      Fluides détectés : <span *ngFor="let f of fluidsPresent; let last=last">
+        {{ meterTypeLabel[f] || f }}<span *ngIf="!last">, </span>
+      </span>
+    </div>
+
+    <div class="flex items-center gap-3 flex-wrap">
+      <button type="button" (click)="runAnalysis()" [disabled]="!canRun"
+              [attr.aria-busy]="isRunning" class="ui-btn ui-btn--primary">
+        <i *ngIf="!isRunning" class="pi pi-play" aria-hidden="true"></i>
+        Lancer l'analyse
+      </button>
+      <span *ngIf="runBlockedReason" class="text-xs text-gray-500">{{ runBlockedReason }}</span>
+    </div>
+
+    <div *ngIf="runError" class="mt-2 text-red-500 text-sm">{{ runError }}</div>
+
+    <div *ngIf="runSummary" class="mt-3 p-3 bg-green-50 border border-green-200 rounded text-sm text-green-700">
+      Analyse terminée —
+      {{ runSummary.buildings_analyzed }} bâtiment(s),
+      {{ runSummary.models_created + runSummary.models_reused }} modèle(s)
+      ({{ runSummary.models_created }} créé(s), {{ runSummary.models_reused }} réutilisé(s)),
+      {{ runSummary.results_stored }} point(s) calculé(s)<span *ngIf="runSummary.models_purged">, {{ runSummary.models_purged }} modèle(s) périmé(s) effacé(s) avec leurs résultats</span>.
+    </div>
+
+    <!-- Les années qu'un compteur non recalculé garde en base. Le calcul purge
+         désormais tout compteur qu'il retraverse ; celui qu'il saute garde les
+         siennes, et sa colonne d'année restait à l'écran sans que rien ne le dise. -->
+    <div *ngIf="anneesHorsCalcul.length"
+         class="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-800">
+      Années de travail encore en base hors de ce calcul :
+      <strong>{{ anneesHorsCalcul.join(', ') }}</strong>.
+      Elles appartiennent à des compteurs que ce calcul n'a pas retraversés — voir les
+      avertissements ci-dessous. Pour chacun, la vue ne montre que son dernier calcul.
+    </div>
+
+    <!-- Ce que le calcul a dû faire autrement que demandé. Le serveur renvoyait
+         déjà ces lignes ; la vue les jetait, si bien qu'un compteur sauté ou une
+         consigne manuelle écartée ressemblait en tout point à un calcul nominal. -->
+    <div *ngIf="runWarnings.length"
+         class="mt-2 p-3 bg-amber-50 border border-amber-200 rounded text-sm text-amber-800">
+      <div class="font-medium mb-1">
+        Le calcul s'est écarté de ce qui était demandé sur {{ runWarnings.length }} point(s) :
+      </div>
+      <ul class="list-disc pl-5 space-y-0.5">
+        <li *ngFor="let w of runWarnings; trackBy: trackByWarning">
+          <span *ngIf="w.meter_id" class="font-mono text-xs">compteur {{ w.meter_id }} — </span>{{ w.detail }}
+        </li>
+      </ul>
+    </div>
+
+    <div *ngIf="modelsAwaitingRun"
+         class="mt-2 p-3 bg-amber-50 border border-amber-200 rounded text-sm text-amber-800">
+      Modèles modifiés. Les chiffres ci-dessous restent ceux du dernier calcul :
+      un modèle manuel — ou sa suppression — n'est pris en compte qu'au lancement d'une analyse.
+    </div>
+
+    <div *ngIf="climateAwaitingRun"
+         class="mt-2 p-3 bg-amber-50 border border-amber-200 rounded text-sm text-amber-800">
+      DJU/DJF modifiés et enregistrés. Les lignes DJU/DJF montrent les nouvelles valeurs ;
+      le théorique et les gains, eux, datent du dernier calcul : relancez l'analyse.
+      <span *ngIf="climateSharedWarning" class="block mt-1">
+        La série modifiée est une station de site partagée : la modification vaut pour tous les bâtiments du site.
+      </span>
+    </div>
+
+    <div *ngIf="climateRefused.length"
+         class="mt-2 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+      <p class="font-medium mb-1">{{ climateRefused.length }} valeur(s) non modifiée(s) :</p>
+      <ul class="list-disc ml-5 text-xs">
+        <li *ngFor="let r of climateRefused">{{ r.type | uppercase }} {{ monthLabels[r.month - 1] }} — {{ r.reason }}</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Filtre année de travail -->
+  <div *ngIf="workYearsInResults.length > 0" class="mb-3 flex items-center gap-2 text-sm flex-wrap">
+    <span class="font-medium text-gray-600">Afficher :</span>
+    <div class="ui-segmented">
+      <button type="button" (click)="filterWorkYear = null; loadResults()"
+              [attr.aria-pressed]="filterWorkYear === null"
+              class="ui-btn ui-btn--secondary ui-btn--sm">Toutes les années</button>
+      <button type="button" *ngFor="let y of workYearsInResults"
+              (click)="filterWorkYear = y; loadResults()"
+              [attr.aria-pressed]="filterWorkYear === y"
+              class="ui-btn ui-btn--secondary ui-btn--sm">{{ y }}</button>
+    </div>
+  </div>
+
+  <div *ngIf="isLoadingResults" class="text-gray-400 text-sm">Chargement des résultats…</div>
+  <div *ngIf="resultsError" class="text-red-500 text-sm">{{ resultsError }}</div>
+  <div *ngIf="seriesError" class="text-amber-700 text-xs mb-2">{{ seriesError }} — le graphique et les lignes DJU/DJF sont vides.</div>
+
+  <!-- ======================================================================
+       GRAPHIQUE — référence | réel & théorique | jauge du gain
+  ====================================================================== -->
+  <div *ngIf="displayMode !== 'none' && chartOptions && chartTotals as t" class="card mb-4">
+    <div class="flex items-center justify-between gap-3 flex-wrap mb-2">
+      <h3 class="font-semibold">Vue d'ensemble</h3>
+      <label *ngIf="fluidsInResults.length > 1" class="flex items-center gap-2 text-xs text-gray-600">
+        Fluide
+        <select [(ngModel)]="chartFluid" (ngModelChange)="rebuildCharts()" class="p-inputtext text-xs py-1">
+          <option value="all">Tous les fluides</option>
+          <option *ngFor="let f of fluidsInResults" [value]="f">{{ meterTypeLabel[f] || f }}</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="flex gap-4 flex-wrap items-stretch">
+      <div class="flex-1 min-w-[560px]">
+        <div echarts [options]="chartOptions" class="w-full" style="height: 320px"></div>
+      </div>
+
+      <div class="w-60 shrink-0 flex flex-col border-l border-gray-100 pl-4">
+        <div *ngIf="gaugeOptions" echarts [options]="gaugeOptions" class="w-full" style="height: 190px"></div>
+        <div *ngIf="!gaugeOptions" class="h-[190px] flex items-center justify-center text-gray-400 text-sm text-center">
+          Gain non calculable<br>(théorique nul)
+        </div>
+        <dl class="text-xs grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mt-1">
+          <dt class="text-gray-500">Référence</dt>
+          <dd class="text-right font-medium">{{ t.reference | number:'1.0-0' }} kWh
+            <span class="text-gray-400">/ {{ t.refMonths }} mois</span></dd>
+          <dt class="text-gray-500">Théorique</dt>
+          <dd class="text-right font-medium" [style.color]="'#2563eb'">{{ t.theoretical | number:'1.0-0' }} kWh</dd>
+          <dt class="text-gray-500">Réel</dt>
+          <dd class="text-right font-medium" [style.color]="'#ea580c'">{{ t.actual | number:'1.0-0' }} kWh
+            <span class="text-gray-400">/ {{ t.workMonths }} mois</span></dd>
+          <dt class="text-gray-500">Gain</dt>
+          <dd class="text-right font-bold" [ngClass]="gainClass(t.gain)">
+            {{ t.gain > 0 ? '+' : '' }}{{ t.gain | number:'1.0-0' }} kWh
+          </dd>
+        </dl>
+      </div>
+    </div>
+    <p class="text-xs text-gray-400 mt-2">
+      Sommes sur les bâtiments affichés<span *ngIf="chartFluid !== 'all'"> et le fluide choisi</span>,
+      même échelle verticale pour les deux périodes. Le gain est (théorique − réel) / théorique sur la période de travail.
+    </p>
+  </div>
+
+  <!-- ======================================================================
+       VUE "PEU DE BÂTIMENTS" — détail par bâtiment et compteur
+  ====================================================================== -->
+  <ng-container *ngIf="displayMode === 'few'">
+    <div *ngFor="let card of buildingCards; trackBy: trackByBatId" class="card mb-4">
+      <h3 class="font-semibold mb-3">{{ locationLabel(card.building) }}</h3>
+
+      <div *ngFor="let mm of card.meterCards; trackBy: trackByMeterId"
+           class="mb-4 border-l-2 border-gray-200 pl-3">
+        <!-- Meter header -->
+        <div class="flex items-center gap-2 mb-1 flex-wrap">
+          <span class="text-sm font-medium">{{ meterTypeLabel[mm.fluid_type] || mm.fluid_type }}</span>
+          <span *ngIf="mm.meter_ref" class="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded font-mono">
+            {{ mm.meter_ref }}
+          </span>
+          <!-- La consigne manuelle, et son sort. Trois états, lus dans les
+               données : l'ancienne version annonçait « appliqué au prochain
+               calcul » tant qu'une consigne existait — donc pour toujours,
+               y compris juste après le calcul qui venait de l'appliquer. -->
+          <ng-container *ngIf="mm.override as ov">
+            <span *ngIf="etatConsigne(mm) === 'appliquee'"
+                  class="text-xs bg-green-100 text-green-700 border border-green-300 px-1.5 py-0.5 rounded"
+                  title="Les coefficients affichés ont été mesurés sous cette consigne.">
+              Modèle manuel{{ ov.is_global ? ' (global)' : '' }} appliqué :
+              {{ climateLabel(ov.climate_type) }}<ng-container *ngIf="heatingMonthsLabel(ov)">,
+              chauffe {{ heatingMonthsLabel(ov) }}</ng-container>
+            </span>
+            <span *ngIf="etatConsigne(mm) === 'attente'"
+                  class="text-xs bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded">
+              Modèle manuel{{ ov.is_global ? ' (global)' : '' }} enregistré :
+              {{ climateLabel(ov.climate_type) }} — relancez l'analyse pour l'appliquer
+            </span>
+            <span *ngIf="etatConsigne(mm) === 'ignoree'"
+                  class="text-xs bg-red-100 text-red-700 border border-red-300 px-1.5 py-0.5 rounded"
+                  title="Une analyse a tourné depuis l'enregistrement de cette consigne, et les chiffres affichés ne la suivent pas. Voyez les avertissements du calcul, en haut de la page.">
+              Modèle manuel{{ ov.is_global ? ' (global)' : '' }} NON appliqué :
+              consigne {{ climateLabel(ov.climate_type) }}, chiffres en {{ climateLabel(mm.model.climate_type) }}
+            </span>
+          </ng-container>
+          <button *ngIf="!isEditing(mm.meter_id) && rolesService.peutSaisir()" type="button"
+                  (click)="startEditModel(mm.meter_id, mm.fluid_type, mm.model)"
+                  class="ui-btn ui-btn--secondary ui-btn--sm">
+            <i class="pi pi-pencil" aria-hidden="true"></i> Modifier le modèle
+          </button>
+        </div>
+
+        <!-- Le modèle et sa qualité, en clair -->
+        <ng-container *ngTemplateOutlet="qualiteModele; context: { $implicit: mm.model }">
+        </ng-container>
+
+        <!-- Inline edit form -->
+        <div *ngIf="isEditing(mm.meter_id)"
+             class="mb-3 p-3 bg-blue-50 border border-blue-200 rounded text-sm">
+          <p class="font-medium text-blue-700 mb-2">
+            Modifier le modèle — {{ meterTypeLabel[mm.fluid_type] || mm.fluid_type }}
+            <span *ngIf="mm.meter_ref" class="font-mono text-xs ml-1">({{ mm.meter_ref }})</span>
+          </p>
+
+          <div class="mb-2 flex gap-4">
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input type="radio" [(ngModel)]="editForm.scope" value="meter" class="accent-blue-600" />
+              Ce compteur uniquement
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input type="radio" [(ngModel)]="editForm.scope" value="global" class="accent-blue-600" />
+              Tous les compteurs {{ meterTypeLabel[mm.fluid_type] || mm.fluid_type }} (global)
+            </label>
+          </div>
+
+          <p class="text-gray-600 mb-1">Variables explicatives :</p>
+          <div class="mb-2 flex gap-4 flex-wrap">
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input type="checkbox" [(ngModel)]="editForm.useDju" class="accent-blue-600" />
+              DJU (chauffage)
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input type="checkbox" [(ngModel)]="editForm.useDjf" class="accent-blue-600" />
+              DJF (refroidissement)
+            </label>
+            <span class="text-xs text-gray-500">
+              → {{ climateLabel(editFormClimateType) }}
+            </span>
+          </div>
+
+          <p class="text-xs text-gray-500 mb-2">
+            Les deux cases cochées donnent une régression à deux variables, utile pour un
+            compteur d'électricité qui porte à la fois du chauffage et de la climatisation.
+            Aucune case cochée : le modèle se choisit juste en dessous.
+          </p>
+
+          <ng-container *ngTemplateOutlet="modeleSansClimat"></ng-container>
+
+          <ng-container *ngTemplateOutlet="saisonDeChauffe; context: { $implicit: mm.fluid_type }">
+          </ng-container>
+          <p class="text-xs text-gray-500">
+            Les coefficients ne se saisissent pas : ils sont mesurés sur les années de
+            référence au prochain lancement de l'analyse.
+          </p>
+
+          <div *ngIf="editError" class="mt-2 text-red-500 text-xs">{{ editError }}</div>
+
+          <div class="mt-3 ui-actions ui-actions--start">
+            <button type="button" (click)="saveEditModel()" [disabled]="editBusy"
+                    [attr.aria-busy]="editIsSaving" class="ui-btn ui-btn--primary ui-btn--sm">
+              Enregistrer le modèle manuel
+            </button>
+            <button type="button" (click)="cancelEditModel()" [disabled]="editBusy"
+                    class="ui-btn ui-btn--secondary ui-btn--sm">
+              Annuler
+            </button>
+            <ng-container *ngIf="manualOverride(mm.meter_id, mm.fluid_type) as ov">
+              <button type="button" (click)="deleteManualModel(ov, mm.fluid_type)" [disabled]="editBusy"
+                      [attr.aria-busy]="editIsDeleting" class="ui-btn ui-btn--danger ui-btn--sm"
+                      title="Supprime la consigne manuelle : le prochain calcul rechoisit les variables par corrélation">
+                <i class="pi pi-trash" aria-hidden="true"></i>
+                {{ ov.is_global ? 'Supprimer le modèle global → auto' : 'Supprimer le modèle manuel → auto' }}
+              </button>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- Results per year -->
+        <div *ngFor="let year of displayedWorkYears" class="mb-3">
+          <div class="flex items-center gap-2 mb-1 flex-wrap">
+            <p class="text-xs text-gray-500 font-medium">{{ year }}</p>
+            <button *ngIf="rolesService.peutSaisir() && !climateEdit && card.climate[year]" type="button"
+                    (click)="startEditClimate(card, year, mm.meter_id)"
+                    class="ui-btn ui-btn--secondary ui-btn--sm"
+                    title="Modifie les DJU/DJF du bâtiment pour cette année (communs à tous ses compteurs)">
+              <i class="pi pi-pencil" aria-hidden="true"></i> Modifier les DJU/DJF
+            </button>
+            <span *ngIf="isClimateEditedElsewhere(card.building.bat_id, year, mm.meter_id)" class="text-xs text-amber-700">
+              DJU/DJF en cours de modification dans un autre tableau de ce bâtiment.
+            </span>
+          </div>
+          <div class="overflow-auto">
+            <table class="text-xs border-collapse w-full min-w-max">
+              <thead>
+                <tr class="bg-gray-50">
+                  <th class="p-1 text-left border-b w-24">—</th>
+                  <th *ngFor="let mo of months; let i=index"
+                      class="p-1 text-center border-b w-12">{{ monthLabels[i] }}</th>
+                  <th class="p-1 text-center border-b w-20">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="p-1 text-red-500 font-medium border-b">Réel</td>
+                  <td *ngFor="let mo of months"
+                      class="p-1 text-center border-b">
+                    {{ (mm.results[year]?.[mo]?.actual_kwh | number:'1.0-0') || '–' }}
+                  </td>
+                  <td class="p-1 text-center border-b font-semibold text-red-600">
+                    {{ yearGain(mm, year).actual | number:'1.0-0' }}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="p-1 text-blue-500 font-medium border-b">Théorique</td>
+                  <td *ngFor="let mo of months"
+                      class="p-1 text-center border-b text-blue-500">
+                    {{ (mm.results[year]?.[mo]?.theoretical_kwh | number:'1.0-0') || '–' }}
+                  </td>
+                  <td class="p-1 text-center border-b font-semibold text-blue-600">
+                    {{ yearGain(mm, year).theoretical | number:'1.0-0' }}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="p-1 font-medium border-b">Gain</td>
+                  <td *ngFor="let mo of months"
+                      class="p-1 text-center border-b"
+                      [ngClass]="gainClass(mm.results[year]?.[mo]?.gain_kwh ?? 0)">
+                    {{ (mm.results[year]?.[mo]?.gain_kwh | number:'1.0-0') || '–' }}
+                  </td>
+                  <td class="p-1 text-center border-b" [ngClass]="gainClass(yearGain(mm, year).gain_kwh)">
+                    <span class="font-bold">{{ yearGain(mm, year).gain_kwh | number:'1.0-0' }} kWh</span>
+                    <span *ngIf="yearGain(mm, year).gain_pct !== null" class="text-xs ml-1">
+                      ({{ yearGain(mm, year).gain_pct | number:'1.1-1' }}%)
+                    </span>
+                  </td>
+                </tr>
+
+                <!-- DJU / DJF du bâtiment : lus sur les relevés, modifiables -->
+                <tr class="bg-violet-50/60" [class.bg-violet-100]="isEditingClimate(card.building.bat_id, year, mm.meter_id)">
+                  <td class="p-1 text-violet-700 font-medium border-b" title="Degrés jours unifiés de chauffage du bâtiment">DJU</td>
+                  <td *ngFor="let mo of months" class="p-1 text-center border-b text-violet-700">
+                    <ng-container *ngIf="isEditingClimate(card.building.bat_id, year, mm.meter_id); else djuLecture">
+                      <input *ngIf="climateCellEditable('dju', mo)" type="number" step="0.1" min="0"
+                             [(ngModel)]="climateEdit!.dju[mo]"
+                             class="w-14 text-xs border border-violet-300 rounded px-1 py-0.5 text-center bg-white" />
+                      <span *ngIf="!climateCellEditable('dju', mo)" class="text-gray-300"
+                            title="Aucun relevé DJU ce mois : rien à modifier">–</span>
+                    </ng-container>
+                    <ng-template #djuLecture>{{ (card.climate[year]?.[mo]?.dju | number:'1.0-0') || '–' }}</ng-template>
+                  </td>
+                  <td class="p-1 text-center border-b font-semibold text-violet-800">
+                    {{ (climateYearTotal(card, year, 'dju') | number:'1.0-0') || '–' }}
+                  </td>
+                </tr>
+                <tr class="bg-violet-50/60" [class.bg-violet-100]="isEditingClimate(card.building.bat_id, year, mm.meter_id)">
+                  <td class="p-1 text-violet-700 font-medium" title="Degrés jours unifiés de refroidissement du bâtiment">DJF</td>
+                  <td *ngFor="let mo of months" class="p-1 text-center text-violet-700">
+                    <ng-container *ngIf="isEditingClimate(card.building.bat_id, year, mm.meter_id); else djfLecture">
+                      <input *ngIf="climateCellEditable('djf', mo)" type="number" step="0.1" min="0"
+                             [(ngModel)]="climateEdit!.djf[mo]"
+                             class="w-14 text-xs border border-violet-300 rounded px-1 py-0.5 text-center bg-white" />
+                      <span *ngIf="!climateCellEditable('djf', mo)" class="text-gray-300"
+                            title="Aucun relevé DJF ce mois : rien à modifier">–</span>
+                    </ng-container>
+                    <ng-template #djfLecture>{{ (card.climate[year]?.[mo]?.djf | number:'1.0-0') || '–' }}</ng-template>
+                  </td>
+                  <td class="p-1 text-center font-semibold text-violet-800">
+                    {{ (climateYearTotal(card, year, 'djf') | number:'1.0-0') || '–' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Barre d'édition des DJU/DJF -->
+          <div *ngIf="isEditingClimate(card.building.bat_id, year, mm.meter_id)"
+               class="mt-2 p-2 bg-violet-50 border border-violet-200 rounded text-xs text-violet-900 flex items-center gap-3 flex-wrap">
+            <button type="button" (click)="saveEditClimate()" [disabled]="!climateHasChanges || climateEditSaving"
+                    [attr.aria-busy]="climateEditSaving" class="ui-btn ui-btn--primary ui-btn--sm">
+              Enregistrer les DJU/DJF
+            </button>
+            <button type="button" (click)="cancelEditClimate()" [disabled]="climateEditSaving"
+                    class="ui-btn ui-btn--secondary ui-btn--sm">Annuler</button>
+            <span class="text-violet-700">
+              Les relevés existants du mois sont mis à l'échelle pour atteindre la valeur saisie ; aucun relevé n'est créé.
+              Les DJU/DJF sont ceux du bâtiment : la modification vaut pour tous ses compteurs.
+            </span>
+            <span *ngIf="climateEditError" class="text-red-600">{{ climateEditError }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       VUE "BEAUCOUP DE BÂTIMENTS" — agrégat total
+  ====================================================================== -->
+  <ng-container *ngIf="displayMode === 'many'">
+    <p class="text-sm text-gray-500 mb-3">
+      {{ buildingCount }} bâtiments — vue agrégée (toutes énergies confondues). Les DJU/DJF, propres à chaque
+      bâtiment, ne se somment pas : ils se lisent et se modifient en filtrant sur cinq bâtiments au plus.
+    </p>
+
+    <div *ngFor="let year of displayedWorkYears" class="card mb-4">
+      <h3 class="font-semibold mb-3">{{ year }}</h3>
+
+      <div class="overflow-auto">
+        <table class="text-xs border-collapse w-full min-w-max">
+          <thead>
+            <tr class="bg-gray-50">
+              <th class="p-1 text-left border-b w-24">—</th>
+              <th *ngFor="let mo of months; let i=index"
+                  class="p-1 text-center border-b w-12">{{ monthLabels[i] }}</th>
+              <th class="p-1 text-center border-b w-20">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="aggregate[year] as agg">
+              <tr>
+                <td class="p-1 text-red-500 font-medium border-b">Réel</td>
+                <td *ngFor="let mo of months"
+                    class="p-1 text-center border-b">
+                  {{ (agg[mo]?.actual | number:'1.0-0') || '–' }}
+                </td>
+                <td class="p-1 text-center border-b font-semibold text-red-600">
+                  {{ aggregateGainForYear(year).actual | number:'1.0-0' }}
+                </td>
+              </tr>
+              <tr>
+                <td class="p-1 text-blue-500 font-medium border-b">Théorique</td>
+                <td *ngFor="let mo of months"
+                    class="p-1 text-center border-b text-blue-500">
+                  {{ (agg[mo]?.theoretical | number:'1.0-0') || '–' }}
+                </td>
+                <td class="p-1 text-center border-b font-semibold text-blue-600">
+                  {{ aggregateGainForYear(year).theoretical | number:'1.0-0' }}
+                </td>
+              </tr>
+              <tr>
+                <td class="p-1 font-medium">Gain</td>
+                <td *ngFor="let mo of months"
+                    class="p-1 text-center"
+                    [ngClass]="gainClass((agg[mo]?.theoretical ?? 0) - (agg[mo]?.actual ?? 0))">
+                  {{ agg[mo] ? ((agg[mo].theoretical - agg[mo].actual) | number:'1.0-0') : '–' }}
+                </td>
+                <td class="p-1 text-center" [ngClass]="gainClass(aggregateGainForYear(year).gain_kwh)">
+                  <span class="font-bold">{{ aggregateGainForYear(year).gain_kwh | number:'1.0-0' }} kWh</span>
+                  <span *ngIf="aggregateGainForYear(year).gain_pct !== null" class="text-xs ml-1">
+                    ({{ aggregateGainForYear(year).gain_pct | number:'1.1-1' }}%)
+                  </span>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div *ngIf="displayedWorkYears.length > 1" class="card bg-gray-50">
+      <h3 class="font-semibold mb-2">Gain global toutes années de travail</h3>
+      <div class="flex flex-wrap gap-6">
+        <div *ngFor="let year of displayedWorkYears">
+          <p class="text-sm text-gray-500">{{ year }}</p>
+          <p [ngClass]="gainClass(aggregateGainForYear(year).gain_kwh)" class="text-lg font-bold">
+            {{ aggregateGainForYear(year).gain_kwh | number:'1.0-0' }} kWh
+          </p>
+          <p *ngIf="aggregateGainForYear(year).gain_pct !== null"
+             [ngClass]="gainClass(aggregateGainForYear(year).gain_kwh)" class="text-sm">
+            {{ aggregateGainForYear(year).gain_pct | number:'1.1-1' }}%
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Models list (many-buildings mode) -->
+    <div *ngIf="models.length > 0" class="card mb-4 mt-4">
+      <h3 class="font-semibold mb-3">Modèles d'analyse</h3>
+      <div *ngFor="let m of models" class="border-b py-2 last:border-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-sm font-medium">{{ meterTypeLabel[m.fluid_type] || m.fluid_type }}</span>
+          <span *ngIf="m.meter_ref" class="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded font-mono">
+            {{ m.meter_ref }}
+          </span>
+          <button *ngIf="!m.is_manual && !isEditing(m.meter_id) && rolesService.peutSaisir()" type="button"
+                  (click)="startEditModel(m.meter_id, m.fluid_type, m)"
+                  class="ui-btn ui-btn--secondary ui-btn--sm">
+            <i class="pi pi-pencil" aria-hidden="true"></i> Modifier
+          </button>
+          <button *ngIf="m.is_manual && rolesService.peutSaisir()" type="button"
+                  (click)="deleteManualModel(m, m.fluid_type)" [disabled]="editBusy"
+                  class="ui-btn ui-btn--danger ui-btn--sm"
+                  title="Supprime cette consigne : retour au choix automatique au prochain calcul">
+            <i class="pi pi-trash" aria-hidden="true"></i> Supprimer → auto
+          </button>
+        </div>
+
+        <!-- Même bloc de qualité que la vue détaillée : une consigne manuelle
+             n'a pas de coefficients, ses indicateurs s'affichent donc « — ». -->
+        <ng-container *ngTemplateOutlet="qualiteModele; context: { $implicit: m }"></ng-container>
+
+        <div *ngIf="isEditing(m.meter_id) && !m.is_manual"
+             class="mt-2 p-3 bg-blue-50 border border-blue-200 rounded text-sm">
+          <div class="mb-2 flex gap-4">
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input type="radio" [(ngModel)]="editForm.scope" value="meter" class="accent-blue-600" />
+              Ce compteur
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input type="radio" [(ngModel)]="editForm.scope" value="global" class="accent-blue-600" />
+              Tous les compteurs {{ meterTypeLabel[m.fluid_type] || m.fluid_type }}
+            </label>
+          </div>
+          <p class="text-gray-600 mb-1">Variables explicatives :</p>
+          <div class="mb-2 flex gap-4 flex-wrap">
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input type="checkbox" [(ngModel)]="editForm.useDju" class="accent-blue-600" />
+              DJU
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input type="checkbox" [(ngModel)]="editForm.useDjf" class="accent-blue-600" />
+              DJF
+            </label>
+            <span class="text-xs text-gray-500">→ {{ climateLabel(editFormClimateType) }}</span>
+          </div>
+
+          <ng-container *ngTemplateOutlet="modeleSansClimat"></ng-container>
+
+          <ng-container *ngTemplateOutlet="saisonDeChauffe; context: { $implicit: m.fluid_type }">
+          </ng-container>
+
+          <p class="text-xs text-gray-500">
+            Les coefficients sont mesurés sur les années de référence au prochain
+            lancement de l'analyse.
+          </p>
+          <div *ngIf="editError" class="mt-2 text-red-500 text-xs">{{ editError }}</div>
+          <div class="mt-3 ui-actions ui-actions--start">
+            <button type="button" (click)="saveEditModel()" [disabled]="editBusy"
+                    [attr.aria-busy]="editIsSaving" class="ui-btn ui-btn--primary ui-btn--sm">
+              Enregistrer le modèle manuel
+            </button>
+            <button type="button" (click)="cancelEditModel()" [disabled]="editBusy"
+                    class="ui-btn ui-btn--secondary ui-btn--sm">
+              Annuler
+            </button>
+            <ng-container *ngIf="manualOverride(m.meter_id, m.fluid_type) as ov">
+              <button type="button" (click)="deleteManualModel(ov, m.fluid_type)" [disabled]="editBusy"
+                      class="ui-btn ui-btn--danger ui-btn--sm">
+                <i class="pi pi-trash" aria-hidden="true"></i>
+                {{ ov.is_global ? 'Supprimer le modèle global → auto' : 'Supprimer le modèle manuel → auto' }}
+              </button>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <div *ngIf="displayMode === 'none' && !isLoadingResults && groupId" class="text-gray-400 text-sm">
+    Aucun résultat d'analyse. Configurez les années puis lancez l'analyse.
+  </div>
+</div>
+
+<!-- ======================================================================
+     Le modèle et sa qualité — bloc commun aux deux vues.
+
+     Les trois indicateurs de l'IPMVP (via l'ASHRAE Guideline 14) sont montrés
+     côte à côte avec LEUR CRITÈRE : une valeur sans son seuil n'apprend rien
+     à qui ne les connaît pas par cœur. Vert = le critère est tenu, rouge =
+     il ne l'est pas, gris = l'indicateur n'a pas pu être calculé — et dans ce
+     dernier cas le verdict d'ensemble est suspendu, pas négatif.
+====================================================================== -->
+<ng-template #qualiteModele let-m>
+  <div class="mb-2">
+    <p class="text-xs text-gray-600">
+      <!-- L'infobulle porte les douze valeurs d'un profil mensuel, vide pour
+           tout autre modèle : le contenu entier de ce modèle-là n'était
+           affiché nulle part, et rien ne disait d'où venait la variation du
+           théorique d'un mois sur l'autre. -->
+      <span class="font-medium">Modèle :</span>
+      <span [title]="profilMensuelDetail(m)"
+            [class.cursor-help]="!!profilMensuelDetail(m)">{{ modelLabel(m) }}</span>
+      <span *ngIf="heatingMonthsLabel(m)" class="text-orange-700">
+        · chauffe {{ heatingMonthsLabel(m) }} (théorique nul les autres mois)
+      </span>
+    </p>
+
+    <div class="flex flex-wrap items-center gap-1 mt-1">
+      <span *ngFor="let ind of indicateursIpmvp(m); trackBy: trackByIndicateur"
+            class="inline-flex items-baseline gap-1 px-1.5 py-0.5 rounded border text-xs"
+            [ngClass]="indicateurClass(ind.etat)"
+            [title]="ind.aide + ' — critère IPMVP : ' + ind.critere">
+        <span class="font-medium">{{ ind.label }}</span>
+        <span>{{ ind.valeur }}</span>
+        <span class="opacity-70">({{ ind.critere }})</span>
+      </span>
+
+      <span class="text-xs font-medium ml-1"
+            [ngClass]="ipmvpVerdict(m).etat === 'ok' ? 'text-green-700'
+                       : (ipmvpVerdict(m).etat === 'ko' ? 'text-red-700' : 'text-gray-500')">
+        {{ ipmvpVerdict(m).texte }}
+      </span>
+    </div>
+  </div>
+</ng-template>
+
+<!-- ======================================================================
+     Saison de chauffe — bloc commun aux deux formulaires d'édition de modèle
+     (vue « peu de bâtiments » et liste « Modèles d'analyse »). Un seul
+     gabarit : la règle affichée à l'utilisateur ne peut pas diverger d'une
+     vue à l'autre. Le fluide arrive par le contexte, car c'est lui qui
+     décide si la saison a un sens.
+====================================================================== -->
+<ng-template #modeleSansClimat>
+  <!-- Visible seulement quand aucune case climatique n'est cochée : c'est
+       alors, et alors seulement, qu'il reste un choix à faire. Les deux
+       modèles donnent le MÊME total annuel dès que les douze mois sont
+       également représentés dans la période de référence ; ce qui les sépare,
+       c'est la répartition mensuelle et le nombre de paramètres qu'on accepte
+       de poser. Bloc commun aux deux formulaires, pour la même raison que la
+       saison de chauffe ci-dessous : la règle affichée ne peut pas diverger
+       d'une vue à l'autre. -->
+  <ng-container *ngIf="!editForm.useDju && !editForm.useDjf">
+    <p class="text-gray-600 mb-1">Sans variable climatique :</p>
+
+    <div class="mb-2 flex flex-col gap-1">
+      <label class="flex items-start gap-1 cursor-pointer">
+        <input type="radio" [(ngModel)]="editForm.sansClimat" value="constante"
+               class="accent-blue-600 mt-1" />
+        <span>
+          <strong>Constante</strong> — la moyenne de tous les mois de référence.
+          <span class="text-xs text-gray-500">Un seul paramètre. Le modèle n'affirme
+            aucune saisonnalité, et son R² vaut zéro parce qu'une constante n'explique
+            aucune variance : c'est l'information, pas un défaut.</span>
+        </span>
+      </label>
+      <label class="flex items-start gap-1 cursor-pointer">
+        <input type="radio" [(ngModel)]="editForm.sansClimat" value="profil_mensuel"
+               class="accent-blue-600 mt-1" />
+        <span>
+          <strong>Profil mensuel</strong> — une moyenne par mois civil.
+          <span class="text-xs text-gray-500">Douze paramètres. Il capte une saisonnalité
+            non thermique bien réelle — durée d'éclairement, occupation, longueur du
+            mois — mais ajusté sur une <strong>seule</strong> année de référence il
+            recopie cette année mois par mois : ses résidus sont nuls et son R² vaut 1
+            sans rien avoir expliqué.</span>
+        </span>
+      </label>
+    </div>
+  </ng-container>
+</ng-template>
+
+<ng-template #saisonDeChauffe let-fluidType>
+  <ng-container *ngIf="showHeatingMonths(fluidType)">
+    <p class="text-gray-600 mb-1">Saison de chauffe :</p>
+
+    <label class="flex items-center gap-1 cursor-pointer mb-2">
+      <input type="checkbox" [(ngModel)]="editForm.limiterChauffe" class="accent-blue-600" />
+      Ce poste ne consomme qu'une partie de l'année
+    </label>
+
+    <div *ngIf="editForm.limiterChauffe" class="mb-2">
+      <div class="flex flex-wrap gap-1 mb-2">
+        <button *ngFor="let mo of months" type="button" (click)="toggleHeatingMonth(mo)"
+                [attr.aria-pressed]="isHeatingMonthSelected(mo)"
+                class="px-2 py-0.5 rounded text-xs border"
+                [ngClass]="isHeatingMonthSelected(mo)
+                           ? 'border-orange-400 bg-orange-100 text-orange-700'
+                           : 'border-gray-200 bg-white text-gray-400'">
+          {{ monthLabels[mo - 1] }}
+        </button>
+      </div>
+      <div class="ui-actions ui-actions--start">
+        <button type="button" (click)="setAllHeatingMonths(true)"
+                class="ui-btn ui-btn--secondary ui-btn--sm">Tous les mois</button>
+        <button type="button" (click)="setAllHeatingMonths(false)"
+                class="ui-btn ui-btn--secondary ui-btn--sm">Aucun</button>
+      </div>
+    </div>
+
+    <p class="text-xs text-gray-500 mb-2">
+      Hors des mois cochés, les relevés ne calent pas la régression sur la période de
+      référence, et la consommation théorique vaut <strong>zéro</strong> : ce qui est
+      tout de même consommé apparaît alors entièrement en surconsommation.
+    </p>
+  </ng-container>
+</ng-template>

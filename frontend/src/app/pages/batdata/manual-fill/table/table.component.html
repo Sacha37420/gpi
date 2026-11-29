@@ -1,0 +1,248 @@
+<!--
+    Tableau de saisie.
+
+    Il jetait tout ce que le serveur disait de chaque valeur : `provenance`,
+    `sources`, `masquage`, `transversal` et le `warning` arrivaient dans la
+    réponse et n'étaient lus par personne. Une valeur écrite par un
+    enrichissement, un OCR, une cartographie ou un import s'affichait en texte
+    noir, exactement comme une saisie humaine vérifiée.
+
+    Trois règles tenues ici :
+
+    1. Chaque marqueur est un MOT et une ICÔNE. La couleur ne vient qu'en
+       quatrième, et la feuille d'impression garde mot et liseré.
+    2. Aucune information nécessaire n'est dans une infobulle. La note complète
+       se déplie par un `<details>` — natif, atteignable au clavier.
+    3. Une case grise dit POURQUOI elle est grise : valeur calculée, colonne
+       réservée, lecture seule, rôle manquant, enregistrement en cours.
+-->
+<div class="table-container">
+
+<!-- Sélection Parc / Méthode -->
+<app-group-kind-selector
+    (selectionReady)="onSelectionReady($event)"
+    (groupChanged)="onGroupChanged($event)"
+    (kindChanged)="onKindChanged($event)"
+    (filtersChanged)="onFiltersChanged()">
+</app-group-kind-selector>
+
+<div class="table-header-wrapper">
+    <h1>Tableau de données</h1>
+
+    <!-- Le bouton « Supprimer tous les bâtiments filtrés » a été retiré : il était
+         câblé en [disabled]="true", donc inatteignable depuis sa mise en place. -->
+    <div class="ui-actions">
+        <button type="button" class="ui-btn ui-btn--primary"
+                (click)="downloadCSV()" [disabled]="isDownloading">
+            <i class="pi pi-download" aria-hidden="true"></i>
+            {{ isDownloading ? downloadProgress.text : 'Télécharger CSV de tous les bâtiments' }}
+        </button>
+        <label class="ui-sr-only" for="rowsPerPage">Nombre de lignes par page</label>
+        <select id="rowsPerPage" class="ui-touch-target" [(ngModel)]="nrowpages" (change)="onRowsPerPageChange()">
+            <option value="10">10 Lignes</option>
+            <option value="50">50 Lignes</option>
+            <option value="100">100 Lignes</option>
+        </select>
+        <label class="ui-sr-only" for="pageNumber">Page affichée</label>
+        <select id="pageNumber" class="ui-touch-target" [(ngModel)]="pagenum" (change)="onPageChange()">
+            <option *ngFor="let i of getPagesList()" [value]="i">Page {{i}}</option>
+        </select>
+    </div>
+</div>
+
+<!-- Les avertissements du serveur. `BatValuesResponse.warning` existait depuis
+     toujours et personne ne le lisait : un parc sans table d'indicateurs
+     rendait un tableau vide, sans un mot d'explication. -->
+<div class="ui-notice ui-notice--warn" *ngFor="let avertissement of avertissements" role="status">
+    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+    <span>{{ avertissement }}</span>
+</div>
+
+<!-- Masquer n'est pas supprimer : le décompte est toujours écrit. Une absence
+     silencieuse est un mensonge. -->
+<div class="ui-notice ui-notice--info" *ngIf="valeursMasqueesCount > 0">
+    <i class="pi pi-eye-slash" aria-hidden="true"></i>
+    <span>
+        <strong>{{ valeursMasqueesCount }}</strong>
+        valeur{{ valeursMasqueesCount > 1 ? 's' : '' }} de cette page
+        {{ valeursMasqueesCount > 1 ? 'sont retirées' : 'est retirée' }} de
+        l'affichage par le réglage du groupe, selon l'origine de la valeur.
+        La case porte alors la mention « masquée ».
+    </span>
+</div>
+
+<div class="ui-state" *ngIf="isLoading" aria-live="polite">
+    <div class="ui-spinner" aria-hidden="true"></div>
+    <p>Chargement de la page...</p>
+</div>
+
+<!-- `names.length` gardé en condition : avant toute sélection de parc, le
+     tableau est vide parce qu'il n'y a rien à montrer, pas parce que le filtre
+     ne ramène rien. Les deux cas ne se disent pas de la même façon. -->
+<div class="ui-state ui-state--empty"
+     *ngIf="!isLoading && names.length > 0 && bats.length === 0">
+    <i class="pi pi-table" aria-hidden="true"></i>
+    <p>Aucun enregistrement ne correspond à cette sélection.</p>
+</div>
+
+<div class="table_wrapper" *ngIf="bats.length > 0">
+    <table class="styled-table">
+        <thead>
+            <tr>
+                <th [class]="getHeaderClass(0)" [title]="getPlainHelp(0)">{{ names[0] }}</th>
+                <ng-container *ngFor="let name of names; let j = index">
+                  <th [class]="getHeaderClass(j)" [title]="getPlainHelp(j)" *ngIf="j > 0">{{ name }}</th>
+                </ng-container>
+            </tr>
+        </thead>
+        <tbody>
+            <tr *ngFor="let line of curr_lines">
+                <!-- La première colonne était écrite une seconde fois, en
+                     entier : cinq widgets et deux listes dupliqués, dont les
+                     deux `|| 'Aucune'`. Les deux cellules passent maintenant
+                     par le même gabarit. -->
+                <td [class]="getCellClass(0, line)" [title]="getCellErrorTitle(0, line)">
+                    <ng-container *ngTemplateOutlet="cellule; context: {line: line, col: 0}"></ng-container>
+                </td>
+                <ng-container *ngFor="let valeur of bats[line].datas; let j = index">
+                    <td [class]="getCellClass(j, line)" [title]="getCellErrorTitle(j, line)" *ngIf="j > 0">
+                        <ng-container *ngTemplateOutlet="cellule; context: {line: line, col: j}"></ng-container>
+                    </td>
+                </ng-container>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</div>
+
+<!--
+    Une cellule, définie UNE fois : son widget de saisie, puis ses marqueurs.
+
+    `id="cell"` est devenu `class="cell"` : l'identifiant était posé sur
+    jusqu'à cinq éléments par cellule, donc des milliers de fois sur la même
+    page. Un identifiant dupliqué est du HTML invalide, et il casse toute
+    référence par `for`, `aria-labelledby` ou `getElementById`.
+-->
+<ng-template #cellule let-line="line" let-col="col">
+    <!-- Un seul appel par cellule : `marqueurs()` rend tout ce que la case doit
+         dire. Le gabarit appelait sinon une dizaine de méthodes par cellule à
+         chaque cycle de détection, sur un tableau qui peut en compter des
+         milliers. -->
+    <ng-container *ngIf="marqueurs(line, col) as m">
+
+        <!-- Masquage « cache » : la valeur n'est PAS rendue. Mais la case le
+             dit, et le bandeau du haut les compte. -->
+        <span class="ui-badge cell-marque" *ngIf="m.cachee">
+            <i class="pi pi-eye-slash" aria-hidden="true"></i>masquée
+        </span>
+
+        <ng-container *ngIf="!m.cachee">
+            <!-- Valeur calculée par la méthode : aucun widget, elle ne se
+                 saisit pas. Une case vide portait un vide typographique, qui
+                 confondait « rien », « rien, après repli », « jamais calculé »
+                 et « colonne absente de la méthode ». Le mot remplace le
+                 nombre. -->
+            <div class="cell" *ngIf="col >= types.length">
+                <span *ngIf="!m.vide" [innerHTML]="bats[line].datas[col]"></span>
+                <span class="cell-absence" *ngIf="m.vide">{{ m.absence }}</span>
+            </div>
+
+            <ng-container *ngIf="col < types.length">
+                <div class="cell" *ngIf="types[col] === 'float' || types[col] === 'int'">
+                    <input type="number" [attr.step]="types[col] === 'float' ? 'any' : '1'"
+                           [value]="bats[line].datas[col]"
+                           [placeholder]="getPlaceholder(line, col)"
+                           [attr.aria-label]="names[col]"
+                           (blur)="onInputChange($event, line, col)"
+                           [disabled]="!!m.verrou"/>
+                </div>
+                <div class="cell" *ngIf="types[col] === 'str'">
+                    <input type="text"
+                           [value]="bats[line].datas[col]"
+                           [placeholder]="getPlaceholder(line, col)"
+                           [attr.aria-label]="names[col]"
+                           (blur)="onInputChange($event, line, col)"
+                           [disabled]="!!m.verrou"/>
+                </div>
+                <div class="cell" *ngIf="!['float','str','int'].includes(types[col])">
+                    <!-- Les deux listes déroulantes du gabarit d'origine ne
+                         différaient que par leur séparateur ; elles sont
+                         réunies, et les deux `|| 'Aucune'` avec elles. -->
+                    <select [(ngModel)]="bats[line].datas[col]"
+                            [ngClass]="{'placeholder': m.vide}"
+                            [attr.aria-label]="names[col]"
+                            (ngModelChange)="onSelectChange(line, col, $event)"
+                            [disabled]="!!m.verrou">
+                        <option value="" disabled>{{ m.hint }}</option>
+                        <option *ngFor="let val of types[col].split(types[col].includes('\\') ? '\\' : '/')"
+                                [value]="val">{{ val }}</option>
+                    </select>
+                </div>
+            </ng-container>
+
+            <!-- Les marqueurs. Tout y est écrit : le mot de la nature, la
+                 source de la suggestion, la cause du verrou, l'état du calcul.
+                 Chaque dépliant est un `<details>` natif : atteignable au
+                 clavier, annoncé comme tel, sans infobulle. -->
+            <div class="cell-marques">
+
+                <!-- La suggestion, et D'OÙ elle vient. Le placeholder gris ne
+                     disait pas si « 1250 » était un indicateur calculé, une
+                     valeur par défaut, ou rien — et la nuance de gris
+                     disparaissait à l'impression. Le mot, lui, reste. -->
+                <details class="cell-origine" *ngIf="m.suggestion !== null">
+                    <summary>
+                        <span class="cell-suggestion">
+                            <i class="pi pi-lightbulb" aria-hidden="true"></i>
+                            <span class="cell-suggestion__mot">{{ m.suggestionMot }}</span>
+                            <span class="cell-suggestion__valeur">{{ m.suggestion }}</span>
+                        </span>
+                    </summary>
+                    <p class="cell-verrou-phrase">{{ m.suggestionPhrase }}</p>
+                </details>
+
+                <!-- D'où vient la valeur, et ce que le calcul a vu. Le
+                     marqueur est toujours rendu ; la note ne se construit
+                     qu'une fois dépliée — la page en compterait sinon une par
+                     cellule marquée. -->
+                <details class="cell-origine" *ngIf="m.mot !== null"
+                         (toggle)="onToggleNote($event, line, col)">
+                    <summary>
+                        <span class="ui-badge cell-marque" [ngClass]="m.ton">
+                            <i class="pi" [ngClass]="m.icone" aria-hidden="true"></i>{{ m.mot }}
+                        </span>
+                    </summary>
+                    <app-provenance-note *ngIf="noteOuverte(line, col)"
+                                         [entree]="m.provenance"
+                                         [nature]="m.nature"
+                                         [champ]="names[col]">
+                    </app-provenance-note>
+                </details>
+
+                <!-- Pourquoi cette case est grise. Cinq causes, cinq mots :
+                     c'était la même case grise sans badge pour toutes. -->
+                <details class="cell-origine" *ngIf="m.verrou as verrou">
+                    <summary>
+                        <span class="ui-badge cell-marque">
+                            <i class="pi" [ngClass]="verrou.icone" aria-hidden="true"></i>{{ verrou.mot }}
+                        </span>
+                    </summary>
+                    <p class="cell-verrou-phrase">{{ verrou.phrase }}</p>
+                </details>
+
+                <!-- L'état du calcul. La cellule était colorée et expliquée
+                     dans une infobulle seulement : invisible au clavier, sur
+                     tactile et à l'impression. -->
+                <span class="ui-badge ui-badge--danger cell-marque"
+                      *ngIf="m.erreur === 'calcul en échec'">
+                    <i class="pi pi-times-circle" aria-hidden="true"></i>calcul en échec
+                </span>
+                <span class="ui-badge ui-badge--warn cell-marque"
+                      *ngIf="m.erreur === 'cause possible'">
+                    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>cause possible
+                </span>
+            </div>
+        </ng-container>
+    </ng-container>
+</ng-template>

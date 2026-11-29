@@ -1,0 +1,78 @@
+@use './styles/layout.scss' as *;
+
+/* primeicons porte TOUTES les icônes de l'application. Attention : Sass
+   traite un `@import` suffixé `.css` comme un passage direct en CSS et ne le
+   remonte PAS en tête de fichier — la sortie compilée place donc cette règle
+   après des règles de style, ce qui est invalide en CSS pur. Cela ne
+   fonctionne que parce qu'esbuild inline et remonte l'import au moment du
+   bundling. Dépendance implicite à connaître avant de toucher à la chaîne de
+   compilation des styles. */
+@import 'primeicons/primeicons.css';
+
+/* NOTE : `@import './cerema-tailwind.css'` a été retiré ici. Ce fichier
+   redéclarait le même `@layer` et réémettait `@tailwind base/components/
+   utilities`, déjà émis par src/styles.scss — la préflight et l'intégralité
+   des utilitaires générés partaient donc DEUX FOIS dans le bundle. Le point
+   d'entrée Tailwind unique est src/styles.scss. */
+
+/* -------------------------------------------------------------------------
+   Compatibilité PrimeNG 21 — rampe de surfaces
+   -------------------------------------------------------------------------
+   Seule cette ligne est porteuse : la rampe SOMBRE d'Aura conserve
+   `surface.0: #ffffff`, ce qui donne une surface blanche en mode sombre.
+
+   Deux déclarations ont été retirées :
+   • `:root { --p-surface-0: #ffffff }` — redondant, Aura vaut déjà cela en
+     clair.
+   • `:root { --p-surface-900: #121212 }` — nuisible. Posé sur `:root` sans
+     contrepartie `.app-dark`, il s'appliquait donc AUSSI en mode clair, et ne
+     correspondait à la valeur d'Aura dans aucun des deux schémas (clair
+     ≈ #0f172a, sombre ≈ #18181b). Tout jeton Aura résolvant vers
+     `{surface.900}` — en schéma sombre : `content.background`, les fonds de
+     calque et plusieurs fonds de composants — était silencieusement repeint.
+     Son unique consommateur était `styles/theme/_dark.scss`, lui-même
+     inatteignable sous la configuration livrée (voir cerema.layout.ts).
+   ------------------------------------------------------------------------- */
+.app-dark {
+    --p-surface-0: #121212;
+}
+
+/* -------------------------------------------------------------------------
+   Menu de profil de la barre supérieure
+   -------------------------------------------------------------------------
+   Les `!important` ont été retirés : ce fichier est hors calque et PrimeNG
+   est désormais rangé dans le calque `primeng` (app.config.ts), donc ces
+   règles l'emportent sans forçage. Leur présence avait un effet de bord —
+   elles neutralisaient le `dark:bg-surface-900` posé sur app.topbar.ts:86,
+   qui était ainsi du code mort.
+   ------------------------------------------------------------------------- */
+.topbar-profile {
+    ul {
+        background-color: var(--p-surface-0);
+        border: 1px solid var(--p-content-border-color);
+        /* Un cran au-dessus de la barre supérieure (--app-z-topbar : 1000). */
+        z-index: 1001;
+    }
+}
+
+/* -------------------------------------------------------------------------
+   Tiroirs PrimeNG
+   -------------------------------------------------------------------------
+   Les forçages `.p-drawer-mask { z-index: 1100 !important }` et
+   `.p-drawer { z-index: 1101 !important }` ont été SUPPRIMÉS, et c'est
+   important : PrimeNG écrit le z-index de ses calques en style INLINE à
+   l'exécution (`ZIndexUtils`), ce que seul un `!important` pouvait battre —
+   d'où ces deux règles. Les paliers sont maintenant déclarés proprement via
+   `providePrimeNG({ zIndex })` (app.config.ts), où `modal` vaut 1200, donc
+   au-dessus de la barre supérieure.
+
+   Les conserver serait devenu NUISIBLE : forcer 1101 rabaisserait le tiroir
+   sous les autres calques désormais à 1100.
+   ------------------------------------------------------------------------- */
+
+/* Le contenu du tiroir de configuration doit rester cliquable. */
+.layout-config-sidebar {
+    .p-drawer-content {
+        z-index: 1;
+    }
+}

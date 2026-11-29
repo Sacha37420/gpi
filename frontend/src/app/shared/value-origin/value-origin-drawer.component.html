@@ -1,0 +1,238 @@
+<!-- Le voile est purement decoratif : il n'est pas cliquable, parce qu'une
+     action ne se pose pas sur un <div>. La fermeture passe par le bouton
+     nomme, ou par la touche Echap. -->
+<div class="vod__voile" aria-hidden="true"></div>
+
+<aside #tiroir
+       class="vod"
+       role="dialog"
+       aria-modal="true"
+       [attr.aria-labelledby]="idTitre"
+       tabindex="-1"
+       (keydown.escape)="fermer()"
+       (keydown.tab)="surTabulation($event)"
+       (keydown.shift.tab)="surTabulation($event)">
+
+  <header class="vod__entete">
+    <div class="vod__entete-texte">
+      <h2 class="vod__titre" [attr.id]="idTitre">{{ titre }}</h2>
+      <p class="vod__ancre">
+        <span *ngIf="ordinal">&#167;{{ ordinal }} &middot; </span>
+        <span class="vod__mono" *ngIf="ancre">{{ ancre }}</span>
+        <span *ngIf="batLibelle"> &middot; {{ batLibelle }}</span>
+      </p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--icon"
+            aria-label="Fermer la fiche" (click)="fermer()">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <!-- ===================================================================
+       Bloc 1 — LA VALEUR RETENUE, et rien d'autre
+       =================================================================== -->
+  <div class="vod__bloc vod__bloc--premier">
+    <p class="vod__etiquette">Valeur retenue</p>
+    <p class="vod__valeur" [class.vod__valeur--mot]="retenue.estMot">{{ retenue.texte }}</p>
+
+    <div class="vod__signes">
+      <span *ngIf="nature.badge" [ngClass]="nature.badge">
+        <i *ngIf="nature.icone" [ngClass]="nature.icone" aria-hidden="true"></i>
+        {{ nature.mot }}
+      </span>
+      <!-- Une constante ne porte pas de pastille : la legende de l'ecran
+           d'arbre se trompe precisement la-dessus. -->
+      <span *ngIf="!nature.badge" class="vod__nature-nue">{{ nature.mot }}</span>
+
+      <span *ngFor="let e of etats" class="vod__etat" [ngClass]="classeTon(e.ton)">
+        <i *ngIf="e.icone" [ngClass]="e.icone" aria-hidden="true"></i>
+        {{ e.mot }}
+      </span>
+    </div>
+
+    <p class="vod__ligne-aide" *ngIf="valeur && valeur.calcule === false">
+      Cette ligne n'a pas été calculée lors du dernier passage de la méthode.
+    </p>
+  </div>
+
+  <!-- ===================================================================
+       Bloc 2 — La saisie du batiment, le repli de la methode
+       =================================================================== -->
+  <div class="vod__bloc">
+    <dl class="vod__paire">
+      <dt>Saisie du bâtiment</dt>
+      <dd>
+        <span *ngIf="sr.saisie" class="vod__valeur-sec">{{ sr.saisie }}</span>
+        <!-- La saisie reecrite s'affiche NON barree, reliee par une fleche a la
+             valeur retenue : elle a servi, traduite. -->
+        <span *ngIf="sr.flecheVersRetenue" class="vod__fleche">
+          <span aria-hidden="true">&rarr;</span>
+          <span class="ui-sr-only">traduite en</span>
+          {{ sr.versRetenue }}
+        </span>
+        <span *ngIf="!sr.saisie" class="vod__mot">{{ sr.saisieMot || 'rien saisi' }}</span>
+        <span class="vod__adresse" *ngIf="adresseSaisie">{{ adresseSaisie }}</span>
+      </dd>
+
+      <dt>Repli de la méthode</dt>
+      <dd>
+        <!-- Le repli ecarte s'affiche barre, en pointilles : il n'a pas servi.
+             La forme typographique porte le sens, pas la couleur. -->
+        <span *ngIf="sr.repli" class="vod__valeur-sec"
+              [class.vod__valeur-sec--ecartee]="sr.repliBarre">{{ sr.repli }}</span>
+        <span *ngIf="sr.repli && sr.repliBarre" class="vod__mot">n'a pas servi</span>
+        <span *ngIf="!sr.repli" class="vod__mot">aucun repli prévu</span>
+        <span class="vod__adresse" *ngIf="adresseRepli">{{ adresseRepli }}</span>
+        <span class="vod__adresse vod__mono" *ngIf="nomColonne">colonne {{ nomColonne }}</span>
+      </dd>
+    </dl>
+
+    <p class="vod__ligne-aide" *ngIf="phraseMasquage">{{ phraseMasquage }}</p>
+  </div>
+
+  <!-- ===================================================================
+       Bloc 3 — Pourquoi cette valeur, en phrase francaise
+       =================================================================== -->
+  <div class="vod__bloc">
+    <p class="vod__etiquette">Pourquoi cette valeur ?</p>
+    <p class="vod__phrase">{{ phrase }}</p>
+
+    <ng-container *ngIf="consolidation">
+      <p class="vod__ligne-aide" *ngIf="consolidationNonReconnue">
+        La règle de consolidation de cette cellule n'a pas été reconnue
+        ({{ consolidation.n_regles }} règle<span *ngIf="consolidation.n_regles > 1">s</span>).
+        Rien n'en est déduit ici : un échec de reconnaissance est affichable,
+        une reconnaissance fausse ne l'est pas.
+      </p>
+      <ul class="vod__cas" *ngIf="cas.length > 0">
+        <li *ngFor="let c of cas">{{ libelleCas(c) }}</li>
+      </ul>
+      <p class="vod__ligne-aide" *ngIf="consolidation.reecritures.length > 0">
+        Traductions déclarées par la méthode :
+        <span *ngFor="let r of consolidation.reecritures; let last = last">
+          {{ r.de }} &rarr; {{ r.vers }}<span *ngIf="!last"> &middot; </span>
+        </span>
+      </p>
+    </ng-container>
+
+    <p class="vod__ligne-aide" *ngIf="causes.length > 0">
+      Cause probable de l'erreur, d'après le serveur :
+      <span *ngFor="let c of causes; let last = last">
+        {{ c.name || c.column }}<span *ngIf="!last">, </span>
+      </span>
+    </p>
+    <p class="vod__ligne-aide" *ngIf="sansMoteur.length > 0">
+      Aucun moteur n'implémente {{ sansMoteur.join(', ') }} : la cellule échoue
+      au calcul, quelle que soit la saisie.
+    </p>
+    <p class="vod__ligne-aide" *ngIf="repliPython.length > 0">
+      La seule présence de {{ repliPython.join(', ') }} fait basculer la méthode
+      entière sur le moteur Python, pour tous les bâtiments.
+    </p>
+  </div>
+
+  <!-- ===================================================================
+       Bloc 4 — La variante sourcee : citation, page, date, fiabilite chiffree
+       =================================================================== -->
+  <div class="vod__bloc" *ngIf="origine">
+    <p class="vod__etiquette">D'où vient cette valeur</p>
+    <!-- La variante « sourcee » : la valeur ne vient pas d'une saisie humaine,
+         et on le SAIT. A ne pas confondre avec une origine inconnue, qui n'est
+         pas une saisie attestee mais une valeur sur laquelle on ne sait rien. -->
+    <p class="vod__signes" *ngIf="origine.sourcee">
+      <span class="ui-badge ui-badge--info">
+        <i class="pi pi-file" aria-hidden="true"></i>
+        valeur sourcée
+      </span>
+    </p>
+    <p class="vod__phrase">{{ origine.note || origine.mot }}</p>
+
+    <blockquote class="vod__citation" *ngIf="origine.citation">
+      {{ origine.citation }}
+      <footer class="vod__citation-source">
+        <span *ngIf="valeur?.provenance?.source">{{ valeur?.provenance?.source }}</span>
+        <span *ngIf="valeur?.provenance?.page"> &middot; page {{ valeur?.provenance?.page }}</span>
+        <span *ngIf="valeur?.provenance?.date"> &middot; {{ valeur?.provenance?.date }}</span>
+      </footer>
+    </blockquote>
+
+    <!-- La fiabilite est TOUJOURS accompagnee du rang en chiffres : la couleur
+         seule disparait en niveaux de gris, a l'impression, et pour une partie
+         des lecteurs. -->
+    <p class="vod__fiabilite" *ngIf="origine.fiabilite">
+      <span class="vod__pastille-qualite" aria-hidden="true"
+            [style.backgroundColor]="jetonQualite(origine.fiabilite.jeton)"></span>
+      Fiabilité de l'appariement : {{ origine.fiabilite.libelle }}
+      <strong *ngIf="origine.fiabilite.rang !== null">
+        {{ origine.fiabilite.rang }}/{{ origine.fiabilite.sur }}
+      </strong>
+      <span *ngIf="origine.fiabilite.rang === null">rang inconnu</span>
+    </p>
+
+    <!-- `arbitrage` et `maille: groupe` sont des PHRASES, pas des icones : ce
+         sont les deux signaux les moins intuitifs du lot, et un glyphe les
+         perdrait. -->
+    <div class="ui-notice ui-notice--warn" *ngFor="let a of origine.avertissements">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ a }}</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       Bloc 5 — Le texte d'aide du champ
+       ===================================================================
+       C'est la, ou dans le nom, que vit l'unite : le modele n'en porte aucune,
+       et rien ne doit etre affiche comme une unite sans source amont. Aucun
+       suffixe d'unite n'est donc fabrique ailleurs dans ce tiroir. -->
+  <div class="vod__bloc" *ngIf="aide || typeChamp || valeursPossibles">
+    <p class="vod__etiquette">Ce que le champ attend</p>
+    <p class="vod__phrase" *ngIf="aide">{{ aide }}</p>
+    <p class="vod__ligne-aide" *ngIf="typeChamp">Type : {{ typeChamp }}</p>
+    <p class="vod__ligne-aide" *ngIf="valeursPossibles">
+      Valeurs possibles : {{ valeursPossibles }}
+    </p>
+  </div>
+
+  <!-- ===================================================================
+       Bloc 6 — Utilisee par
+       =================================================================== -->
+  <div class="vod__bloc">
+    <p class="vod__etiquette">Utilisée par</p>
+    <p class="vod__phrase" *ngIf="consommateurs.length === 0">
+      Aucune autre ligne de cette formule ne consomme cette valeur.
+    </p>
+    <ul class="vod__aval" *ngIf="consommateurs.length > 0">
+      <li *ngFor="let c of consommateurs">
+        <span class="vod__ordinal" aria-hidden="true">&#167;{{ c.ordinal }}</span>
+        <span class="ui-sr-only">ligne {{ c.ordinal }}</span>
+        {{ c.libelle }}
+      </li>
+    </ul>
+  </div>
+
+  <!-- ===================================================================
+       Les deux actions
+       =================================================================== -->
+  <footer class="vod__pied">
+    <p class="vod__ligne-aide">
+      Saisir une valeur modifie <strong>une valeur de ce bâtiment</strong>, et
+      jamais la formule : les formules de la méthode ne s'éditent pas ici.
+    </p>
+    <p class="vod__ligne-aide" *ngIf="!saisiePossible">
+      Cette grandeur est calculée par la méthode : elle ne se saisit pas.
+    </p>
+    <div class="ui-actions">
+      <button type="button" class="ui-btn ui-btn--secondary"
+              (click)="voirDansLArbre.emit()">
+        <i class="pi pi-sitemap" aria-hidden="true"></i>
+        Voir dans l'arbre
+      </button>
+      <button type="button" class="ui-btn ui-btn--primary"
+              *ngIf="saisiePossible"
+              (click)="saisirValeur.emit()">
+        <i class="pi pi-pencil" aria-hidden="true"></i>
+        Saisir une valeur
+      </button>
+    </div>
+  </footer>
+</aside>

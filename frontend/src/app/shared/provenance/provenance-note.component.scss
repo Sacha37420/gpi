@@ -1,0 +1,92 @@
+// Note de provenance — géométrie seulement, et les cinq jetons de qualité.
+//
+// Aucune couleur n'est écrite ici : les fonds, liserés et textes viennent de
+// `.ui-notice--info` / `--warn` (socle), et les cinq pastilles de fiabilité des
+// jetons `--app-quality-*`. Le bloc qu'elle remplace portait cinq hex en dur
+// dans un `style=` en ligne, dupliqué deux fois dans le même gabarit.
+
+.prov {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2);
+    margin-top: var(--app-space-2);
+    font-size: var(--app-text-xs);
+}
+
+.prov__corps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-1);
+    min-width: 0;
+}
+
+.prov__corps p {
+    margin: 0;
+}
+
+.prov__citation {
+    font-style: italic;
+}
+
+.prov__fiabilite {
+    display: flex;
+    gap: var(--app-space-1);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+// La pastille ne porte jamais seule le sens : le rang chiffré est écrit à
+// côté, dans le gabarit. Elle reste visible en niveaux de gris grâce au
+// liseré, qui la distingue du fond.
+.prov__pastille {
+    flex: none;
+    width: 0.8571rem; // 12px
+    height: 0.8571rem;
+    border: 1px solid var(--app-surface-outline);
+    border-radius: var(--app-radius-pill);
+    background: var(--app-quality-unknown);
+}
+
+.prov__pastille.prov-fiab--unknown { background: var(--app-quality-unknown); }
+.prov__pastille.prov-fiab--best { background: var(--app-quality-best); }
+.prov__pastille.prov-fiab--good { background: var(--app-quality-good); }
+.prov__pastille.prov-fiab--poor { background: var(--app-quality-poor); }
+.prov__pastille.prov-fiab--worst { background: var(--app-quality-worst); }
+
+// La saisie et la valeur retenue, reliées par une flèche. La saisie n'est PAS
+// barrée : elle a servi, traduite. Le barré en pointillés est réservé au repli
+// écarté, qui n'a pas servi du tout — la distinction porte un sens.
+.prov__reecriture {
+    display: flex;
+    gap: var(--app-space-2);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.prov__de,
+.prov__vers {
+    padding: 0 var(--app-space-1);
+    border: 1px solid var(--app-warn-border);
+    border-radius: var(--app-radius-sm);
+    font-family: var(--app-font-family-mono);
+}
+
+.prov__vers {
+    font-weight: var(--app-weight-semibold);
+}
+
+.prov__fleche {
+    font-weight: var(--app-weight-bold);
+}
+
+// À l'impression, les fonds disparaissent souvent : le liseré reste, et les
+// mots aussi. Rien de ce qui porte du sens n'est tenu par une couleur.
+@media print {
+    .prov {
+        page-break-inside: avoid;
+    }
+
+    .prov__pastille {
+        border-width: 2px;
+    }
+}

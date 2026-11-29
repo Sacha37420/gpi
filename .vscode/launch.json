@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Backend",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/.cadriciel/bin/run/backend.js",
+      "outputCapture": "std",
+      "console": "internalConsole",
+      "preLaunchTask": "ensure-node-modules",
+      "postDebugTask": "stop-backend"
+    },
+    {
+      "name": "Frontend",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/.cadriciel/bin/run/frontend.js",
+      "outputCapture": "std",
+      "console": "internalConsole",
+      "preLaunchTask": "ensure-node-modules",
+      "postDebugTask": "stop-frontend"
+    }
+  ]
+}

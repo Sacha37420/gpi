@@ -1,0 +1,218 @@
+<!-- Sélection du parc et de la méthode d'évaluation -->
+<app-group-kind-selector
+    [disableWithPot]="true"
+    (selectionReady)="onSelectionReady($event)"
+    (groupChanged)="onGroupChanged($event)"
+    (kindChanged)="onKindChanged($event)"
+    (filtersChanged)="onFiltersChanged()">
+</app-group-kind-selector>
+
+<h1>Cartes d'identité et analyse par bâtiment</h1>
+<div style="height:20px"></div>
+
+<!-- Les conteneurs `container` / `row` / `col-*` ont été retirés : Bootstrap
+     n'est pas une dépendance, ces classes ne produisaient aucune grille. -->
+
+<!-- Filtres hérités (lecture seule) -->
+<div class="card">
+    <div class="card-header">
+        <h4>🏢 Carte d'identité et comparaison par bâtiment</h4>
+        <small class="text-muted">Données administratives, analyse des notes réelles vs potentielles et conseils d'amélioration</small>
+    </div>
+    <div class="card-body">
+        <!-- Informations héritées -->
+        <div class="mb-3">
+            <div class="alert alert-info">
+                <p class="mb-1"><strong>{{getCurrentGroup()}}</strong></p>
+                <p class="mb-0"><strong>{{getCurrentKind()}}</strong></p>
+            </div>
+        </div>
+
+        <!-- Chargement des paramètres : `spinner-border` rendait un div de 0×0,
+             la page n'avait donc aucun indicateur de chargement visible. -->
+        <div *ngIf="isLoadingParameters" class="ui-state">
+            <div class="ui-spinner"></div>
+            <span>Chargement des paramètres disponibles...</span>
+        </div>
+
+        <!-- Paramètres disponibles -->
+        <div class="mb-3" *ngIf="!isLoadingParameters && availableParameters.length > 0">
+            <label class="form-label">Paramètres de notes à analyser :</label>
+
+            <!-- Paramètres de notes -->
+            <div class="mb-2">
+                <small class="text-muted d-block">📊 Notes analysées ({{availableParameters.length}}):</small>
+                <div class="d-flex flex-wrap gap-1">
+                    <span *ngFor="let param of availableParameters"
+                          class="badge bg-primary">
+                        {{param}}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- État des filtres partagés -->
+        <div class="mb-3" *ngIf="hasActiveFilters()">
+            <div class="alert alert-info">
+                <h6 class="mb-2">🔍 Filtres actifs ({{getTotalFiltersCount()}})</h6>
+
+                <!-- Filtres principaux -->
+                <div *ngIf="filterService.filtrePrincipal.length > 0" class="mb-2">
+                    <strong>Filtres principaux:</strong>
+                    <div *ngFor="let filter of filterService.filtrePrincipal" class="ms-2">
+                        <span class="badge bg-primary me-1">{{filter.filter_name}}</span>
+                        <small>({{filter.filter_type}}): {{filter.filter_value.join(', ')}}</small>
+                    </div>
+                </div>
+
+                <!-- Filtres secondaires -->
+                <div *ngIf="filterService.filtreSecondaire.length > 0">
+                    <strong>Filtres secondaires:</strong>
+                    <div *ngFor="let filter of filterService.filtreSecondaire" class="ms-2">
+                        <span class="badge bg-warning me-1">{{filter.filter_name}}</span>
+                        <small>min: {{filter.min}}, max: {{filter.max}}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- État et actions -->
+        <div class="d-flex flex-column gap-2">
+            <div *ngIf="!hasInheritedFilters" class="alert alert-warning">
+                <strong>⚠️ Configuration manquante</strong><br>
+                Veuillez configurer le group_id et kind_id dans les autres pages (Table, Map) pour voir les analyses.
+            </div>
+
+            <!-- Progression -->
+            <div *ngIf="isLoading" class="alert alert-info">
+                <div class="flex items-center gap-2 mb-2">
+                    <div class="ui-spinner ui-spinner--sm"></div>
+                    <strong>{{progress.header}}</strong>
+                </div>
+                <div class="progress" style="height: 20px;">
+                    <div class="progress-bar" role="progressbar"
+                         [style.width.%]="progress.value"
+                         [attr.aria-valuenow]="progress.value"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                        {{progress.value | number:'1.0-0'}}%
+                    </div>
+                </div>
+                <small class="text-muted mt-1 d-block">{{progress.text}}</small>
+            </div>
+
+            <div class="ui-actions ui-actions--start">
+                <!-- Bouton pour lancer l'analyse : action principale de la page -->
+                <button type="button"
+                        class="ui-btn ui-btn--primary"
+                        (click)="analyzeStatistics()"
+                        [disabled]="isLoading || isLoadingParameters || !hasInheritedFilters"
+                        *ngIf="!isLoading">
+                    <i class="pi pi-search" aria-hidden="true"></i>
+                    Lancer l'analyse individuelle
+                </button>
+
+                <!-- « Effacer les graphiques » ne détruit aucune donnée :
+                     secondaire, pas destructif. -->
+                <button type="button"
+                        class="ui-btn ui-btn--secondary"
+                        (click)="clearCharts()"
+                        [disabled]="buildingsData.length === 0">
+                    <i class="pi pi-trash" aria-hidden="true"></i>
+                    Effacer graphiques
+                </button>
+            </div>
+        </div>
+
+        <!-- Message d'erreur ou d'avertissement -->
+        <div *ngIf="errorMessage && buildingsData.length === 0" class="alert alert-danger mt-3">
+            {{errorMessage}}
+        </div>
+        <div *ngIf="errorMessage && buildingsData.length > 0" class="alert alert-warning mt-3">
+            {{errorMessage}}
+        </div>
+    </div>
+</div>
+
+<!-- Résumé des bâtiments analysés -->
+<div *ngIf="buildingsData.length > 0" class="card mt-4">
+    <div class="card-header">
+        <h4>📊 Résumé de l'analyse</h4>
+    </div>
+    <div class="card-body">
+        <div class="text-center p-3 bg-light rounded">
+            <h5 class="text-primary">Total bâtiments</h5>
+            <p class="h4">{{buildingsData.length}}</p>
+            <small class="text-muted">analysés</small>
+        </div>
+        <div class="text-center p-3 bg-light rounded">
+            <h5 class="text-success">Avec potentiel</h5>
+            <p class="h4">{{getBuildingsWithPotential()}}</p>
+            <small class="text-muted">bâtiments</small>
+        </div>
+        <div class="text-center p-3 bg-light rounded">
+            <h5 class="text-warning">Sans potentiel</h5>
+            <p class="h4">{{getBuildingsWithoutPotential()}}</p>
+            <small class="text-muted">bâtiments</small>
+        </div>
+    </div>
+</div>
+
+<!-- Conteneur pour les graphiques Plotly (radar charts individuels) -->
+<div *ngIf="buildingsData.length > 0" class="card mt-4">
+    <div class="card-header">
+        <h4>📈 Cartes d'identité des bâtiments</h4>
+        <small class="text-muted">Données administratives, radar charts (Réel vs Potentiel) et conseils personnalisés</small>
+    </div>
+    <div class="card-body">
+        <!-- Note explicative pour les cartes d'identité -->
+        <div class="alert alert-info mb-4">
+            <h6 class="mb-2">📊 Guide de lecture des cartes d'identité</h6>
+
+            <div class="mb-3">
+                <p class="mb-1"><strong>🏛️ Données administratives</strong></p>
+                <small class="text-muted">
+                    Photo, établissement, usage, adresse, gestionnaire, année de construction, occupants, surface (source: kind_id 8).
+                </small>
+            </div>
+
+            <div class="mb-3">
+                <p class="mb-1"><strong>🔵 Valeurs réelles (Radar chart)</strong></p>
+                <small class="text-muted">
+                    Notes actuelles du bâtiment basées sur les données réelles.
+                </small>
+            </div>
+
+            <div class="mb-3">
+                <p class="mb-1"><strong>🟢 Valeurs potentielles (Radar chart)</strong></p>
+                <small class="text-muted">
+                    Notes théoriques du bâtiment selon son potentiel d'amélioration.
+                </small>
+            </div>
+
+            <div class="mb-3">
+                <p class="mb-1"><strong>💡 Conseils normaux (fond jaune)</strong></p>
+                <small class="text-muted">
+                    Présents dans le bâtiment réel mais absents du potentiel → actions à entreprendre.
+                </small>
+            </div>
+
+            <div class="mb-3">
+                <p class="mb-1"><strong>⚠️ Conseils non applicables (fond gris)</strong></p>
+                <small class="text-muted">
+                    Présents dans les deux versions → non applicables à priori (contraintes structurelles, etc.).
+                </small>
+            </div>
+
+            <div class="mt-2">
+                <small class="text-muted">
+                    <strong>💡 Astuce :</strong>
+                    Plus la zone bleue dépasse la zone verte, plus le potentiel d'amélioration est important.
+                </small>
+            </div>
+        </div>
+
+        <!-- Container pour les graphiques Plotly -->
+        <div #plotlyContainer id="plotly-charts"></div>
+    </div>
+</div>
