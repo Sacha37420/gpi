@@ -20,6 +20,8 @@ from .v1.endpoints.groups.group_get_rapporttemplate import get_group_rapport_tem
 from .v1.endpoints.groups.group_set_rapporttemplate import set_group_rapport_template
 from .v1.endpoints.groups.group_get_masquage import get_group_masquage
 from .v1.endpoints.groups.group_set_masquage import set_group_masquage
+from .v1.endpoints.groups.group_get_formtemplate import get_group_formtemplate
+from .v1.endpoints.groups.group_set_formtemplate import set_group_formtemplate
 from .v1.endpoints.buildings.bat_add_xlsx import add_bat_from_excel
 from .v1.endpoints.buildings.bat_list import get_batiment_ids
 from .v1.endpoints.buildings.bat_remove import remove_batiment
@@ -171,6 +173,8 @@ urlpatterns = [
     path('v1/groupsetrapporttemplate', set_group_rapport_template, name="Modifie le plan de rapport de parc d'un groupe"),
     path('v1/groupgetmasquage', get_group_masquage, name="Réglage de masquage des champs par origine de leur valeur, et réglage effectif"),
     path('v1/groupsetmasquage', set_group_masquage, name="Modifie le masquage des champs par origine — visible, lecture seule ou caché (ADMIN)"),
+    path('v1/groupgetformtemplate', get_group_formtemplate, name="Organisation des formulaires de saisie du groupe : sections, sous-sections et champs (null : automatique)"),
+    path('v1/groupsetformtemplate', set_group_formtemplate, name="Modifie l'organisation des formulaires de saisie du groupe (ADMIN)"),
     
     # =============================================================================
     # BUILDINGS (BAT) MANAGEMENT ENDPOINTS

@@ -8,6 +8,7 @@ import { DashboardTemplateEditorComponent } from '../dashboard-template-editor/d
 import { MapPageSettingsComponent } from '../map-page-settings/map-page-settings.component';
 import { MasquageSettingsComponent } from '../masquage-settings/masquage-settings.component';
 import { RapportSettingsComponent } from '../rapport-settings/rapport-settings.component';
+import { FormLayoutSettingsComponent } from '../form-layout-settings/form-layout-settings.component';
 import { AgentPanelComponent, PropositionPourLaPage } from '../../../shared/agent-panel/agent-panel.component';
 import { CardTemplate } from '../../../shared/identity-card/identity-card-template.model';
 import { DashboardTemplate } from '../../../shared/dashboard/dashboard-template.model';
@@ -22,14 +23,17 @@ const SECTION_DE_AGENT: Record<string, string> = {
 };
 
 /**
- * Paramétrage d'un groupe, en une seule page et cinq blocs distincts :
+ * Paramétrage d'un groupe, en une seule page et six blocs distincts :
  *
  * 1. la **carte d'identité** d'un bâtiment (`usergroup.template`) ;
  * 2. le **tableau de bord statistique** (`usergroup.globaltemplate`) ;
  * 3. la **page carte géographique** (`usergroup.maptemplate`) ;
  * 4. le **masquage des champs** par origine de leur valeur
  *    (`usergroup.masquage`) ;
- * 5. le **plan du rapport de parc** (`usergroup.rapporttemplate`).
+ * 5. le **plan du rapport de parc** (`usergroup.rapporttemplate`) ;
+ * 6. l'**organisation des formulaires de saisie** — sections, sous-sections
+ *    et champs rangés dans chacune (`usergroup.formtemplate`). Sans réglage,
+ *    le formulaire garde son organisation automatique.
  *
  * Les cinq réglages vivent dans la même ligne de `usergroup` et portent tous
  * sur le groupe sélectionné : les séparer en deux pages obligeait à choisir le
@@ -64,7 +68,7 @@ const SECTION_DE_AGENT: Record<string, string> = {
     CommonModule, GroupKindSelectorComponent,
     GroupTemplateEditorComponent, DashboardTemplateEditorComponent,
     MapPageSettingsComponent, MasquageSettingsComponent,
-    RapportSettingsComponent, AgentPanelComponent,
+    RapportSettingsComponent, FormLayoutSettingsComponent, AgentPanelComponent,
   ],
   templateUrl: './group-settings.component.html',
   styleUrls: ['./group-settings.component.scss']
@@ -79,6 +83,7 @@ export class GroupSettingsComponent implements AfterViewInit {
     { cle: 'carto',   numero: 3, titre: 'Page carte' },
     { cle: 'masques', numero: 4, titre: 'Masquage' },
     { cle: 'rapport', numero: 5, titre: 'Rapport de parc' },
+    { cle: 'formulaires', numero: 6, titre: 'Formulaires' },
   ];
 
   replie: Record<string, boolean> = {};

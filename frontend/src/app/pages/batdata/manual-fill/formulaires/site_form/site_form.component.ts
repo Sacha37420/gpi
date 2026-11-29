@@ -2,6 +2,9 @@
 
 
 import { Component, SecurityContext } from '@angular/core';
+import { KeyValue } from '@angular/common';
+import { forkJoin, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -17,6 +20,10 @@ import { BuildingApiService } from '../../../../../services/building_api_service
 import { BackendRequestManager } from '../../../../../shared/backend-request-manager';
 import { MultiServiceManager } from '../../../../../shared/recursive_call_manager';
 import { RolesService } from '../../../../../services/roles_service';
+import { GroupService } from '../../../../../services/group_service';
+import {
+    OrganisationFormulaire, SECTION_RESTE, lireOrganisation, organiserChamps,
+} from '../../../../../shared/form-layout/organisation-formulaire';
 import { htmlTemplate, cssContent, jsContent } from './offline-templates';
 import { CalculationErrorsResponse, CalculationErrorElement } from '../../../../../models/calculation-errors.model';
 import { CalculationErrorsPanelComponent } from '../../../../../shared/diagnostic/calculation-errors-panel.component';
@@ -64,6 +71,16 @@ export class SiteFormComponent {
     // Gestion des sites
     availables : {sites : {id: string, establishment: string, city: string}[], bats : {id:string}[], sects: {id:string}[]}={sites:[],bats:[],sects:[]}
     showCotationFields: {[key: string]: boolean} = {};
+    /**
+     * Organisation des formulaires réglée pour le groupe (`usergroup.formtemplate`),
+     * ou `null` : organisation automatique (une section par méthode, cotations
+     * sous un bouton). Réglée, elle **remplace** l'automatique : `groupedFields`
+     * est alors reconstruit bloc par bloc (`appliquerOrganisation`), et l'écran
+     * comme l'export hors ligne la suivent sans gabarit à part.
+     */
+    organisationPerso: OrganisationFormulaire | null = null;
+    /** Titres des blocs de l'organisation réglée, par clé de `groupedFields`. */
+    enTetesSections: {[cle: string]: {section: string, sousSection: string | null, premiere: boolean}} = {};
     selected:{site:string,bat:string,sect:string}={site:'',bat:'',sect:''};
 
     // Pour l'autocomplétion site
@@ -177,7 +194,8 @@ export class SiteFormComponent {
         private backendRequestManager: BackendRequestManager,
         private sanitizer: DomSanitizer,
         private kindService: KindService,
-        public rolesService: RolesService
+        public rolesService: RolesService,
+        private groupService: GroupService
     ) {
         this.multiServiceManager = new MultiServiceManager(
             this.batService,
@@ -244,6 +262,8 @@ export class SiteFormComponent {
         this.cotationGroups = {};
         this.cotationGroupsBySection = {};
         this.showCotationFields = {};
+        this.organisationPerso = null;
+        this.enTetesSections = {};
         this.clearCalculationErrors();
         
         console.log('🧹 État du formulaire réinitialisé');
@@ -538,7 +558,17 @@ export class SiteFormComponent {
     }
     // Charge les métadonnées des valeurs (noms, types, aide)
     loadValuesMetadata() {
-        this.batService.getValuesNames(this.filterService.kind_id, this.filterService.group_id).subscribe((data: any) => {
+        const groupId = this.filterService.group_id;
+        forkJoin({
+            data: this.batService.getValuesNames(this.filterService.kind_id, groupId),
+            // Une organisation illisible ou indisponible n'empêche pas de
+            // saisir : le formulaire retombe sur l'organisation automatique.
+            reglage: groupId >= 0
+                ? this.groupService.getFormTemplate(groupId).pipe(
+                    map(r => ({ organisation: lireOrganisation(r?.effectif ?? null), reste: r?.section_reste || SECTION_RESTE })),
+                    catchError(() => of({ organisation: null, reste: SECTION_RESTE })))
+                : of({ organisation: null, reste: SECTION_RESTE }),
+        }).subscribe(({ data, reglage }: { data: any, reglage: { organisation: OrganisationFormulaire | null, reste: string } }) => {
             this.names = [];
             this.helps = [];
             this.types = [];
@@ -594,7 +624,49 @@ export class SiteFormComponent {
                     }
                 });
             }
+            this.appliquerOrganisation(reglage.organisation, reglage.reste);
         });
+    }
+
+    /**
+     * Remplace l'organisation automatique par celle réglée pour le groupe.
+     *
+     * Les champs sont pris dans l'ordre du serveur, identifiants exclus (ils
+     * s'affichent toujours en tête, jamais dans une section). Un champ que le
+     * réglage ne range pas va dans la dernière section (`reste`) : une méthode
+     * ajoutée au groupe après coup reste saisissable.
+     */
+    private appliquerOrganisation(organisation: OrganisationFormulaire | null, reste: string): void {
+        this.organisationPerso = organisation;
+        this.enTetesSections = {};
+        if (!organisation) return;
+        const champs = this.names
+            .map((name, i) => ({ name, type: this.types[i], help: this.helps[i] }))
+            .filter(c => !this.isIdentifierField(c.name));
+        this.groupedFields = {};
+        this.cotationGroupsBySection = {};
+        for (const bloc of organiserChamps(organisation, champs, reste)) {
+            this.groupedFields[bloc.cle] = bloc.champs;
+            this.enTetesSections[bloc.cle] = {
+                section: bloc.section, sousSection: bloc.sousSection, premiere: bloc.premiere,
+            };
+        }
+    }
+
+    /**
+     * Ordre des sections à l'écran : celui du réglage quand il existe (ordre
+     * d'insertion), sinon l'ordre alphabétique des méthodes, comme avant.
+     */
+    ordreSections = (a: KeyValue<string, unknown>, b: KeyValue<string, unknown>): number => {
+        if (this.organisationPerso) return 0;
+        return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+    };
+
+    /** Titre d'un bloc pour l'export hors ligne. */
+    private titreBloc(cle: string): string {
+        const t = this.enTetesSections[cle];
+        if (!t) return cle;
+        return t.sousSection ? `${t.section} — ${t.sousSection}` : t.section;
     }
     async updateValue(paramName: string, value : string|null){
         await this.applyValueToSelection(paramName, value, false);
@@ -1567,11 +1639,13 @@ export class SiteFormComponent {
 
         let html = '';
         for (const groupKey of Object.keys(groupedFields)) {
-            html += `<div class="form-group-section"><h3>${groupKey}</h3><div class="form-grid">`;
+            html += `<div class="form-group-section"><h3>${this.titreBloc(groupKey)}</h3><div class="form-grid">`;
 
             // Champs standards (hors cotation et hors IDs)
             for (const field of groupedFields[groupKey]) {
-                if (isCotation(field.name) || isTripletField(field.name)) continue;
+                // Organisation réglée : les champs de cotation sont rangés comme les
+                // autres, il n'y a plus de bloc de cotation à part.
+                if ((!this.organisationPerso && isCotation(field.name)) || isTripletField(field.name)) continue;
                 // Le formulaire hors ligne porte ce que l'écran porte : un champ
                 // masqué n'y figure pas. C'est l'intérêt même du réglage pour
                 // une campagne de terrain — une liasse de trois cents champs

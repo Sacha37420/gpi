@@ -7,6 +7,7 @@ import { Group } from '../components/groupEntities';
 import { ValueMasquage } from './bat_service';
 import { ApplicationConfigService } from '@cadriciel/core';
 import { DemandeInstantane, InstantaneParc } from '../shared/rapport/rapport-instantane.model';
+import { OrganisationFormulaire } from '../shared/form-layout/organisation-formulaire';
 
 /**
  * Réglage de masquage d'un groupe, tel que `/v1/groupgetmasquage` le rend.
@@ -163,6 +164,36 @@ export class GroupService {
     }>(
       this.applicationConfigService.getEndpointFor(url),
       { group_id: groupId, masquage: masquage ? JSON.stringify(masquage) : null },
+      { headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
+  /**
+   * Organisation des formulaires de saisie (`usergroup.formtemplate`), sixième
+   * réglage du groupe. `effectif` : le réglage appliqué, ou `null` — le
+   * formulaire garde alors son organisation automatique (une section par
+   * méthode). Lecture ouverte aux membres : c'est le formulaire qui la lit.
+   */
+  getFormTemplate(groupId: number):
+      Observable<{ formtemplate: string | null; effectif: OrganisationFormulaire | null; section_reste: string }> {
+    const url = `/v1/groupgetformtemplate?group_id=${groupId}`;
+    return this.backendRequestManager.get<{
+      formtemplate: string | null; effectif: OrganisationFormulaire | null; section_reste: string
+    }>(this.applicationConfigService.getEndpointFor(url));
+  }
+
+  /**
+   * `null` remet l'organisation automatique. Le serveur refuse en 400 un champ
+   * rangé à deux endroits ou un titre vide (`details`), et rend en 200 ses
+   * `avertissements` — section vide, champ inconnu du groupe, champs laissés
+   * à « Autres champs ». À AFFICHER.
+   */
+  setFormTemplate(groupId: number, organisation: OrganisationFormulaire | null):
+      Observable<{ message: string; avertissements: string[] }> {
+    const url = '/v1/groupsetformtemplate';
+    return this.backendRequestManager.post<{ message: string; avertissements: string[] }>(
+      this.applicationConfigService.getEndpointFor(url),
+      { group_id: groupId, formtemplate: organisation ? JSON.stringify(organisation) : null },
       { headers: { 'Content-Type': 'application/json' } }
     );
   }

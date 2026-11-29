@@ -92,6 +92,7 @@ MODULES = [
     "pyabcd.api.v1.enrichment.test_enrichment",
     "pyabcd.api.v1.display.test_display",
     "pyabcd.api.v1.display.test_rapport",
+    "pyabcd.api.v1.display.test_organisation_formulaire",
     # Le calcul statistique du parc : seuils, classes, complétude, classement.
     # Les tests de REGROUPEMENT s'y sautent seuls si numpy et scipy manquent, pour
     # que cette liste garde ses dépendances minimales (voir test_croisement).

@@ -29,7 +29,7 @@
   </header>
 
   <div *ngIf="filterService.group_id === -1" class="gs-avertissement">
-    Sélectionnez un groupe ci-dessus : les cinq éditeurs portent sur lui.
+    Sélectionnez un groupe ci-dessus : les six éditeurs portent sur lui.
   </div>
 
   <section class="gs-section" id="gs-carte">
@@ -113,6 +113,25 @@
                             [methodes]="methodesDuGroupe"
                             (allerAuBloc)="aller($event)">
       </app-rapport-settings>
+    </div>
+  </section>
+
+  <!-- L'organisation des formulaires de saisie. Sans réglage, le formulaire
+       garde son organisation automatique (une section par méthode) ; un
+       réglage enregistré la remplace, à l'écran comme dans l'export hors
+       ligne. -->
+  <section class="gs-section" id="gs-formulaires">
+    <header class="gs-section-entete">
+      <h2><span class="gs-numero">6</span> Organisation des formulaires de saisie</h2>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+              [attr.aria-expanded]="!replie['formulaires']"
+              aria-controls="gs-formulaires-corps"
+              (click)="basculer('formulaires')">
+        {{ replie['formulaires'] ? 'Déplier' : 'Replier' }}
+      </button>
+    </header>
+    <div class="gs-section-corps" id="gs-formulaires-corps" [hidden]="replie['formulaires']">
+      <app-form-layout-settings [groupId]="filterService.group_id"></app-form-layout-settings>
     </div>
   </section>
 

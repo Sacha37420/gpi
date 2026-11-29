@@ -590,3 +590,16 @@
 .cotation-toggle {
     margin-bottom: var(--app-space-3);
 }
+
+// Organisation des formulaires réglée pour le groupe : les sous-sections se
+// distinguent de leur section par un retrait et un titre plus discret.
+.form-group-section--sous {
+    margin-left: 16px;
+    padding-left: 12px;
+    border-left: 3px solid #c8d2f5;
+}
+.form-subsection-title {
+    color: #4a5a9a;
+    font-size: 1rem;
+    margin: 0 0 12px;
+}

@@ -234,12 +234,23 @@
             </button>
         </div>
 
-        <div *ngFor="let group of groupedFields | keyvalue" class="form-group-section" style="margin-bottom:30px;">
-            <h3 style="color:#667eea;margin-bottom:15px;">{{group.key}}</h3>
+        <div *ngFor="let group of groupedFields | keyvalue: ordreSections" class="form-group-section"
+             [class.form-group-section--sous]="enTetesSections[group.key]?.sousSection"
+             [style.margin-bottom.px]="enTetesSections[group.key] ? 16 : 30">
+            <!-- Organisation réglée pour le groupe : titre de section sur son
+                 premier bloc, titre de sous-section sur les suivants. Sinon,
+                 le nom de la méthode, comme avant. -->
+            <ng-container *ngIf="enTetesSections[group.key] as t; else titreAutomatique">
+                <h3 *ngIf="t.premiere" style="color:#667eea;margin-bottom:15px;">{{ t.section }}</h3>
+                <h4 *ngIf="t.sousSection" class="form-subsection-title">{{ t.sousSection }}</h4>
+            </ng-container>
+            <ng-template #titreAutomatique>
+                <h3 style="color:#667eea;margin-bottom:15px;">{{group.key}}</h3>
+            </ng-template>
             <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
                 <!-- Champs normaux du groupe -->
                 <ng-container *ngFor="let field of group.value">
-                    <ng-container *ngIf="!getCotationName(field.name)">
+                    <ng-container *ngIf="organisationPerso || !getCotationName(field.name)">
                         <div class="form-field"
                              [class.field-error]="isErrorField(field.name)"
                              [class.field-suspect]="isSuspectField(field.name)"
